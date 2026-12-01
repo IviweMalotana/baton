@@ -9,8 +9,9 @@ import type { AgentContext, BrdResult, UxCheckResult } from "./types";
  * Document written in a Business-Analyst / UX voice â€” Given/When/Then Gherkin,
  * no dev-heavy jargon â€” and a list of acceptance criteria.
  *
- * Uses the real Anthropic API when ANTHROPIC_API_KEY is set. Falls back to a
- * deterministic template so the pipeline still runs end-to-end without a key.
+ * Uses the configured AI provider (DeepSeek by default) when a key is set.
+ * Falls back to a deterministic template so the pipeline still runs end-to-end
+ * without a key.
  */
 
 const SYSTEM = `You are a senior Business Analyst who writes crisp, business-facing requirements.

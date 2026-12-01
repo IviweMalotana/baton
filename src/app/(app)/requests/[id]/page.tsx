@@ -2,12 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
+import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
 import { BrdApproval } from "@/components/BrdApproval";
 import { DiscoveryPanel } from "@/components/DiscoveryPanel";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { retryRequest } from "@/app/actions/requests";
+import {
+  linkJiraIssue,
+  postJiraStatusComment,
+  syncJiraIssue,
+  unlinkJiraIssue,
+} from "@/app/actions/jira-request";
 import { features, env } from "@/lib/env";
 import { activeModel } from "@/lib/ai/text";
 
@@ -33,10 +40,16 @@ function parseObjects(json: string | null | undefined): Record<string, unknown>[
   }
 }
 
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default async function RequestDetail({
   params,
+  searchParams,
 }: {
   params: { id: string };
+  searchParams?: { [key: string]: string | string[] | undefined };
 }) {
   const user = await requireUser();
   const request = await db.request.findFirst({
@@ -102,6 +115,45 @@ export default async function RequestDetail({
   const checks = [...request.checks].sort(
     (a, b) => checkOrder.indexOf(a.kind) - checkOrder.indexOf(b.kind)
   );
+
+  // Request-level Jira panel. The mirror row is optional: it only exists after
+  // a link/sync has verified the issue against Jira.
+  const jiraConnection = await db.jiraConnection.findUnique({
+    where: { companyId: user.companyId },
+    select: { id: true, baseUrl: true },
+  });
+  const jiraIssue =
+    jiraConnection && request.jiraIssueKey
+      ? await db.jiraIssue.findUnique({
+          where: {
+            connectionId_issueKey: {
+              connectionId: jiraConnection.id,
+              issueKey: request.jiraIssueKey,
+            },
+          },
+          select: {
+            status: true,
+            summary: true,
+            issueType: true,
+            assignee: true,
+          },
+        })
+      : null;
+  const canRunJira = can.runPipeline(user.role);
+
+  const jiraStatus = firstParam(searchParams?.jira);
+  const jiraDetail = firstParam(searchParams?.jiraMessage);
+  let jiraNotice: { tone: "ok" | "error"; text: string } | null = null;
+  if (jiraStatus) {
+    const fallback =
+      jiraStatus === "error"
+        ? "The Jira action failed."
+        : "Jira updated.";
+    jiraNotice = {
+      tone: jiraStatus === "error" ? "error" : "ok",
+      text: jiraDetail || fallback,
+    };
+  }
 
   return (
     <div>
@@ -199,6 +251,136 @@ export default async function RequestDetail({
             To preview <em>this change</em> live before merging, set a{" "}
             <strong>per-branch preview URL</strong> in <a href="/settings">Settings</a>.
           </p>
+        )}
+      </div>
+
+      {/* Jira link for this request */}
+      <div className="card">
+        <div className="row">
+          <h3 style={{ margin: 0 }}>Jira</h3>
+          <div className="spacer" />
+          <span className="small muted">
+            {jiraConnection ? "Connected" : "Not connected"}
+          </span>
+        </div>
+
+        {jiraNotice && (
+          <div
+            className="notice"
+            style={{
+              marginTop: 10,
+              borderLeftColor:
+                jiraNotice.tone === "error" ? "var(--danger)" : "var(--success)",
+            }}
+          >
+            {jiraNotice.text}
+          </div>
+        )}
+
+        {!jiraConnection ? (
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            Connect Jira in <Link href="/integrations">Integrations</Link> to
+            link this request to an existing ticket.
+          </p>
+        ) : (
+          <>
+            {request.jiraIssueKey ? (
+              <p style={{ marginBottom: 4 }}>
+                Linked issue:{" "}
+                <a
+                  className="mono"
+                  href={`${jiraConnection.baseUrl.replace(/\/$/, "")}/browse/${encodeURIComponent(
+                    request.jiraIssueKey
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {request.jiraIssueKey} ↗
+                </a>{" "}
+                {jiraIssue && (
+                  <span className="badge status">{jiraIssue.status}</span>
+                )}
+                {jiraIssue && (
+                  <span className="small muted">
+                    {" "}
+                    — {jiraIssue.issueType}: {jiraIssue.summary}
+                    {jiraIssue.assignee ? ` · ${jiraIssue.assignee}` : ""}
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p className="small muted" style={{ marginBottom: 4 }}>
+                No Jira issue is linked yet. Linking an existing ticket lets
+                Baton file delivery tickets under it and keep the ticket status
+                in sync.
+              </p>
+            )}
+
+            {canRunJira ? (
+              <>
+                <form
+                  action={linkJiraIssue}
+                  className="row"
+                  style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}
+                >
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <input
+                    className="form-input"
+                    name="issueKey"
+                    defaultValue={request.jiraIssueKey ?? ""}
+                    placeholder="e.g. ENG-123"
+                    aria-label="Jira issue key"
+                    style={{ maxWidth: 220 }}
+                  />
+                  <button className="btn small" type="submit">
+                    {request.jiraIssueKey ? "Update link" : "Link issue"}
+                  </button>
+                </form>
+
+                {request.jiraIssueKey && (
+                  <div
+                    className="row"
+                    style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}
+                  >
+                    <form action={syncJiraIssue}>
+                      <input
+                        type="hidden"
+                        name="requestId"
+                        value={request.id}
+                      />
+                      <button className="btn secondary small" type="submit">
+                        Sync from Jira
+                      </button>
+                    </form>
+                    <form action={postJiraStatusComment}>
+                      <input
+                        type="hidden"
+                        name="requestId"
+                        value={request.id}
+                      />
+                      <button className="btn secondary small" type="submit">
+                        Comment status on Jira
+                      </button>
+                    </form>
+                    <form action={unlinkJiraIssue}>
+                      <input
+                        type="hidden"
+                        name="requestId"
+                        value={request.id}
+                      />
+                      <button className="btn secondary small" type="submit">
+                        Unlink
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                Your role can view the Jira link but cannot change it.
+              </p>
+            )}
+          </>
         )}
       </div>
 

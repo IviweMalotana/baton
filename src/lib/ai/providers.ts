@@ -2,23 +2,18 @@
  * AI provider abstraction.
  *
  * Agents ask for a completion by role; this module resolves the role to a
- * `provider:model` (from the company's routing config) and runs it. DeepSeek is
- * the default so a fresh deployment needs one key, not three.
+ * model and runs it. DeepSeek is the only configured provider for now, so one
+ * key powers discovery, BRD, planning, code generation, review and releases.
  *
- * To add a provider: implement the adapter here and add its key to env.ts.
- * Agents never import a vendor client directly.
+ * To add another provider later: implement its adapter here and add its key to
+ * env.ts. Agents never import a vendor client directly.
  */
 
-import {
-  activeModel,
-  activeProvider,
-  completeOn,
-  type ActiveProvider,
-} from "./text";
+import { completeOn, type ActiveProvider } from "./text";
 import { env, features } from "../env";
 import type { AgentRole } from "../domain";
 
-export type ProviderName = "deepseek" | "anthropic" | "openai" | "google";
+export type ProviderName = "deepseek";
 
 export interface AiCompletionRequest {
   system?: string;
@@ -45,49 +40,27 @@ function extractJson(text: string): Record<string, unknown> {
   return JSON.parse(candidate.slice(start, end + 1));
 }
 
-function adapter(name: "deepseek" | "anthropic", ready: boolean): AiProvider {
-  return {
-    name,
-    ready,
-    async completeText(req) {
-      return completeOn(name, {
-        system: req.system ?? "",
-        user: req.user,
-        maxTokens: req.maxTokens,
-      });
-    },
-    async completeJson<T>(req: AiCompletionRequest): Promise<T> {
-      const text = await completeOn(name, {
-        system: req.system ?? "",
-        user: req.user,
-        maxTokens: req.maxTokens,
-      });
-      return extractJson(text) as T;
-    },
-  };
-}
-
-const stub = (name: ProviderName): AiProvider => ({
-  name,
-  ready: false,
-  async completeText() {
-    throw new Error(
-      `${name} provider is declared but no adapter is implemented yet. See src/lib/ai/providers.ts.`
-    );
+const deepseek: AiProvider = {
+  name: "deepseek",
+  ready: features.deepseek,
+  async completeText(req) {
+    return completeOn("deepseek", {
+      system: req.system ?? "",
+      user: req.user,
+      maxTokens: req.maxTokens,
+    });
   },
-  async completeJson() {
-    throw new Error(
-      `${name} provider is declared but no adapter is implemented yet. See src/lib/ai/providers.ts.`
-    );
+  async completeJson<T>(req: AiCompletionRequest): Promise<T> {
+    const text = await completeOn("deepseek", {
+      system: req.system ?? "",
+      user: req.user,
+      maxTokens: req.maxTokens,
+    });
+    return extractJson(text) as T;
   },
-});
-
-const providers: Record<ProviderName, AiProvider> = {
-  deepseek: adapter("deepseek", features.deepseek),
-  anthropic: adapter("anthropic", features.anthropic),
-  openai: stub("openai"),
-  google: stub("google"),
 };
+
+const providers: Record<ProviderName, AiProvider> = { deepseek };
 
 export function getProvider(name: ProviderName): AiProvider {
   return providers[name];
@@ -100,19 +73,13 @@ export interface Resolved {
 
 /** The default provider:model when the company sets no routing for a role. */
 export function defaultRoute(): Resolved {
-  const provider = activeProvider();
-  if (provider === "deepseek") {
-    return { provider: "deepseek", model: env.DEEPSEEK_MODEL };
-  }
-  if (provider === "anthropic") {
-    return { provider: "anthropic", model: env.ANTHROPIC_MODEL };
-  }
   return { provider: "deepseek", model: env.DEEPSEEK_MODEL };
 }
 
 /**
- * Resolve a `provider:model` string from the company's routing config. A role
- * with no explicit route uses the deployment default (DeepSeek when keyed).
+ * Resolve a `deepseek:model` string from the company's routing config. A role
+ * with no explicit route uses the deployment default. Any other provider name
+ * is ignored for now.
  */
 export function pickModel(
   role: AgentRole,
@@ -123,9 +90,8 @@ export function pickModel(
   if (raw && raw.includes(":")) {
     const [provider, ...rest] = raw.split(":");
     const model = rest.join(":");
-    if (isProviderName(provider) && model) {
-      // Do not route to a stub or an unkeyed provider: fall back to the default.
-      if (providers[provider].ready) return { provider, model };
+    if (provider === "deepseek" && model && providers.deepseek.ready) {
+      return { provider: "deepseek", model };
     }
   }
   return defaultRoute();
@@ -141,11 +107,7 @@ function parseRouting(json: string | null | undefined): Partial<Record<AgentRole
   }
 }
 
-function isProviderName(name: string): name is ProviderName {
-  return name === "deepseek" || name === "anthropic" || name === "openai" || name === "google";
-}
-
-/** Agent entry point. Chooses the provider+model for `role` and runs JSON. */
+/** Agent entry point. Chooses the DeepSeek model for `role` and runs JSON. */
 export async function runAgentJson<T>(opts: {
   role: AgentRole;
   routing: string | null | undefined;

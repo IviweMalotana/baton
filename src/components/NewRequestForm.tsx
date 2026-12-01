@@ -15,9 +15,16 @@ function SubmitButton() {
 export function NewRequestForm({
   repos,
   defaultRepo,
+  projects,
 }: {
   repos: string[];
   defaultRepo: string | null;
+  projects: {
+    id: string;
+    name: string;
+    repoFullName: string | null;
+    jiraProjectKey: string | null;
+  }[];
 }) {
   const [state, action] = useFormState<ReqActionState, FormData>(createRequest, undefined);
 
@@ -47,6 +54,39 @@ export function NewRequestForm({
           </select>
         </>
       )}
+
+      {projects.length > 0 && (
+        <>
+          <label htmlFor="projectId">Project (optional)</label>
+          <select id="projectId" name="projectId" defaultValue="">
+            <option value="">No project</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+                {project.jiraProjectKey ? ` · ${project.jiraProjectKey}` : ""}
+              </option>
+            ))}
+          </select>
+          <p className="small muted" style={{ marginTop: -8 }}>
+            Links this request to the project&apos;s Jira project and requirements
+            baseline.
+          </p>
+        </>
+      )}
+
+      <label htmlFor="jiraIssueKey">Existing Jira issue or epic (optional)</label>
+      <input
+        id="jiraIssueKey"
+        name="jiraIssueKey"
+        placeholder="ACME-123"
+        pattern="[A-Za-z][A-Za-z0-9]*-[0-9]+"
+        title="A Jira issue key like ABC-123"
+        autoCapitalize="characters"
+        autoComplete="off"
+      />
+      <p className="small muted" style={{ marginTop: -8 }}>
+        If set, Baton files the product delivery ticket under this existing epic.
+      </p>
 
       <label htmlFor="priority">Priority</label>
       <select id="priority" name="priority" defaultValue="normal">

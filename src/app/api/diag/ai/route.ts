@@ -7,8 +7,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * Admin-only diagnostic: makes a tiny call on the same provider/transport the
- * agents use (raw node:https) and reports exactly what happens. Never returns
- * the API key; only the provider, model and error status/message.
+ * agents use (DeepSeek by default, raw node:https) and reports exactly what
+ * happens. Never returns the API key; only the provider, model and error
+ * status/message.
  */
 export async function GET() {
   const user = await getCurrentUser();
@@ -27,7 +28,7 @@ export async function GET() {
     return NextResponse.json({
       ...base,
       ok: false,
-      reason: "Set DEEPSEEK_API_KEY (preferred) or ANTHROPIC_API_KEY",
+      reason: "Set DEEPSEEK_API_KEY",
     });
   }
 

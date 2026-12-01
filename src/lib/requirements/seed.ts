@@ -24,7 +24,7 @@ import { syncRequirementIndex } from "./store";
  * Requirements seed agent (Phase 2 of the living-requirements system).
  *
  * On demand, it reads the connected repo's real source tree + a sample of file
- * contents and asks Claude to describe the codebase's *current behaviour* as a
+ * contents and asks the configured model to describe the codebase's *current behaviour* as a
  * baseline set of Gherkin `.feature` requirements spanning the five categories
  * (ux / design / backend / data / api). The scenarios are returned as STRUCTURED
  * steps and we assemble the Gherkin deterministically, so every file is valid

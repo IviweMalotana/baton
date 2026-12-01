@@ -2,7 +2,9 @@ import { db } from "./db";
 import { runAfterApproval, runToApproval } from "./agents/orchestrator";
 import { seedRequirementsForCompany } from "./requirements/seed";
 import { extractDesignSystem } from "./agents/design";
+import { scanRepoBaseline } from "./knowledge/scanner";
 import { decryptSecret } from "./crypto";
+import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
 
 /**
  * Minimal durable job queue with an in-process worker.
@@ -39,9 +41,13 @@ export function ensureWorker(): void {
 }
 
 async function bootstrapAndLoop(): Promise<void> {
-  // Recover jobs that were "running" when the process last stopped.
+  // Recover jobs that were "running" when the process last stopped. Attempts
+  // are preserved, so a crash-loop still eventually exhausts the retry budget.
   try {
-    await db.job.updateMany({ where: { status: "running" }, data: { status: "queued" } });
+    await db.job.updateMany({
+      where: { status: "running" },
+      data: { status: "queued", nextAttemptAt: null },
+    });
   } catch {
     // DB may not be ready yet on cold boot; the loop will retry.
   }
@@ -67,12 +73,49 @@ async function loop(): Promise<void> {
       else if (job.kind === "after_approval") await runAfterApproval(job.requestId);
       else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
       else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
-      await db.job.update({ where: { id: job.id }, data: { status: "done", result } });
-    } catch (err) {
       await db.job.update({
         where: { id: job.id },
-        data: { status: "error", error: String(err).slice(0, 500) },
+        data: {
+          status: "done",
+          result: result ?? null,
+          error: null,
+          nextAttemptAt: null, // success clears any backoff schedule
+        },
       });
+    } catch (err) {
+      const message = String(err).slice(0, 500);
+      // claimNext() incremented attempts, so the persisted count is job.attempts + 1.
+      const attempt = job.attempts + 1;
+      const decision = retryDecision(attempt);
+
+      if (decision.retry) {
+        const delay = decision.delayMs;
+        await db.job.update({
+          where: { id: job.id },
+          data: {
+            status: "queued",
+            attempts: attempt,
+            error: message,
+            nextAttemptAt: new Date(Date.now() + delay),
+          },
+        });
+        console.warn(
+          `[queue] job ${job.id} (${job.kind}) failed attempt ${attempt}/${MAX_ATTEMPTS}; retrying in ${delay}ms: ${message}`
+        );
+      } else {
+        await db.job.update({
+          where: { id: job.id },
+          data: {
+            status: "error",
+            attempts: attempt,
+            error: message,
+            nextAttemptAt: null,
+          },
+        });
+        console.error(
+          `[queue] job ${job.id} (${job.kind}) failed attempt ${attempt}/${MAX_ATTEMPTS}; giving up: ${message}`
+        );
+      }
     }
   }
 }
@@ -90,7 +133,16 @@ async function runSeedJob(companyId: string | null): Promise<string> {
     throw new Error("Company is missing a connected GitHub repo/token");
   }
   const res = await seedRequirementsForCompany({ companyId, repo, token });
+  await stampProjectBaseline(companyId, repo);
   return JSON.stringify(res);
+}
+
+/** Record that the knowledge baseline for this repo just ran. */
+async function stampProjectBaseline(companyId: string, repo: string): Promise<void> {
+  await db.project.updateMany({
+    where: { companyId, repoFullName: repo },
+    data: { baselineAt: new Date() },
+  });
 }
 
 /** Run the design-system extraction job for a company; returns a JSON summary. */
@@ -103,19 +155,48 @@ async function runDesignJob(companyId: string | null): Promise<string> {
     throw new Error("Company is missing a connected GitHub repo/token");
   }
   const res = await extractDesignSystem({ companyId, repo, token });
-  return JSON.stringify(res);
+
+  // The design extraction PR updates the design corpus; the scanner also
+  // refreshes the deterministic product map (routes/screens/entities/APIs)
+  // for matching projects. A scanner failure must not lose the design result.
+  let baseline: unknown = null;
+  try {
+    baseline = await scanRepoBaseline({
+      client: { token, repo },
+      companyId,
+      repoFullName: repo,
+    });
+  } catch (err) {
+    console.warn(`[queue] product baseline scan failed for ${repo}:`, err);
+  }
+
+  await stampProjectBaseline(companyId, repo);
+  return JSON.stringify({ ...res, baseline });
 }
 
-/** Atomically claim the oldest queued job (best-effort for one instance). */
+/**
+ * Atomically claim the oldest queued job whose backoff window has elapsed
+ * (best-effort for one instance). Jobs with a future `nextAttemptAt` are
+ * skipped by the query, so a retry doesn't spin immediately.
+ */
 async function claimNext() {
+  const now = new Date();
+  const claimable = {
+    status: "queued",
+    OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
+  };
   const job = await db.job.findFirst({
-    where: { status: "queued" },
+    where: claimable,
     orderBy: { createdAt: "asc" },
   });
   if (!job) return null;
   const res = await db.job.updateMany({
-    where: { id: job.id, status: "queued" },
-    data: { status: "running", attempts: { increment: 1 } },
+    where: { id: job.id, ...claimable },
+    data: {
+      status: "running",
+      attempts: { increment: 1 },
+      nextAttemptAt: null,
+    },
   });
   return res.count === 1 ? job : null; // lost the race to another tick
 }

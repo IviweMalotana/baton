@@ -27,6 +27,6 @@ truth for behaviour. Each file's tags carry metadata (`@id`, category,
 
 ### api
 - `requirements/api/REQ-01423cff.feature` — GitHub OAuth flow for repository access
-- `requirements/api/REQ-a9b01df2.feature` — Diagnostic endpoint for testing Anthropic API connectivity
+- `requirements/api/REQ-a9b01df2.feature` — Diagnostic endpoint for testing AI provider connectivity
 
 _Total: 15 requirement(s)._

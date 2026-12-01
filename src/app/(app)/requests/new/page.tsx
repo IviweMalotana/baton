@@ -11,7 +11,14 @@ export default async function NewRequestPage() {
   if (company?.githubConnected) {
     await ensureReposBackfilled({ id: company.id, githubDefaultRepo: company.githubDefaultRepo });
   }
-  const repos = await listCompanyRepos(user.companyId);
+  const [repos, projects] = await Promise.all([
+    listCompanyRepos(user.companyId),
+    db.project.findMany({
+      where: { companyId: user.companyId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, repoFullName: true, jiraProjectKey: true },
+    }),
+  ]);
   const names = repos.map((r) => r.fullName);
   const activeRepo =
     company?.githubDefaultRepo && names.includes(company.githubDefaultRepo)
@@ -42,7 +49,11 @@ export default async function NewRequestPage() {
 
       <div className="panel">
         <div className="panel-body">
-          <NewRequestForm repos={names} defaultRepo={activeRepo} />
+          <NewRequestForm
+            repos={names}
+            defaultRepo={activeRepo}
+            projects={projects}
+          />
         </div>
       </div>
 

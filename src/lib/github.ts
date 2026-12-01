@@ -162,6 +162,80 @@ export interface DiffFile {
   patch?: string; // unified diff (omitted by GitHub for very large/binary files)
 }
 
+export interface CiCheck {
+  name: string;
+  state: "success" | "failure" | "pending" | "neutral";
+  url?: string;
+  source: "check-run" | "status";
+}
+
+/**
+ * Read the CI signals attached to a commit: GitHub check-runs (Actions and
+ * apps) plus legacy commit statuses. Empty when the repo has no CI wired up.
+ */
+export async function getCiChecks(c: GhClient, ref: string): Promise<CiCheck[]> {
+  const checks: CiCheck[] = [];
+  try {
+    const runs = await gh<{
+      check_runs?: Array<{
+        name: string;
+        status: string;
+        conclusion: string | null;
+        html_url?: string;
+      }>;
+    }>(
+      c,
+      "GET",
+      `/repos/${c.repo}/commits/${encodeURIComponent(ref)}/check-runs?per_page=100&filter=latest`
+    );
+    for (const run of runs.check_runs ?? []) {
+      let state: CiCheck["state"];
+      if (run.status !== "completed") state = "pending";
+      else if (run.conclusion === "success") state = "success";
+      else if (run.conclusion === "neutral" || run.conclusion === "skipped") state = "neutral";
+      else state = "failure";
+      checks.push({
+        name: run.name,
+        state,
+        url: run.html_url,
+        source: "check-run",
+      });
+    }
+  } catch (err) {
+    // Check-runs are unavailable for some token/permission combinations; fall
+    // through to commit statuses rather than treating this as a hard failure.
+    if (!String(err).includes("→ 403") && !String(err).includes("→ 404")) throw err;
+  }
+
+  try {
+    const status = await gh<{
+      statuses?: Array<{ context: string; state: string; target_url?: string }>;
+    }>(
+      c,
+      "GET",
+      `/repos/${c.repo}/commits/${encodeURIComponent(ref)}/status?per_page=100`
+    );
+    for (const item of status.statuses ?? []) {
+      const state =
+        item.state === "success" || item.state === "pending"
+          ? item.state
+          : item.state === "failure" || item.state === "error"
+            ? "failure"
+            : "neutral";
+      checks.push({
+        name: item.context,
+        state,
+        url: item.target_url,
+        source: "status",
+      });
+    }
+  } catch (err) {
+    if (!String(err).includes("→ 403") && !String(err).includes("→ 404")) throw err;
+  }
+
+  return checks;
+}
+
 /**
  * The diff of `head` relative to `base` (3-dot, i.e. what a PR would show) —
  * GitHub's authoritative patch per changed file. Used to review the actual

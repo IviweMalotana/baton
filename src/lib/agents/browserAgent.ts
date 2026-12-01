@@ -6,11 +6,13 @@ import type { Browser, Page, Locator } from "playwright-core";
 import { completeJson, aiReady } from "../ai/text";
 import { features } from "../env";
 import { CHROMIUM_LAUNCH, chromiumExecutablePath } from "./chromium";
+import { hasBrowserAuth, signIn, type BrowserAuth } from "./browser";
 
 /**
  * A small LLM-driven browser executor: given a natural-language scenario and a
- * base URL, Claude plans a concrete list of browser steps, and Playwright
- * performs them like a human would (navigate, click, type, assert). Returns a
+ * base URL, the configured model (DeepSeek by default) plans a concrete list of
+ * browser steps, and Playwright performs them like a human would (navigate,
+ * click, type, assert). Returns a
  * pass/fail verdict with the steps taken and a screenshot.
  *
  * This is the shared primitive behind the acceptance tester, the bug-fix
@@ -30,6 +32,12 @@ export interface ScenarioResult {
   steps: string[]; // human-readable log of what was attempted
   consoleErrors: string[];
   screenshot: string | null;
+  /**
+   * True when the executor could not run the scenario at all (no steps, browser
+   * launch failure, sign-in failure). Distinct from an assertion failure, which
+   * means the scenario really ran and the expected behaviour was absent.
+   */
+  infraFailure?: boolean;
 }
 
 const PLAN_SYSTEM = `You convert a single test scenario into concrete browser steps a tool will
@@ -76,7 +84,7 @@ export async function discoverRoutes(baseUrl: string): Promise<string[]> {
   return [...routes].slice(0, 30);
 }
 
-/** Minimal GET over node http/https (no fetch — see anthropic.ts for why). */
+/** Minimal GET over node http/https (no fetch — see ai/text.ts for why). */
 function fetchHtml(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
@@ -137,7 +145,8 @@ export async function runScenario(
   baseUrl: string,
   scenario: string,
   requestId: string,
-  tag: string
+  tag: string,
+  auth?: BrowserAuth | null
 ): Promise<ScenarioResult> {
   const log: string[] = [];
   const consoleErrors: string[] = [];
@@ -159,6 +168,29 @@ export async function runScenario(
       if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200));
     });
     page.on("pageerror", (e) => consoleErrors.push(String(e).slice(0, 200)));
+
+    // Sign in before running the scenario when the company configured a test
+    // account. Failure here is an infrastructure failure, not evidence that the
+    // scenario's expected behaviour is broken.
+    if (hasBrowserAuth(auth)) {
+      log.push("Sign in with the configured test account");
+      const signin = await signIn(page, baseUrl, auth);
+      log.push(...signin.steps);
+      if (!signin.ok) {
+        const screenshot = await capture(page, requestId, `${tag}-auth`);
+        return {
+          scenario,
+          passed: false,
+          detail: `Could not establish a signed-in session: ${
+            signin.error ?? "unknown sign-in failure"
+          }`,
+          steps: log,
+          consoleErrors,
+          screenshot,
+          infraFailure: true,
+        };
+      }
+    }
 
     let failed: string | null = null;
     for (const step of steps) {
@@ -183,6 +215,8 @@ export async function runScenario(
       screenshot,
     };
   } catch (err) {
+    // Planning or browser startup failed: we did NOT observe the app, so this
+    // must never be reported as a reproduction/pass.
     return {
       scenario,
       passed: false,
@@ -190,6 +224,7 @@ export async function runScenario(
       steps: log,
       consoleErrors,
       screenshot: null,
+      infraFailure: true,
     };
   } finally {
     await browser?.close().catch(() => null);
@@ -256,7 +291,9 @@ function describe(s: BrowserStep): string {
     case "click":
       return `Click "${s.target}"`;
     case "fill":
-      return `Type "${s.value}" into "${s.target}"`;
+      // Never echo the typed value: it can be a credential or other PII and
+      // these descriptions are persisted in the pipeline audit trail.
+      return `Type into "${s.target}"`;
     case "expectText":
       return `Expect to see "${s.target}"`;
     case "expectNoError":

@@ -3,8 +3,8 @@
  *
  * The build stage hands an accepted ticket's requirements, Gherkin, build
  * context, and target files to a coding backend. The default backend is the
- * Claude-driven builder already in `src/lib/agents/builder.ts`; routing lets
- * a future Claude Code / OpenAI Codex / local backend slot in without
+ * provider-agnostic builder in `src/lib/agents/builder.ts` (DeepSeek by
+ * default); routing lets a future dedicated coding backend slot in without
  * touching the orchestrator.
  */
 
@@ -25,15 +25,16 @@ export interface CodingAgentProvider {
   build(ctx: BuildContext): Promise<BuildResult>;
 }
 
-const claudeBuilder: CodingAgentProvider = {
-  name: "claude-builder",
+const deepseekBuilder: CodingAgentProvider = {
+  name: "deepseek-builder",
   async build({ ctx, brd, plan }) {
     return runBuilder(ctx, plan, brd);
   },
 };
 
 const providers: Record<string, CodingAgentProvider> = {
-  "claude-builder": claudeBuilder,
+  "deepseek-builder": deepseekBuilder,
+  default: deepseekBuilder,
 };
 
 /**
@@ -42,5 +43,5 @@ const providers: Record<string, CodingAgentProvider> = {
  */
 export function getCodingAgent(name?: string | null): CodingAgentProvider {
   if (name && providers[name]) return providers[name];
-  return claudeBuilder;
+  return deepseekBuilder;
 }

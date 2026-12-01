@@ -236,7 +236,7 @@ export async function seedDemoWorkspace(): Promise<boolean> {
         "The order total is unchanged by choosing a saved card.",
       ]),
       devOpsNotes: "[]",
-      model: "claude-sonnet-4-5",
+      model: "deepseek-flash",
       version: 2,
     },
   });
@@ -435,7 +435,7 @@ export async function seedDemoWorkspace(): Promise<boolean> {
         "Paid invoices created before the fix keep their stored totals.",
       ]),
       devOpsNotes: "[]",
-      model: "claude-sonnet-4-5",
+      model: "deepseek-flash",
       version: 1,
     },
   });

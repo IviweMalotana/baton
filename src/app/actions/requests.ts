@@ -15,8 +15,12 @@ const createSchema = z.object({
   description: z.string().min(10, "Add a bit more detail so the agent can work"),
   priority: z.enum(["low", "normal", "high"]).default("normal"),
   repoFullName: z.string().optional(),
+  projectId: z.string().optional(),
+  jiraIssueKey: z.string().optional(),
   designPrototypeUrl: z.string().url().optional().or(z.literal("")),
 });
+
+const JIRA_ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 export type ReqActionState = { error?: string } | undefined;
 
@@ -35,6 +39,8 @@ export async function createRequest(
     description: formData.get("description"),
     priority: formData.get("priority") ?? "normal",
     repoFullName: formData.get("repoFullName") ?? undefined,
+    projectId: formData.get("projectId") ?? undefined,
+    jiraIssueKey: formData.get("jiraIssueKey") ?? undefined,
     designPrototypeUrl: formData.get("designPrototypeUrl") ?? undefined,
   });
   if (!parsed.success) {
@@ -51,12 +57,36 @@ export async function createRequest(
     }
   }
 
+  // A project must belong to this company; an unknown id is rejected rather
+  // than silently dropped, so the delivery-ticket stage always has a target.
+  let projectId: string | null = null;
+  const rawProjectId = (parsed.data.projectId ?? "").trim();
+  if (rawProjectId) {
+    const project = await db.project.findFirst({
+      where: { id: rawProjectId, companyId: user.companyId },
+      select: { id: true },
+    });
+    if (!project) {
+      return { error: "That project does not belong to this workspace." };
+    }
+    projectId = project.id;
+  }
+
+  // Jira keys are user-entered; normalize and sanity-check before they reach
+  // the delivery-ticket stage (which treats the key as the parent epic).
+  const jiraIssueKey = (parsed.data.jiraIssueKey ?? "").trim().toUpperCase() || null;
+  if (jiraIssueKey && !JIRA_ISSUE_KEY.test(jiraIssueKey)) {
+    return { error: "Jira issue key must look like ABC-123." };
+  }
+
   const request = await db.request.create({
     data: {
       title: parsed.data.title,
       description: parsed.data.description,
       priority: parsed.data.priority,
       repoFullName,
+      projectId,
+      jiraIssueKey,
       designPrototypeUrl: parsed.data.designPrototypeUrl || null,
       companyId: user.companyId,
       createdById: user.id,

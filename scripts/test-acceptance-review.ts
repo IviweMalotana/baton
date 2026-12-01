@@ -10,7 +10,7 @@
  *
  * This test locks that in: it feeds `codeAcceptanceReview` a known-correct
  * single-line diff and asserts a PASS verdict. It runs fully offline by
- * injecting the diff-fetcher and the model completion (no GitHub, no Anthropic),
+ * injecting the diff-fetcher and the model completion (no GitHub, no AI call),
  * and it verifies two things:
  *   1. the "+" line of the real diff reaches the reviewer prompt intact, and
  *   2. a PASS sub-verdict flows through to `passed: true`.

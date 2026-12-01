@@ -13,6 +13,7 @@ import { checkUiConformance, formatConformanceWarnings } from "./uiFixer";
 import { runPlanner } from "./planner";
 import { runTicketCreation } from "./tickets";
 import { runBuilder } from "./builder";
+import { waitForBranchChecks } from "./ci";
 import { runAcceptance, runBugFix, runRegression } from "./tester";
 import { resolveTestTarget } from "./preview";
 import { runPr } from "./pr";
@@ -37,6 +38,12 @@ async function buildContext(request: Request): Promise<AgentContext> {
       appBaseUrl: true,
       previewUrlTemplate: true,
       githubAccessToken: true,
+      // Authenticated browser checks. The password is decrypted here and only
+      // handed to the browser via AgentContext; it must never be logged.
+      appLoginPath: true,
+      appTestEmail: true,
+      appTestPasswordCipher: true,
+      requireBrowserVerification: true,
       repos: { select: { fullName: true } },
     },
   });
@@ -51,6 +58,10 @@ async function buildContext(request: Request): Promise<AgentContext> {
     repo,
     appBaseUrl: company?.appBaseUrl ?? null,
     previewUrlTemplate: company?.previewUrlTemplate ?? null,
+    appLoginPath: company?.appLoginPath ?? null,
+    appTestEmail: company?.appTestEmail ?? null,
+    appTestPassword: decryptSecret(company?.appTestPasswordCipher),
+    requireBrowserVerification: company?.requireBrowserVerification ?? false,
     githubToken: decryptSecret(company?.githubAccessToken),
     log: (message, data) =>
       logEvent(request.id, statusToStage(request.status), message, data),
@@ -253,15 +264,72 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       await logEvent(requestId, "ui", `UI conformance check skipped: ${(err as Error).message}`, undefined, "warn");
     }
 
+    // --- Target repo CI: use the branch's own check-runs as executable proof
+    //     that the change builds/tests. Repos without CI are not blocked, but
+    //     the gap is logged explicitly. ---
+    if (ctx.githubToken && ctx.repo && build.committed) {
+      try {
+        const ci = await waitForBranchChecks({
+          client: { token: ctx.githubToken, repo: ctx.repo },
+          branch: build.branch,
+          log: (message) => logEvent(requestId, "ci", message),
+        });
+        if (ci.ran) {
+          await logEvent(requestId, "ci", ci.summary, { checks: ci.checks }, ci.ok ? "info" : "error");
+          if (!ci.ok) return stopFailed(requestId, "ci", ci.summary);
+        } else {
+          await logEvent(requestId, "ci", ci.summary, undefined, "warn");
+        }
+      } catch (err) {
+        await logEvent(
+          requestId,
+          "ci",
+          `Could not read branch CI checks: ${(err as Error).message}`,
+          undefined,
+          "warn"
+        );
+      }
+    }
+
     // --- Verification: acceptance → bug-fix review → regression ---
     // Each is its own stage. Any failing check stops before the PR.
-    // Resolve the URL to test against once — a per-branch preview if the company
-    // configured one (so we test the actual change), else the app URL.
+    // Resolve the URL to test against once — a live per-branch preview only,
+    // because an unmerged branch is never verified against the production app.
+    // With requireBrowserVerification, "no preview" fails closed before the PR.
     const target = await resolveTestTarget(ctx, build.branch, (m) =>
       logEvent(requestId, "verify", m)
     );
     if (target.source !== "none") {
       await logEvent(requestId, "verify", `Verifying against ${target.source}: ${target.url}`);
+    } else if (ctx.requireBrowserVerification) {
+      // Fail closed BEFORE the PR. An unmerged branch has no preview to drive,
+      // and code review is not an acceptable substitute when the company
+      // requires browser verification.
+      const why = target.reason ?? "no per-branch preview URL is available for this change";
+      const failure: VerificationResult = {
+        kind: "acceptance",
+        passed: false,
+        summary:
+          `Browser verification is required, but ${why}. ` +
+          `Fix the preview setup (or turn off "Require browser verification") and re-run.`,
+        output: [
+          `FAIL  Browser verification required — ${why}.`,
+          "NOTE  Code review cannot substitute while browser verification is required.",
+          "NOTE  The production app URL is intentionally not used for an unmerged branch.",
+        ],
+        screenshots: [],
+      };
+      await persistCheck(requestId, failure);
+      return stopFailed(requestId, "verify", failure.summary);
+    } else if (target.reason) {
+      // Explicit rather than silent: the run continues on code review only.
+      await logEvent(
+        requestId,
+        "verify",
+        `Browser verification unavailable — continuing with code review only (NOT browser-verified). ${target.reason}`,
+        undefined,
+        "warn"
+      );
     }
 
     request = await setStatus(requestId, "TESTING");

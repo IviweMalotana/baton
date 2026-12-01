@@ -11,7 +11,7 @@ sequenced work plan; this pass closes the top-of-list items.
 | # | Spec section | Status | Where it lives (or should) |
 |---|---|---|---|
 | 1 | Core product principle | partial | `prisma/schema.prisma` chains Request → Brd → Plan → Build → PR; needs Jira ticket + Release link stages. |
-| 2 | Don't rebuild existing tools | partial | GitHub + Anthropic connected; **Jira missing**. |
+| 2 | Don't rebuild existing tools | partial | GitHub + DeepSeek connected; Jira now linked per request. |
 | 3 | Multi-tenant | yes | `Company`, `Membership`, roles in `src/lib/domain.ts`. |
 | 4 | Onboarding | partial | GitHub OAuth + repo pick exist; Jira pick + Product Initialization step **missing**. |
 | 5 | Repository discovery | partial | `builder.ts` reads repo per request; **no persistent application knowledge model**. |
@@ -26,14 +26,14 @@ sequenced work plan; this pass closes the top-of-list items.
 | 14 | Traceability | partial | Request ↔ Brd/Plan/Build/PR ↔ Requirements via `RequirementImpact`. Added Jira ticket link + Release link. |
 | 15 | Impact analysis | yes | `src/lib/agents/impact.ts`. |
 | 16 | UX / design | partial | `design.ts` compares current vs proposed; no persistent proposed-UX record. |
-| 17 | Build orchestration | partial | `builder.ts` is hard-coded Claude Code; abstraction added as `CodingAgentProvider` (`src/lib/ai/coding.ts`). |
+| 17 | Build orchestration | partial | `builder.ts` uses the configured DeepSeek provider; `CodingAgentProvider` (`src/lib/ai/coding.ts`) is the seam for another backend. |
 | 18 | AI model configuration | **no** → added | `src/lib/ai/providers.ts` + `ModelRouting` on Company. |
 | 19 | GitHub build flow | yes | `pr.ts`. No auto-merge. |
 | 20–22 | QA / Playwright / regression | partial | `tester.ts`, `verification.ts`, `browserAgent.ts`. |
 | 23 | Verification gate | partial | Done requires PR; doesn't yet require docs updated. |
 | 24 | Releases | **no** → added | `Release` + `ReleaseNote` models + route added. |
 | 25 | Project memory | partial | `PipelineEvent` + `RequirementDoc` persist history. |
-| 26 | Integrations area | partial | Settings page is single-tenant for GitHub + Anthropic. Added `/integrations` with Jira. |
+| 26 | Integrations area | partial | Settings covers GitHub + DeepSeek; `/integrations` covers Jira and browser QA. |
 | 27 | Security | partial | `crypto.ts` exists; tokens stored encrypted when `AUTH_SECRET` set. Audit log via `PipelineEvent`. |
 | 28 | Cost control | partial | No embeddings/index yet; context assembly reads files per request. |
 | 29 | Auditability | yes | `PipelineEvent` records every stage with model, data blob. |
@@ -42,7 +42,7 @@ sequenced work plan; this pass closes the top-of-list items.
 ## What this pass delivers
 
 1. **AI provider abstraction** — `src/lib/ai/providers.ts` with an initial
-   Anthropic provider and the shape future providers (OpenAI, Google) will
+   DeepSeek provider and the shape future providers (OpenAI, Google) will
    implement; `ModelRouting` on `Company` lets BA / UX / QA / Impact agents
    run different models.
 2. **Jira integration scaffold** — `src/lib/jira/client.ts` + `JiraConnection`

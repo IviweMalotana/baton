@@ -18,7 +18,7 @@ import type { AgentContext, BrdResult } from "./types";
  * Impact-analysis agent (Phase 3 of the living-requirements system).
  *
  * After the BRD is drafted, this retrieves the requirements most related to the
- * request from the corpus index and asks Claude which existing requirements the
+ * request from the corpus index and asks the configured model which existing requirements the
  * change AFFECTS, plus what NEW or UPDATED Gherkin the change implies. The
  * result is surfaced at the human approval gate and — once approved — the
  * drafted `.feature` changes are committed onto the build branch so the PR

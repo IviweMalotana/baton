@@ -16,6 +16,22 @@ export interface AgentContext {
   appBaseUrl?: string | null;
   /** Per-branch preview URL template, e.g. "https://app-{branch}.up.railway.app". */
   previewUrlTemplate?: string | null;
+  /** Path of the app's sign-in page ("/login" by default when unset). */
+  appLoginPath?: string | null;
+  /** Test-account email for authenticated browser checks. Never a secret. */
+  appTestEmail?: string | null;
+  /**
+   * Decrypted test-account password, supplied by `buildContext` only. Treat it
+   * as a secret: never log it, persist it, or send it to an LLM. Browser
+   * helpers fill it directly into the page.
+   */
+  appTestPassword?: string | null;
+  /**
+   * When true, a missing or failed browser verification blocks the PR; code
+   * review is never accepted as a substitute. When false, code-review-only
+   * verification is allowed but must be labelled as not browser-verified.
+   */
+  requireBrowserVerification?: boolean;
   /** Company's stored GitHub OAuth token, for the PR agent. */
   githubToken?: string | null;
   log: (message: string, data?: unknown) => Promise<void>;

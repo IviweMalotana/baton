@@ -12,7 +12,10 @@
  * so a graceful stop drains the current job before exit.
  */
 
+import { loadLocalEnv } from "./load-env";
 import { ensureWorker } from "../src/lib/queue";
+
+loadLocalEnv();
 
 async function main() {
   // Fail fast if the DB URL isn't wired — a worker with no queue is worse

@@ -1,5 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import { seedDemoWorkspace, DEMO } from "../src/lib/demo";
+import { loadLocalEnv } from "../scripts/load-env";
+
+loadLocalEnv();
 
 /**
  * Seeds the public demo workspace. Idempotent: safe to run repeatedly.

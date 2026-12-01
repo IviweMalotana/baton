@@ -30,22 +30,21 @@ Playwright stays the test runner. Baton keeps the thread between them.
   frontend and (only when needed) DevOps tickets, filed under the existing epic.
 - **Plans and builds.** Reads the repo, writes the change on a branch, and opens
   a pull request.
-- **Verifies in a browser.** Acceptance, bug-fix and regression checks run
-  against the real app before the PR is considered done.
+- **Verifies the change.** The branch's GitHub CI checks must pass when the
+  repository has them, then acceptance, bug-fix and regression checks drive the
+  real preview in a browser (or a clearly labelled code-review fallback).
 - **Keeps the trail.** Every requirement, decision, ticket, branch, PR, test and
   release is linked back to the request that caused it.
 
-Without a DeepSeek key (Anthropic also works), a Deepgram key, GitHub connection
-or app URL, each stage degrades to a deterministic fallback so the whole pipeline
-still runs end to end.
+Without a DeepSeek key, a Deepgram key, GitHub connection or app URL, each stage
+degrades to a deterministic fallback so the whole pipeline still runs end to end.
 
 ## Stack
 
 - Next.js 14 App Router, TypeScript, React Server Components and server actions
 - Prisma + SQLite locally, Postgres in production
 - Self-contained auth: bcrypt + signed JWT session cookie (`jose`)
-- GitHub OAuth, Jira REST v3, DeepSeek (Anthropic fallback), Deepgram streaming,
-  Playwright
+- GitHub OAuth, Jira REST v3, DeepSeek, Deepgram streaming, Playwright
 - A durable Postgres-backed job queue with one worker per process
 
 ## Quick start
@@ -56,6 +55,11 @@ cp .env.example .env        # set AUTH_SECRET (and optionally the integrations)
 npm run setup               # prisma db push + seed the demo workspace
 npm run dev                 # http://localhost:3000
 ```
+
+After signing in, open **Settings** to connect GitHub, add a repository, and
+create a **Project** that links that repository to a Jira project. Set the app
+and preview URLs there too — browser verification uses the preview URL to test
+the actual branch, not the live app.
 
 Or with Bun:
 
@@ -86,19 +90,22 @@ invite the rest of the team.
 src/
   app/
     (auth)/             register + login
-    (app)/              dashboard, requests, projects, product, releases,
-                        integrations, members, settings
-    actions/            server actions (auth, requests, members, settings, jira)
+    (app)/              dashboard, requests, projects, requirements, releases,
+                        knowledge, integrations, members, settings
+    actions/            server actions (auth, requests, company, projects,
+                        releases, members, settings, jira)
     api/oauth/github/   OAuth start + callback
-  components/           sidebar, request form, BRD approval, member form
+    api/webhooks/github/ signed push/PR webhooks (requirements sync)
+  components/           app shell, forms, BRD approval, project/release forms
   lib/
     auth.ts             sessions, password hashing, role helpers
     db.ts               Prisma client
     jira/client.ts      Jira REST v3 client
-    agents/             uxCheck, questions, brd, impact, planner, builder,
+    agents/             discovery, uxCheck, brd, impact, planner, builder,
                         tester, verification, tickets, design, release, pr,
                         orchestrator
-    queue.ts            durable job queue + worker
+    queue.ts            durable job queue + retry policy + worker
+    requirements/       Gherkin corpus format, seed, index
 prisma/
   schema.prisma         company, users, requests, requirements, tickets,
                         releases, knowledge model
@@ -131,13 +138,20 @@ See `.env.example` for the full list.
 - `APP_URL` â€” public base URL; used for OAuth callbacks.
 - `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` â€” a GitHub OAuth App with the
   callback `${APP_URL}/api/oauth/github/callback`.
-- `DEEPSEEK_API_KEY` â€” the default text provider for discovery, BRD, plan and
-  release notes. `DEEPSEEK_MODEL` defaults to `deepseek-flash`.
+- `DEEPSEEK_API_KEY` â€” the provider for every agent, including discovery, BRD,
+  planning, code generation, code review and release notes.
+  `DEEPSEEK_MODEL` defaults to `deepseek-flash`.
 - `DEEPGRAM_API_KEY` - live stakeholder transcription. The browser streams audio
   to `/api/deepgram/stream`; the key never leaves the server.
-- `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` â€” optional fallback if no DeepSeek key.
+- `GITHUB_WEBHOOK_SECRET` â€” optional shared secret for
+  `/api/webhooks/github`; a default-branch push re-syncs the requirements index.
 - `EXTERNAL_WORKER` â€” set to `true` on a web-only host such as Vercel; run
   `npm run worker` on a long-lived host.
+
+Browser verification is configured per company in Settings: app URL, branch
+preview template, login path, test-account email/password (encrypted at rest),
+and whether browser verification is required before a PR. Model routing is also
+per company (`Company.modelRouting`).
 
 ## Deploy
 

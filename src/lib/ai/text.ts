@@ -4,9 +4,9 @@ import { env, features } from "../env";
 /**
  * The single text-generation choke point for Baton.
  *
- * DeepSeek is the default provider: it is the cheapest model that holds a
- * long BA conversation, and the estate already uses it. Anthropic stays as an
- * explicit fallback for a deployment that only has an Anthropic key.
+ * Every agent — including the builder, planner and code reviewer — comes
+ * through here. DeepSeek is the only configured provider for now: it holds the
+ * long BA conversation and writes the code changes.
  *
  * Everything here goes over raw node:https. Next.js patches global fetch, and
  * the patched keep-alive pool produced ERR_STREAM_PREMATURE_CLOSE on the
@@ -16,25 +16,20 @@ import { env, features } from "../env";
 const MAX_ATTEMPTS = 3;
 const REQUEST_TIMEOUT_MS = 120_000;
 
-export type ActiveProvider = "deepseek" | "anthropic" | "none";
+export type ActiveProvider = "deepseek" | "none";
 
 export function activeProvider(): ActiveProvider {
-  if (features.deepseek) return "deepseek";
-  if (features.anthropic) return "anthropic";
-  return "none";
+  return features.deepseek ? "deepseek" : "none";
 }
 
-/** Truthy when any text provider is configured. Named for call-site clarity. */
+/** Truthy when the DeepSeek provider is configured. */
 export function aiReady(): boolean {
   return activeProvider() !== "none";
 }
 
 /** The model id currently answering, for the UI and audit fields. */
 export function activeModel(): string {
-  const provider = activeProvider();
-  if (provider === "deepseek") return env.DEEPSEEK_MODEL;
-  if (provider === "anthropic") return env.ANTHROPIC_MODEL;
-  return "fallback";
+  return features.deepseek ? env.DEEPSEEK_MODEL : "fallback";
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -146,71 +141,22 @@ async function deepSeekText(args: {
   });
 }
 
-async function anthropicText(args: {
-  system: string;
-  user: string;
-  maxTokens?: number;
-}): Promise<string> {
-  if (!features.anthropic) throw new Error("ANTHROPIC_API_KEY not configured");
-  const payload = JSON.stringify({
-    model: env.ANTHROPIC_MODEL,
-    max_tokens: args.maxTokens ?? 2000,
-    ...(args.system ? { system: args.system } : {}),
-    messages: [{ role: "user", content: args.user }],
-  });
-
-  return withRetry(async () => {
-    const res = await postJson(
-      "api.anthropic.com",
-      "/v1/messages",
-      {
-        "x-api-key": env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-      },
-      payload
-    );
-    if (res.status !== 200) {
-      const err = new Error(`Anthropic ${res.status}: ${res.body.slice(0, 300)}`);
-      (err as { retryable?: boolean }).retryable = isRetryable(res.status, res.body);
-      throw err;
-    }
-    const data = JSON.parse(res.body) as {
-      content?: { type: string; text?: string }[];
-    };
-    return (data.content ?? [])
-      .map((c) => (c.type === "text" ? c.text ?? "" : ""))
-      .join("")
-      .trim();
-  });
-}
-
-/** Run a completion on one explicit provider, ignoring the default. */
+/** Run a completion on DeepSeek. Kept for the provider adapter's call shape. */
 export async function completeOn(
-  provider: Exclude<ActiveProvider, "none">,
+  _provider: "deepseek",
   args: { system: string; user: string; maxTokens?: number }
 ): Promise<string> {
-  if (provider === "deepseek") return deepSeekText(args);
-  return anthropicText(args);
+  return deepSeekText(args);
 }
 
-/** Full text of one completion, on whichever provider is configured. */
+/** Full text of one completion. */
 export async function completeText(args: {
   system: string;
   user: string;
   maxTokens?: number;
 }): Promise<string> {
-  const provider = activeProvider();
-  if (provider === "deepseek") {
-    try {
-      const text = await deepSeekText(args);
-      if (text) return text;
-    } catch (err) {
-      if (!features.anthropic) throw err;
-      // Fall through to Anthropic only when it can actually answer.
-    }
-  }
-  if (features.anthropic) return anthropicText(args);
-  throw new Error("No AI provider configured");
+  if (!features.deepseek) throw new Error("DEEPSEEK_API_KEY not configured");
+  return deepSeekText(args);
 }
 
 /**

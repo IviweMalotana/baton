@@ -14,11 +14,13 @@ import type { AgentContext, BrdResult, BuildResult, PlanResult } from "./types";
 /**
  * Builder agent â€” GROUNDED in the real repo.
  *
- * When a GitHub repo + token are connected and an API key is set, it performs a
- * real build in three grounded steps:
+ * When a GitHub repo + token are connected and an AI provider is configured
+ * (DeepSeek is the default), it performs a real build in three grounded steps:
  *   1. List the repo's actual source files (git tree).
- *   2. Ask Claude to pick which existing files the change lives in; read them.
- *   3. Ask Claude for the concrete file changes and commit them to the branch.
+ *   2. Ask the configured model to pick which existing files the change lives
+ *      in; read them.
+ *   3. Ask the configured model for the concrete file changes and commit them
+ *      to the branch.
  *
  * The branch is force-reset to the base at the start of every build, so reruns
  * start clean instead of stacking on a previous attempt's commits. Proposed

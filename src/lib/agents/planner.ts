@@ -8,9 +8,9 @@ import type { AgentContext, BrdResult, PlanResult } from "./types";
  * Turns the approved BRD + acceptance criteria into a concrete, ordered
  * technical implementation plan and the set of files it expects to touch.
  *
- * Uses the real Anthropic API when a key is set; falls back to a deterministic
- * plan derived from the acceptance criteria otherwise, so the pipeline always
- * completes.
+ * Uses the configured AI provider (DeepSeek by default) when a key is set;
+ * falls back to a deterministic plan derived from the acceptance criteria
+ * otherwise, so the pipeline always completes.
  */
 
 const SYSTEM = `You are a pragmatic senior engineer turning approved requirements into an

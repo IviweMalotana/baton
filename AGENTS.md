@@ -1,0 +1,121 @@
+# AGENTS.md
+
+Baton is a Next.js 14 App Router app (TypeScript, RSC + server actions) with a
+durable Prisma-backed job queue. The web app enqueues work; a background worker
+runs the agent pipeline.
+
+## Commands
+
+- Setup: `npm install`, `cp .env.example .env`, then `npm run setup`
+  (`prisma db push` + idempotent demo seed).
+- Dev server: `npm run dev` (http://localhost:3000).
+- CI gate, in order: `npx prisma generate` -> `npx tsc --noEmit` -> `npm test`
+  -> `npx next build`. `npm run build` is `prisma generate && next build`.
+- Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
+  offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
+  chains the eleven scripts listed in `package.json`. Add new tests to that chain.
+- External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
+  `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
+- Use npm: CI runs `npm ci` against `package-lock.json`; a `bun.lock` also
+  exists but is not the CI path.
+- `npm run lint` is not usable out of the box — no ESLint config or dependency
+  is checked in. CI relies on typecheck/test/build instead.
+- Shell scripts and `npm start` are POSIX (`${PORT:-3000}`, bash scripts). On
+  Windows use Git Bash/WSL or `npx next start -p 3000`.
+
+## Architecture
+
+- Pipeline: `src/lib/agents/orchestrator.ts`. `runToApproval` does UX check ->
+  BRD -> impact -> `AWAITING_APPROVAL`. `runAfterApproval` does plan -> Jira
+  tickets -> build -> requirement commit -> acceptance/bugfix/regression -> PR.
+  Stages persist artifacts + `PipelineEvent`; they catch errors and set
+  `FAILED` rather than throwing.
+- New requests start in `DISCOVERY`; discovery must be confirmed
+  (`src/app/actions/discovery.ts`) before `to_approval` is enqueued. BRD
+  approval enqueues `after_approval`.
+- `src/lib/queue.ts` is the durable `Job` queue. Job kinds live in its
+  `JobKind` union and dispatch loop (`to_approval`, `after_approval`,
+  `seed_requirements`, `extract_design`); update both when adding one. Failed
+  jobs retry up to 3 times with exponential backoff (`nextAttemptAt`, pure policy
+  in `src/lib/queue-policy.ts`), then become terminal `error` rows.
+- `src/instrumentation.ts` starts the in-process worker on boot unless
+  `EXTERNAL_WORKER=true`; `scripts/worker.ts` is the long-lived external worker.
+  Never run both — duplicate jobs mean duplicate LLM spend.
+- Code changes go through the GitHub REST API (`src/lib/github.ts` +
+  `src/lib/agents/builder.ts`), not a local checkout. Builds force-reset branch
+  `baton/<request-id-prefix>` to the default branch; requirement `.feature`
+  drafts are committed to that same branch.
+- After a real build, the orchestrator waits for the target repo's GitHub
+  check-runs/commit statuses (`src/lib/agents/ci.ts`). CI failures stop before
+  the PR; repos with no CI are logged as a gap, not silently treated as tested.
+- AI calls go through `src/lib/ai/providers.ts` / `text.ts`
+  (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
+  only configured provider for now and powers every stage, including the
+  builder/planner/code reviewer. `text.ts` intentionally uses `node:https`
+  instead of fetch — don't "simplify" it.
+- Missing integrations have deterministic fallbacks/stubs so the pipeline still
+  runs end to end. A successful run does not imply a real PR or browser test;
+  check `PipelineEvent` and the stub log messages.
+- Browser verification is auth-aware (`src/lib/agents/browser.ts` /
+  `browserAgent.ts`): it signs in with the company's encrypted test account,
+  tests only a per-branch preview, and fails closed when
+  `requireBrowserVerification` is on. Without a preview it may fall back to a
+  labelled code-review-only acceptance result; that is not browser QA.
+- Company-scoped jobs (`seed_requirements`, `extract_design`) run against
+  `Company.githubDefaultRepo` and stamp matching `Project.baselineAt`. They are
+  triggered from `/projects` and `/requirements`.
+- Jira is linked per request from the request detail page (`jiraIssueKey`), and
+  delivery tickets require the request to belong to a `Project` with a
+  `jiraProjectKey`. GitHub webhooks re-sync the requirements index on default-
+  branch pushes (`GITHUB_WEBHOOK_SECRET`).
+
+## Data and requirements
+
+- Prisma: SQLite locally, Postgres in production. There is no migrations
+  directory; schema changes are applied with `prisma db push`.
+  `bash scripts/db-provider.sh postgresql` rewrites the datasource provider;
+  Docker/Vercel builds do this automatically.
+- SQLite has no enums: role/type/status/decision are strings. Keep
+  `src/lib/domain.ts` in sync when adding values. Many columns are stringified
+  JSON (`acceptanceCriteria`, `steps`, `screenshots`, `modelRouting`, ...) —
+  parse before use. `Company` also stores the app/preview URLs, encrypted QA
+  test credentials and `requireBrowserVerification`; `Job.nextAttemptAt` drives
+  retry backoff.
+- GitHub/Jira secrets and the QA test password are encrypted with `AUTH_SECRET`
+  (`src/lib/crypto.ts`); call `decryptSecret()` before use. Rotating
+  `AUTH_SECRET` makes existing stored secrets unreadable, and the OAuth callback
+  must match `APP_URL` exactly.
+- The living requirements corpus lives in the target repo as
+  `requirements/<category>/REQ-<8 hex>.feature`, with metadata in Gherkin tags.
+  Parse/serialize only via `src/lib/requirements/format.ts`.
+  `requirements/README.md` is generated by the seed — don't hand-edit it.
+- Auth: use `requireUser()` in protected pages/actions. Role helpers in
+  `src/lib/auth.ts` (`can.*`) cover the expanded role set in
+  `src/lib/domain.ts`; `COLLABORATOR` remains for legacy rows. Use
+  `can.runPipeline` for delivery work, `can.manageCompany` for workspace
+  configuration, and `can.runVerification` for QA actions.
+
+## Environment and deploy
+
+- Env access is centralized in `src/lib/env.ts`; features degrade when keys are
+  absent. Core settings: `DATABASE_URL`, `AUTH_SECRET`, `APP_URL`. Optional:
+  `GITHUB_WEBHOOK_SECRET` for webhook signature verification. Per-company app,
+  preview, QA-account and model-routing settings live in the database and are
+  edited at `/settings`.
+- Deploy either as one Railway service (`Dockerfile` + `scripts/start.sh`, which
+  pushes the schema and optionally seeds the demo) or Vercel web + Railway
+  worker (`vercel.json` sets `EXTERNAL_WORKER=true`; `railway.worker.json` runs
+  `npm run worker`).
+- Browser QA uses `playwright-core` with a headless Chromium resolved by
+  `src/lib/agents/chromium.ts` (`PLAYWRIGHT_EXECUTABLE_PATH` / `CHROMIUM_PATH`).
+  The production Docker image is pinned to Playwright v1.61.1; keep it aligned
+  with the installed `playwright-core`.
+
+## Docs drift
+
+- `README.md` and the current UI now match the shipped routes: dashboard,
+  requests, projects, requirements, releases, knowledge, integrations, members,
+  and settings. `docs/PRODUCT-SPEC.md` and `docs/GAP-ANALYSIS.md` describe the
+  wider roadmap (e.g. `/product`, deeper knowledge-model generators); treat them
+  as intent, not current behavior. Trust `src/`, `package.json`, and CI config
+  when they disagree.

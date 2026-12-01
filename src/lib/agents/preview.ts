@@ -6,8 +6,13 @@ import type { AgentContext } from "./types";
  * The builder commits the change to a branch; if the company configured a
  * preview-URL template, we resolve that branch's temporary deployment URL and
  * point the browser tests at it — so acceptance / bug-fix / regression verify
- * the ACTUAL change, not the current live app. If no template is set (or the
- * preview never comes up), we fall back to the static app URL.
+ * the ACTUAL change, not the current live app.
+ *
+ * We deliberately NEVER fall back to the production app URL for an unmerged
+ * branch: that URL does not contain the change, so a browser check there could
+ * neither prove nor disprove it. Without a live preview the target is "none"
+ * and the tester decides whether code review is an acceptable substitute — or,
+ * when browser verification is required, fails the run.
  *
  * The template uses placeholders:
  *   {branch}   → the build branch, URL-sanitized (e.g. baton-ab12cd34)
@@ -59,11 +64,17 @@ export async function waitForUrl(
 export interface ResolvedTarget {
   url: string | null;
   source: "preview" | "appBaseUrl" | "none";
+  /**
+   * When `url` is null, why it could not be resolved and what the operator can
+   * do about it. Used verbatim in fail-closed messages.
+   */
+  reason?: string;
 }
 
 /**
  * Resolve the URL the browser tests should run against for this build. Prefers
- * a live per-branch preview; falls back to the configured app URL.
+ * a live per-branch preview. If no template is configured (or the preview never
+ * comes up) the target is null — a production URL would not contain the change.
  */
 export async function resolveTestTarget(
   ctx: AgentContext,
@@ -79,16 +90,29 @@ export async function resolveTestTarget(
       await log(`Preview is live — verifying the actual change at ${url}.`);
       return { url, source: "preview" };
     }
-    await log("Preview did not come up in time — verifying the diff by code review instead.");
-    return { url: null, source: "none" };
+
+    const reason =
+      `the branch preview at ${url} did not respond within 3 minutes. Check that the ` +
+      `deploy for branch "${branch}" succeeded and that the preview URL template is ` +
+      `correct (e.g. https://app-{branch}.up.railway.app)`;
+    await log(
+      `Preview did not come up in time — ${reason}. ` +
+        `Without a live preview a browser check cannot exercise this branch.`
+    );
+    return { url: null, source: "none", reason };
   }
+
   // No preview configured. We deliberately do NOT browser-test the production
   // app URL here: it doesn't contain the branch's change, so a browser check
-  // could never pass for an unmerged change. Fall back to reviewing the
-  // committed diff (code acceptance review) instead.
+  // could never pass for an unmerged change.
+  const reason =
+    "no per-branch preview URL template is configured, so there is no address that " +
+    "contains this branch's change. Add a preview template in Settings (for example " +
+    "https://app-{branch}.up.railway.app) and confirm branch deploys succeed, or accept " +
+    "code-review-only verification (by turning off \"Require browser verification\")";
   await log(
-    "No per-branch preview URL configured — verifying the committed diff by code review. " +
-      "Set a preview URL template in Settings to run real browser checks against the change."
+    `No per-branch preview URL configured — ${reason}. ` +
+      "The production app URL is intentionally not used for an unmerged branch."
   );
-  return { url: null, source: "none" };
+  return { url: null, source: "none", reason };
 }

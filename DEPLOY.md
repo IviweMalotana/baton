@@ -51,9 +51,8 @@ Required on both services:
 | `DATABASE_URL` | same Postgres URL | same Postgres URL |
 | `AUTH_SECRET` | required | required |
 | `APP_URL` | public URL | the same public URL |
-| `DEEPSEEK_API_KEY` | recommended | Default text provider for every agent. |
+| `DEEPSEEK_API_KEY` | recommended | Provider for every agent, including code generation. |
 | `DEEPGRAM_API_KEY` | recommended | Live stakeholder transcription. |
-| `ANTHROPIC_API_KEY` | optional | Fallback when no DeepSeek key is set. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional | optional |
 | `EXTERNAL_WORKER` | `true` | leave unset |
 
@@ -73,6 +72,15 @@ Create an OAuth App at <https://github.com/settings/developers>:
 Copy the client ID and secret into the environment. The callback must match
 `APP_URL` exactly (scheme and host) or the state check will reject it.
 
+To keep the requirements index in sync after merges, add a repository webhook:
+
+- Payload URL: `${APP_URL}/api/webhooks/github`
+- Content type: `application/json`
+- Secret: the same value as `GITHUB_WEBHOOK_SECRET`
+- Events: pushes and pull requests (the handler ignores unrelated events)
+
+Without `GITHUB_WEBHOOK_SECRET`, the webhook endpoint rejects every request.
+
 ## Environment contract
 
 | Variable | Required | Notes |
@@ -80,13 +88,12 @@ Copy the client ID and secret into the environment. The callback must match
 | `DATABASE_URL` | yes | Postgres in production. SQLite is local only. |
 | `AUTH_SECRET` | yes | Long random string. `openssl rand -hex 32`. |
 | `APP_URL` | yes | Public HTTPS URL. Used for OAuth callbacks. |
-| `DEEPSEEK_API_KEY` | recommended | Discovery, BRD, plan, code review and release notes. |
+| `DEEPSEEK_API_KEY` | recommended | Discovery, BRD, plan, code generation, code review and release notes. |
 | `DEEPSEEK_MODEL` | optional | Defaults to `deepseek-flash`. |
 | `DEEPGRAM_API_KEY` | recommended | Speaker-labelled live transcription. Server-side only. |
 | `DEEPGRAM_MODEL` | optional | Defaults to `nova-3`. |
-| `ANTHROPIC_API_KEY` | optional | Fallback if no DeepSeek key is set. |
-| `ANTHROPIC_MODEL` | optional | Defaults to a Sonnet model. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional | Enables GitHub connect and real PRs. |
+| `GITHUB_WEBHOOK_SECRET` | optional | Verifies `/api/webhooks/github`; syncs requirements on default-branch pushes. |
 | `EXTERNAL_WORKER` | Vercel only | `true` skips the in-process worker. |
 | `SEED_DEMO` | optional | Defaults to `true` on the Docker start path. Set `false` for a private install with no demo workspace. |
 

@@ -29,13 +29,21 @@ model Company {
   updatedAt DateTime @updatedAt
 
   // GitHub connection (per-company repo the pipeline targets)
-  githubConnected    Boolean @default(false)
-  githubLogin        String?
-  githubAvatarUrl    String? // the connected account's avatar, for the UI
-  githubAccessToken  String? // encrypted-at-rest in production; stored plainly in dev
-  githubDefaultRepo  String? // e.g. "acme/webapp"
-  appBaseUrl         String? // where the company's app runs; UX-check drives it
-  previewUrlTemplate String? // per-branch preview URL, e.g. "https://app-{branch}.up.railway.app"
+  githubConnected            Boolean @default(false)
+  githubLogin                String?
+  githubAvatarUrl            String? // the connected account's avatar, for the UI
+  githubAccessToken          String? // encrypted-at-rest in production; stored plainly in dev
+  githubDefaultRepo          String? // e.g. "acme/webapp"
+  appBaseUrl                 String? // where the company's app runs; UX-check drives it
+  previewUrlTemplate         String? // per-branch preview URL, e.g. "https://app-{branch}.up.railway.app"
+  // Authenticated browser checks. The password is encrypted at rest with
+  // AUTH_SECRET (see src/lib/crypto.ts); it never leaves the server.
+  appLoginPath               String? // where the app signs in, e.g. "/login"
+  appTestEmail               String?
+  appTestPasswordCipher      String?
+  // When true, a missing or failed browser verification blocks the PR. When
+  // false, code-review-only acceptance is allowed but clearly labelled.
+  requireBrowserVerification Boolean @default(false)
 
   // Company context used by discovery and the BRD: what the company does and
   // how it speaks. Editable on the Knowledge page.
@@ -43,8 +51,8 @@ model Company {
   voice String @default("")
 
   // AI model routing per agent role (JSON: { ba, ux, qa, impact, questions, release }).
-  // Each value is a logical provider:model (e.g. "anthropic:claude-sonnet-4-5"). An
-  // unset value falls back to ANTHROPIC_MODEL. Centralising this lets a cheaper
+  // Each value is a logical provider:model (e.g. "deepseek:deepseek-flash"). An
+  // unset value falls back to DEEPSEEK_MODEL. Centralising this lets a cheaper
   // model handle classification/extraction while senior-BA reasoning stays on the
   // strongest tier.
   modelRouting String @default("{}")
@@ -69,43 +77,44 @@ model KnowledgeItem {
   id          String   @id @default(cuid())
   companyId   String
   company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  kind        String   // note | document | voice
+  kind        String // note | document | voice
   title       String
   content     String
-  source      String?  // original file name, when uploaded
+  source      String? // original file name, when uploaded
   createdAt   DateTime @default(now())
   createdById String?
 
   @@index([companyId])
 }
+
 model JiraConnection {
-  id             String   @id @default(cuid())
-  companyId      String   @unique
-  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  baseUrl        String   // https://acme.atlassian.net
-  email          String   // Jira account email for API token auth
-  apiTokenCipher String   // encrypted at rest when AUTH_SECRET is set
-  cloudId        String?  // Atlassian cloud id, resolved after connect
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id             String      @id @default(cuid())
+  companyId      String      @unique
+  company        Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  baseUrl        String // https://acme.atlassian.net
+  email          String // Jira account email for API token auth
+  apiTokenCipher String // encrypted at rest when AUTH_SECRET is set
+  cloudId        String? // Atlassian cloud id, resolved after connect
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
   issues         JiraIssue[]
 }
 
 model JiraIssue {
-  id           String   @id @default(cuid())
+  id           String         @id @default(cuid())
   connectionId String
   connection   JiraConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
-  projectKey   String   // "ENG"
-  issueKey     String   // "ENG-412"
-  issueType    String   // Epic | Story | Task | Bug | Sub-task
+  projectKey   String // "ENG"
+  issueKey     String // "ENG-412"
+  issueType    String // Epic | Story | Task | Bug | Sub-task
   summary      String
   status       String
   assignee     String?
   priority     String?
   sprint       String?
-  parentKey    String?  // epic / story parent
-  raw          String   // full issue JSON for later re-reads
-  updatedAt    DateTime @updatedAt
+  parentKey    String? // epic / story parent
+  raw          String // full issue JSON for later re-reads
+  updatedAt    DateTime       @updatedAt
 
   @@unique([connectionId, issueKey])
   @@index([connectionId, projectKey])
@@ -125,12 +134,12 @@ model DeliveryTicket {
   id         String   @id @default(cuid())
   requestId  String
   request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  kind       String   // product | design | backend | frontend | devops
-  parentKey  String?  // epic key (product) or product ticket key (delivery tickets)
-  issueKey   String?  // Jira key once created, e.g. "ENG-413"
-  url        String?  // Jira browse URL
+  kind       String // product | design | backend | frontend | devops
+  parentKey  String? // epic key (product) or product ticket key (delivery tickets)
+  issueKey   String? // Jira key once created, e.g. "ENG-413"
+  url        String? // Jira browse URL
   title      String
-  body       String   // description used to create/update the issue
+  body       String // description used to create/update the issue
   status     String   @default("pending") // pending | created | failed | skipped
   error      String?
   // DevOps tickets only: this work needs a human or an MCP tool and cannot be
@@ -150,16 +159,16 @@ model DeliveryTicket {
 // A Project groups one Jira project + one GitHub repo + the knowledge-model
 // baseline the platform builds for them. A company can have many projects.
 model Project {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   companyId      String
-  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   name           String
   slug           String
-  repoFullName   String?  // owner/name
-  jiraProjectKey String?  // "ENG"
+  repoFullName   String? // owner/name
+  jiraProjectKey String? // "ENG"
   baselineAt     DateTime? // when the baseline last ran
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   modules       Module[]
   screens       Screen[]
@@ -192,67 +201,67 @@ model Module {
 
 // A page/view in the app.
 model Screen {
-  id        String   @id @default(cuid())
-  projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  name      String   // "Order details"
-  routeId   String?  // optional link to its primary route
-  purpose   String   @default("")
-  states    String   @default("[]") // JSON: ["loading","empty","error","success"]
-  evidence  String   @default("{}") // JSON: { files, screenshots }
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name       String // "Order details"
+  routeId    String? // optional link to its primary route
+  purpose    String   @default("")
+  states     String   @default("[]") // JSON: ["loading","empty","error","success"]
+  evidence   String   @default("{}") // JSON: { files, screenshots }
   // 'observed' | 'inferred' | 'unknown' | 'confirmed'
   confidence String   @default("inferred")
-  createdAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 
   @@unique([projectId, name])
 }
 
 model Route {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  path      String   // "/orders/[id]"
-  method    String   @default("GET") // for API routes
-  kind      String   @default("page") // page | api
-  evidence  String   @default("{}")
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  path      String // "/orders/[id]"
+  method    String  @default("GET") // for API routes
+  kind      String  @default("page") // page | api
+  evidence  String  @default("{}")
 
   @@unique([projectId, kind, method, path])
 }
 
 model UiComponent {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name      String
-  filePath  String   @default("")
-  summary   String   @default("")
+  filePath  String  @default("")
+  summary   String  @default("")
 
   @@unique([projectId, name])
 }
 
 // An ERD-style entity derived from the data layer (Prisma / SQL / ORM).
 model Entity {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name      String
-  fields    String   @default("[]") // JSON: [{ name, type, nullable, pk, fk }]
-  relations String   @default("[]") // JSON: [{ to, kind }]
-  filePath  String   @default("")
+  fields    String  @default("[]") // JSON: [{ name, type, nullable, pk, fk }]
+  relations String  @default("[]") // JSON: [{ to, kind }]
+  filePath  String  @default("")
 
   @@unique([projectId, name])
 }
 
 model Api {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  method    String   // GET | POST | ...
-  path      String   // "/api/orders/:id"
-  summary   String   @default("")
-  request   String   @default("{}") // JSON schema stub
-  response  String   @default("{}")
-  filePath  String   @default("")
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  method    String // GET | POST | ...
+  path      String // "/api/orders/:id"
+  summary   String  @default("")
+  request   String  @default("{}") // JSON schema stub
+  response  String  @default("{}")
+  filePath  String  @default("")
 
   @@unique([projectId, method, path])
 }
@@ -261,32 +270,32 @@ model BusinessRule {
   id        String   @id @default(cuid())
   projectId String
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  rule      String   // "An order below MOQ 100 is rejected"
-  source    String   // where it came from: file:line / jira:ENG-412 / human
+  rule      String // "An order below MOQ 100 is rejected"
+  source    String // where it came from: file:line / jira:ENG-412 / human
   moduleId  String?
   createdAt DateTime @default(now())
 }
 
 model UserJourney {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name      String
-  steps     String   @default("[]") // JSON: [{ screenId?, action }]
-  outcome   String   @default("")
+  steps     String  @default("[]") // JSON: [{ screenId?, action }]
+  outcome   String  @default("")
 
   @@unique([projectId, name])
 }
 
 model Decision {
-  id        String   @id @default(cuid())
-  projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  title     String
-  context   String   @default("")
-  decision  String
-  consequences String @default("")
-  decidedAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title        String
+  context      String   @default("")
+  decision     String
+  consequences String   @default("")
+  decidedAt    DateTime @default(now())
 }
 
 // ---------------------------------------------------------------------------
@@ -294,28 +303,28 @@ model Decision {
 // ---------------------------------------------------------------------------
 
 model Release {
-  id          String   @id @default(cuid())
+  id          String        @id @default(cuid())
   companyId   String
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   projectId   String?
-  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  version     String   // "2026.10.1"
-  summary     String   @default("")
+  project     Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  version     String // "2026.10.1"
+  summary     String        @default("")
   // JSON array of { requestId, prUrl, title }
-  ticketLinks String   @default("[]")
+  ticketLinks String        @default("[]")
   publishedAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime      @default(now())
   notes       ReleaseNote[]
 
   @@index([companyId])
 }
 
 model ReleaseNote {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   releaseId String
-  release   Release  @relation(fields: [releaseId], references: [id], onDelete: Cascade)
-  audience  String   // "user" | "technical" | "internal"
-  body      String   // markdown
+  release   Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  audience  String // "user" | "technical" | "internal"
+  body      String // markdown
 
   @@unique([releaseId, audience])
 }
@@ -337,19 +346,19 @@ model Repo {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String?
   passwordHash String?
   // Brute-force protection: consecutive failures and a temporary lock.
   failedLogins Int       @default(0)
   lockedUntil  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  memberships Membership[]
-  createdRequests Request[] @relation("RequestCreatedBy")
-  decisions   Approval[]
+  memberships     Membership[]
+  createdRequests Request[]    @relation("RequestCreatedBy")
+  decisions       Approval[]
 }
 
 // NOTE: SQLite doesn't support native enums, so role/type/status/decision are
@@ -376,30 +385,30 @@ model Membership {
 // ---------------------------------------------------------------------------
 
 model Request {
-  id          String   @id @default(cuid())
-  title       String
-  description String
-  type        String   @default("UNKNOWN") // RequestType
-  status      String   @default("INTAKE") // RequestStatus
-  priority    String   @default("normal") // low | normal | high
-  repoFullName String? // which connected repo this request targets (null Ã¢â€ â€™ company default)
+  id                  String   @id @default(cuid())
+  title               String
+  description         String
+  type                String   @default("UNKNOWN") // RequestType
+  status              String   @default("INTAKE") // RequestStatus
+  priority            String   @default("normal") // low | normal | high
+  repoFullName        String? // which connected repo this request targets (null Ã¢â€ â€™ company default)
   // Optional Jira issue this Baton request is driving. The Jira ticket remains the
   // delivery source of truth; Baton drives the BA/QA pipeline on top of it.
   // If set, treated as the EPIC the generated product ticket is filed under.
-  jiraIssueKey String?
+  jiraIssueKey        String?
   // Optional link to a design prototype/mockup (e.g. Figma) for this change,
   // attached to the generated Design delivery ticket.
-  designPrototypeUrl String?
-  projectId    String?
-  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  designPrototypeUrl  String?
+  projectId           String?
+  project             Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   // Stakeholder discovery. Baton captures the conversation (Deepgram or typed),
   // interviews the stakeholder one question at a time, and freezes a confirmed
   // brief before the BRD is drafted.
-  discoveryState      String @default("capturing") // capturing | questioning | ready | confirmed
-  discoveryTranscript String @default("")
-  discoveryBrief      String @default("")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  discoveryState      String   @default("capturing") // capturing | questioning | ready | confirmed
+  discoveryTranscript String   @default("")
+  discoveryBrief      String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   companyId String
   company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -407,18 +416,18 @@ model Request {
   createdById String
   createdBy   User   @relation("RequestCreatedBy", fields: [createdById], references: [id])
 
-  uxCheck   UxCheck?
-  brd       Brd?
-  plan      Plan?
-  build     Build?
-  impact    RequirementImpact?
-  checks    VerificationCheck[]
-  pullReq   PullRequestRef?
-  approvals Approval[]
-  events    PipelineEvent[]
-  questions ClarifyingQuestion[]
+  uxCheck        UxCheck?
+  brd            Brd?
+  plan           Plan?
+  build          Build?
+  impact         RequirementImpact?
+  checks         VerificationCheck[]
+  pullReq        PullRequestRef?
+  approvals      Approval[]
+  events         PipelineEvent[]
+  questions      ClarifyingQuestion[]
   discoveryTurns DiscoveryTurn[]
-  tickets   DeliveryTicket[]
+  tickets        DeliveryTicket[]
 
   @@index([companyId])
   @@index([status])
@@ -431,7 +440,7 @@ model DiscoveryTurn {
   id        String   @id @default(cuid())
   requestId String
   request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  role      String   // agent | stakeholder | system
+  role      String // agent | stakeholder | system
   content   String
   source    String   @default("text") // text | voice
   createdAt DateTime @default(now())
@@ -461,9 +470,9 @@ model UxCheck {
   request        Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
   classifiedType String // RequestType (BUG | FEATURE)
   reproduced     Boolean  @default(false) // for bugs: was it reproduced?
-  summary        String   // human-readable finding
-  steps          String   // JSON array of reproduction / investigation steps
-  screenshots    String   // JSON array of artifact paths (stubbed for now)
+  summary        String // human-readable finding
+  steps          String // JSON array of reproduction / investigation steps
+  screenshots    String // JSON array of artifact paths (stubbed for now)
   createdAt      DateTime @default(now())
 }
 
@@ -473,16 +482,16 @@ model Brd {
   id                 String   @id @default(cuid())
   requestId          String   @unique
   request            Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  narrative          String   // plain-language BRD, BA/UX voice (no dev jargon)
-  gherkin            String   // Feature: ... Scenario ... Given/When/Then
-  acceptanceCriteria String   // JSON array of acceptance-criteria bullet strings
+  narrative          String // plain-language BRD, BA/UX voice (no dev jargon)
+  gherkin            String // Feature: ... Scenario ... Given/When/Then
+  acceptanceCriteria String // JSON array of acceptance-criteria bullet strings
   // JSON array of plain-language notes naming infra/third-party work (deploy
   // config, env vars, DNS, Railway/Vercel/Resend changes, ...) that needs a
   // human or an MCP tool to carry out Ã¢â‚¬â€ the coding agent cannot do these from
   // a PR. Surfaced on its own DevOps delivery ticket, never folded into the
   // product ticket.
   devOpsNotes        String   @default("[]")
-  model              String   // which Anthropic model produced it
+  model              String // which AI model produced it
   version            Int      @default(1)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -506,19 +515,19 @@ model Plan {
   requestId String   @unique
   request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
   summary   String
-  steps     String   // JSON array of plan steps
-  files     String   // JSON array of files the builder is expected to touch
+  steps     String // JSON array of plan steps
+  files     String // JSON array of files the builder is expected to touch
   createdAt DateTime @default(now())
 }
 
 model Build {
-  id         String   @id @default(cuid())
-  requestId  String   @unique
-  request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  branch     String
-  summary    String
-  diff       String   // unified diff (stubbed for now)
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  requestId String   @unique
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  branch    String
+  summary   String
+  diff      String // unified diff (stubbed for now)
+  createdAt DateTime @default(now())
 }
 
 // One record per verification check (acceptance UX, bug-fix review,
@@ -580,18 +589,21 @@ model RequirementDoc {
 // an in-process worker runs the pipeline off the request path. Durable, so
 // queued work survives a restart.
 model Job {
-  id        String   @id @default(cuid())
-  requestId String   @default("") // the request this job runs for ("" for company-scoped jobs)
-  companyId String? // set for company-scoped jobs (e.g. seed_requirements)
-  kind      String // "to_approval" | "after_approval" | "seed_requirements"
-  status    String   @default("queued") // queued | running | done | error
-  attempts  Int      @default(0)
-  error     String?
-  result    String? // optional JSON summary of the outcome (e.g. seeded PR)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String    @id @default(cuid())
+  requestId     String    @default("") // the request this job runs for ("" for company-scoped jobs)
+  companyId     String? // set for company-scoped jobs (e.g. seed_requirements)
+  kind          String // "to_approval" | "after_approval" | "seed_requirements"
+  status        String    @default("queued") // queued | running | done | error
+  attempts      Int       @default(0)
+  error         String?
+  result        String? // optional JSON summary of the outcome (e.g. seeded PR)
+  // Retry scheduling: when a job fails but still has attempts left, it goes
+  // back to "queued" with nextAttemptAt in the future (exponential backoff).
+  nextAttemptAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  @@index([status])
+  @@index([status, nextAttemptAt])
   @@index([companyId, kind])
 }
 
@@ -600,7 +612,7 @@ model PipelineEvent {
   id        String   @id @default(cuid())
   requestId String
   request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  stage     String   // e.g. "ux_check", "brd", "approval", "planner"
+  stage     String // e.g. "ux_check", "brd", "approval", "planner"
   level     String   @default("info") // info | warn | error
   message   String
   data      String? // JSON blob of stage detail
@@ -618,16 +630,16 @@ model PipelineEvent {
 // until a human answers (or marks them N/A). The answered set is fed back
 // into the BRD stage as explicit assumptions.
 model ClarifyingQuestion {
-  id        String   @id @default(cuid())
-  requestId String
-  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  question  String
+  id         String    @id @default(cuid())
+  requestId  String
+  request    Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  question   String
   // open | answered | dismissed
-  state     String   @default("open")
-  answer    String?
+  state      String    @default("open")
+  answer     String?
   answeredBy String?
   answeredAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([requestId])
 }

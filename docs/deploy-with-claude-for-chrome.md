@@ -13,7 +13,7 @@ there is no separate API service and no `api.` subdomain.
 - A Railway account, a Postgres plugin, and the domain you want to use.
 - `AUTH_SECRET` — generate one with `openssl rand -hex 32` or any 64-character
   random hex string.
-- Optional: an Anthropic API key for real BRD/planner output.
+- A DeepSeek API key for real BRD/planner/code output.
 - Optional: a GitHub OAuth App for connecting repositories and opening PRs.
 
 ## Part A — deploy the app
@@ -25,8 +25,8 @@ there is no separate API service and no `api.` subdomain.
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
    - `AUTH_SECRET` = your random secret
    - `APP_URL` = the public URL you will use
-   - `ANTHROPIC_API_KEY` = optional
-   - `ANTHROPIC_MODEL` = `claude-sonnet-4-5`
+   - `DEEPSEEK_API_KEY` = your DeepSeek key
+   - `DEEPSEEK_MODEL` = `deepseek-flash`
 4. Do not set a build or start command. The repo ships `Dockerfile` and
    `railway.json`, so Railway builds the Playwright image and runs
    `scripts/start.sh`.

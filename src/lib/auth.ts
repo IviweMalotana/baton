@@ -92,11 +92,43 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   };
 }
 
-/** Role helpers — keep authorization checks readable at call sites. */
+/**
+ * Role helpers — keep authorization checks readable at call sites.
+ *
+ * The role union is defined in `src/lib/domain.ts`. Owners/admins can manage
+ * the workspace; the delivery roles (BA, product, developer, QA) can run the
+ * pipeline and verification. Legacy `COLLABORATOR` rows keep working because
+ * they pre-date the expanded role set.
+ */
+const MANAGER_ROLES: Role[] = ["OWNER", "ADMIN"];
+const PIPELINE_ROLES: Role[] = [
+  ...MANAGER_ROLES,
+  "BA",
+  "PRODUCT",
+  "DEVELOPER",
+  "QA",
+  "COLLABORATOR", // legacy role kept for existing memberships
+];
+const VERIFICATION_ROLES: Role[] = [
+  ...MANAGER_ROLES,
+  "BA",
+  "DEVELOPER",
+  "QA",
+  "COLLABORATOR",
+];
+const PRODUCT_ROLES: Role[] = [...MANAGER_ROLES, "BA", "PRODUCT"];
+
+function hasRole(roles: Role[], role: Role): boolean {
+  return roles.includes(role);
+}
+
 export const can = {
-  manageMembers: (role: Role) => role === "OWNER" || role === "ADMIN",
-  manageCompany: (role: Role) => role === "OWNER" || role === "ADMIN",
-  runPipeline: (role: Role) =>
-    role === "OWNER" || role === "ADMIN" || role === "COLLABORATOR",
+  manageMembers: (role: Role) => hasRole(MANAGER_ROLES, role),
+  manageCompany: (role: Role) => hasRole(MANAGER_ROLES, role),
+  /** Own or shape the product/requirements side of the pipeline. */
+  manageProduct: (role: Role) => hasRole(PRODUCT_ROLES, role),
+  runPipeline: (role: Role) => hasRole(PIPELINE_ROLES, role),
+  /** Run acceptance / bug-fix / regression verification. */
+  runVerification: (role: Role) => hasRole(VERIFICATION_ROLES, role),
   fileRequests: (_role: Role) => true,
 };

@@ -1,19 +1,84 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { logout } from "@/app/actions/auth";
+import { can } from "@/lib/auth";
 import { features } from "@/lib/env";
+import { AGENT_ROLES, type AgentRole } from "@/lib/domain";
+import { ensureReposBackfilled, listCompanyRepos } from "@/lib/repos";
+import { logout } from "@/app/actions/auth";
+import { disconnectGithub } from "@/app/actions/company";
+import {
+  CompanyRuntimeForm,
+  RepoManager,
+} from "@/components/CompanySettingsForms";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+const GITHUB_ERRORS: Record<string, string> = {
+  github_not_configured:
+    "GitHub OAuth isn't configured on this deployment. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, then restart.",
+  oauth_state:
+    "We couldn't confirm this GitHub sign-in started in Baton. Try connecting again.",
+  oauth_failed: "GitHub didn't complete the connection. Try connecting again.",
+  token_exchange:
+    "GitHub rejected the sign-in. Check the OAuth app's client secret and callback URL.",
+  forbidden: "Only owners and admins can connect GitHub.",
+};
+
+function parseRouting(json: string | null): Partial<Record<AgentRole, string>> {
+  if (!json) return {};
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!parsed || typeof parsed !== "object") return {};
+    const record = parsed as Record<string, unknown>;
+    const result: Partial<Record<AgentRole, string>> = {};
+    for (const role of AGENT_ROLES) {
+      const value = record[role];
+      if (typeof value === "string" && value) result[role] = value;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams?: { [key: string]: string | string[] | undefined };
+}) {
   const user = await requireUser();
-  const [company, jira, members, knowledge] = await Promise.all([
-    db.company.findUnique({ where: { id: user.companyId } }),
+  const manage = can.manageCompany(user.role);
+
+  const company = await db.company.findUnique({
+    where: { id: user.companyId },
+  });
+
+  // Older workspaces may only carry `Company.githubDefaultRepo`; mirror it into
+  // the Repo table so the manager below isn't empty.
+  if (company?.githubConnected) {
+    await ensureReposBackfilled({
+      id: company.id,
+      githubDefaultRepo: company.githubDefaultRepo,
+    });
+  }
+
+  const [jira, members, knowledge, repos] = await Promise.all([
     db.jiraConnection.findUnique({ where: { companyId: user.companyId } }),
     db.membership.count({ where: { companyId: user.companyId } }),
     db.knowledgeItem.count({ where: { companyId: user.companyId } }),
+    listCompanyRepos(user.companyId),
   ]);
+
+  const connected = Boolean(company?.githubConnected);
+  const routing = parseRouting(company?.modelRouting ?? null);
+  const connectedParam =
+    typeof searchParams?.connected === "string" ? searchParams.connected : null;
+  const errorKey =
+    typeof searchParams?.error === "string" ? searchParams.error : null;
+  const errorMessage = errorKey
+    ? GITHUB_ERRORS[errorKey] ?? `GitHub connection failed (${errorKey}).`
+    : null;
 
   return (
     <div className="page">
@@ -27,20 +92,171 @@ export default async function SettingsPage() {
         </div>
       </header>
 
-      <div className="grid cols-2">
+      {connectedParam && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          GitHub connected{company?.githubLogin ? ` as @${company.githubLogin}` : ""}.
+          Add a repository below so Baton knows which code to change.
+        </div>
+      )}
+      {errorMessage && (
+        <div className="error" style={{ marginBottom: 14 }}>
+          {errorMessage}
+        </div>
+      )}
+
+      <section className="panel" id="github">
+        <div className="panel-head">
+          <div>
+            <h2>GitHub</h2>
+            <p className="muted small">
+              Baton reads the repo while it plans, then commits to a branch and
+              opens a PR when you approve. Nothing is written before that.
+            </p>
+          </div>
+          <span className={`badge ${connected ? "ok" : ""}`}>
+            {connected ? "Connected" : "Not connected"}
+          </span>
+        </div>
+        <div className="panel-body stack">
+          {connected ? (
+            <>
+              <div className="row" style={{ gap: 12 }}>
+                {company?.githubAvatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    className="gh-avatar"
+                    src={company.githubAvatarUrl}
+                    alt=""
+                    width={28}
+                    height={28}
+                    style={{ borderRadius: "50%" }}
+                  />
+                ) : null}
+                <div>
+                  <div>
+                    Connected as{" "}
+                    <span className="mono">@{company?.githubLogin ?? "unknown"}</span>
+                  </div>
+                  <div className="muted small">
+                    Default repo:{" "}
+                    <span className="mono">
+                      {company?.githubDefaultRepo ?? "none selected"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                <a href="#repos" className="btn secondary small">
+                  Manage repositories
+                </a>
+                {company?.githubDefaultRepo ? (
+                  <a
+                    href={`https://github.com/${company.githubDefaultRepo}`}
+                    className="btn secondary small"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open default repo ↗
+                  </a>
+                ) : company?.githubLogin ? (
+                  <a
+                    href={`https://github.com/${company.githubLogin}`}
+                    className="btn secondary small"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open on GitHub ↗
+                  </a>
+                ) : null}
+                {manage && (
+                  <form action={disconnectGithub}>
+                    <button className="btn danger small" type="submit">
+                      Disconnect GitHub
+                    </button>
+                  </form>
+                )}
+              </div>
+              <p className="muted small">
+                Disconnecting clears the stored token and default repo. Attached
+                repositories stay listed so you can re-add them after reconnecting.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="muted small">
+                Connect the GitHub account that owns (or can push to) your app
+                repo. Baton asks for repo access only; it never touches anything
+                until a request is approved.
+              </p>
+              <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                {manage ? (
+                  <a href="/api/oauth/github/start" className="btn">
+                    Connect GitHub
+                  </a>
+                ) : (
+                  <span className="muted small">
+                    Ask an owner or admin to connect GitHub.
+                  </span>
+                )}
+                {!features.github && (
+                  <span className="muted small">
+                    This deployment has no GitHub OAuth app configured yet
+                    (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET).
+                  </span>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <CompanyRuntimeForm
+        appBaseUrl={company?.appBaseUrl ?? ""}
+        previewUrlTemplate={company?.previewUrlTemplate ?? ""}
+        appLoginPath={company?.appLoginPath ?? ""}
+        appTestEmail={company?.appTestEmail ?? ""}
+        hasTestPassword={Boolean(company?.appTestPasswordCipher)}
+        requireBrowserVerification={Boolean(company?.requireBrowserVerification)}
+        routing={routing}
+        canManage={manage}
+      />
+
+      <RepoManager
+        repos={repos.map((repo) => ({
+          id: repo.id,
+          fullName: repo.fullName,
+          isDefault: repo.isDefault,
+        }))}
+        githubConnected={connected}
+        canManage={manage}
+      />
+
+      <div className="grid cols-2" style={{ marginTop: 14 }}>
         <section className="panel">
           <div className="panel-head">
-            <h2>Connections</h2>
-            <span className="badge">{jira ? "Jira on" : "Jira off"} · {company?.githubConnected ? "GitHub on" : "GitHub off"}</span>
+            <h2>Jira</h2>
+            <span className={`badge ${jira ? "ok" : ""}`}>
+              {jira ? "Connected" : "Not connected"}
+            </span>
           </div>
           <div className="panel-body stack">
             <p className="muted small">
-              Jira is where Baton files delivery tickets. GitHub is the repo it reads
-              and, when you approve, commits to.
+              Jira is where Baton files delivery tickets. Connect a site URL and
+              API token so each request links to its issues.
             </p>
-            <div>
+            {jira && (
+              <p className="muted small">
+                <span className="mono">{jira.baseUrl}</span>
+                {" · "}
+                <span className="mono">{jira.email}</span>
+              </p>
+            )}
+            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+              <Link href="/integrations/jira" className="btn secondary small">
+                {jira ? "Reconnect Jira" : "Connect Jira"}
+              </Link>
               <Link href="/integrations" className="btn secondary small">
-                Manage integrations
+                Integrations
               </Link>
             </div>
           </div>
@@ -90,8 +306,8 @@ export default async function SettingsPage() {
           <div className="panel-body stack">
             <p className="muted small">
               Passwords are hashed with bcrypt. Sessions are signed, http-only
-              cookies. Jira and GitHub tokens are encrypted at rest. Sign-in is
-              rate-limited and locks after repeated failures.
+              cookies. Jira, GitHub and app test credentials are encrypted at rest.
+              Sign-in is rate-limited and locks after repeated failures.
             </p>
             <div className="row" style={{ gap: 12 }}>
               <Link href="/settings/profile" className="btn secondary small">

@@ -35,9 +35,9 @@ First-class integrations (sources of truth, not replacements):
   history. (Not a Jira replacement.)
 - **GitHub** — repositories, branches, commits, PRs, code, Actions, existing
   tests. (Not a GitHub replacement.)
-- **Anthropic / Claude** — AI provider. Customer connects their own account.
-  Must NOT hard-code one model: provider/model abstraction so OpenAI, Google,
-  etc. can be added.
+- **DeepSeek** — current AI provider. Customer connects their own account.
+  The provider/model abstraction keeps the door open for other providers later,
+  but DeepSeek is the only configured provider for now.
 - **Playwright** — execution/testing. Detect existing setup, understand
   existing tests, create/run tests where authorized, collect results.
 
@@ -154,7 +154,7 @@ Proposed comparison. Clickable UX. Human approval before dev.
 
 Build context: ticket + requirements + Gherkin + architecture + files +
 UX + rules + dependencies + QA scenarios + constraints. Passed to a coding
-agent via a `CodingAgentProvider` abstraction. Initial: Claude Code.
+agent via a `CodingAgentProvider` abstraction. Current: DeepSeek-backed builder.
 
 ## 18. AI model configuration
 
@@ -192,7 +192,7 @@ uses this context — never treats a new brief as blank.
 
 ## 26. Integrations area
 
-GitHub, Jira, Anthropic, Playwright. Architecture supports future
+GitHub, Jira, DeepSeek, Playwright. Architecture supports future
 integrations.
 
 ## 27–29. Security, cost control, auditability
@@ -212,7 +212,7 @@ Generate requirements, Show impact, Generate UX, Prepare build, Run QA).
 ## 31. MVP implementation order
 
 1. Foundation (SaaS, auth, orgs, roles, integrations framework, Jira +
-   GitHub OAuth, Anthropic config).
+   GitHub OAuth, DeepSeek config).
 2. Product Initialization (repo scanner, Jira ingestion, knowledge model,
    product map, C4, process flows, requirement extraction, baseline).
 3. BA ticket lifecycle (ticket selection, brief intake, context retrieval,
@@ -226,7 +226,7 @@ Generate requirements, Show impact, Generate UX, Prepare build, Run QA).
 
 ## 33. First deliverable (vertical slice)
 
-Org → connect Jira → connect GitHub → connect Anthropic → select Jira
+Org → connect Jira → connect GitHub → connect DeepSeek → select Jira
 project + repo → initialize app → Product Baseline → select/create one
 Jira ticket → BA Agent analyses → structured requirements + Gherkin →
 human accepts/rejects. Then: accepted → UX → build context → GitHub
