@@ -169,6 +169,17 @@ See **[DEPLOY.md](./DEPLOY.md)** for the single-service shape and
 **[docs/DEPLOY-vercel-railway.md](./docs/DEPLOY-vercel-railway.md)** for the
 Vercel + Railway split.
 
+## Strategy and roadmap
+
+- [Learning platform plan](./docs/LEARNING-PLATFORM.md) — competency model,
+  course architecture, in-flow learning, assessment, certification and data model.
+- [Curriculum catalogue](./docs/learning/CURRICULUM.md) — programmes, courses,
+  modules, resources and assessment blueprints.
+- [BA prompt library](./docs/learning/PROMPT-LIBRARY.md) — reusable prompts for
+  discovery, requirements, UX, modelling, Agile and QA.
+- [Phase 2 roadmap](./docs/PHASE-2-ROADMAP.md) — demo → design-partner pilot →
+  paid v1 → learning platform → enterprise.
+
 ## Checks
 
 ```bash
