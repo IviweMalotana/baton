@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { decryptSecret } from "@/lib/crypto";
 import { syncRequirementIndex } from "@/lib/requirements/store";
+import { verifyGithubSignature } from "@/lib/webhook-signature";
 
 /**
  * Inbound GitHub webhook.
@@ -43,21 +43,6 @@ interface GitHubWebhookPayload {
   };
 }
 
-/** Constant-time comparison of the HMAC header against the raw request body. */
-function verifySignature(
-  rawBody: Buffer,
-  signatureHeader: string | null,
-  secret: string
-): boolean {
-  if (!signatureHeader) return false;
-  const expected = `sha256=${createHmac("sha256", secret)
-    .update(rawBody)
-    .digest("hex")}`;
-  const given = Buffer.from(signatureHeader.trim());
-  const wanted = Buffer.from(expected);
-  return given.length === wanted.length && timingSafeEqual(given, wanted);
-}
-
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = env.GITHUB_WEBHOOK_SECRET;
   if (!secret) {
@@ -71,7 +56,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // The signature covers the raw bytes; parse only after verification.
   const rawBody = Buffer.from(await req.arrayBuffer());
   const signature = req.headers.get(SIGNATURE_HEADER);
-  if (!verifySignature(rawBody, signature, secret)) {
+  if (!verifyGithubSignature(rawBody, signature, secret)) {
     return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
   }
 

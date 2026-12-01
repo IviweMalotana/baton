@@ -29,7 +29,7 @@ export interface BaselineScanResult {
   modules: number;
 }
 
-interface ParsedRoute {
+export interface ParsedRoute {
   path: string;
   kind: "page" | "api";
   method: string;
@@ -48,7 +48,7 @@ const MAX_API_FILES = 80;
 const MAX_COMPONENT_FILES = 120;
 
 /** Remove route groups, dynamic params and catch-alls from a Next.js path. */
-function routeFromSegments(segments: string[]): string {
+export function routeFromSegments(segments: string[]): string {
   const cleaned = segments
     .filter((segment) => segment && !/^\(.+\)$/.test(segment))
     .map((segment) => {
@@ -60,7 +60,7 @@ function routeFromSegments(segments: string[]): string {
   return `/${cleaned.join("/")}`.replace(/\/+$/, "") || "/";
 }
 
-function appRoutePath(file: string): string | null {
+export function appRoutePath(file: string): string | null {
   // src/app/(group)/orders/[id]/page.tsx -> /orders/:id
   // src/app/page.tsx -> /
   const match = /(?:^|\/)(?:src\/)?app\/(?:(.*)\/)?(?:page|route)\.(?:tsx?|jsx?)$/.exec(file);
@@ -69,7 +69,7 @@ function appRoutePath(file: string): string | null {
   return routeFromSegments(segments);
 }
 
-function pagesRoutePath(file: string): string | null {
+export function pagesRoutePath(file: string): string | null {
   // src/pages/orders/[id].tsx -> /orders/:id
   const match = /(?:^|\/)(?:src\/)?pages\/(.+)\.(?:tsx?|jsx?)$/.exec(file);
   if (!match) return null;
@@ -165,7 +165,7 @@ export function parsePrismaEntities(source: string, filePath = "prisma/schema.pr
   return entities;
 }
 
-function collectRoutes(paths: string[], sources: Map<string, string>): ParsedRoute[] {
+export function collectRoutes(paths: string[], sources: Map<string, string>): ParsedRoute[] {
   const routes: ParsedRoute[] = [];
   const seen = new Set<string>();
   for (const path of paths) {

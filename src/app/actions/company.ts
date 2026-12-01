@@ -14,6 +14,13 @@ import {
   setCompanyDefaultRepo,
 } from "@/lib/repos";
 import { listUserRepos } from "@/lib/github";
+import {
+  AI_PROVIDERS,
+  isHttpUrl,
+  isValidLoginPath,
+  isValidPreviewTemplate,
+  normalizeModelRoute,
+} from "@/lib/company-config";
 
 /**
  * Company onboarding / runtime configuration.
@@ -30,26 +37,6 @@ export type CompanyFormState =
 export interface RepoSuggestions {
   repos: string[];
   error?: string;
-}
-
-const PROVIDERS = ["deepseek"] as const;
-
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-/** A preview template is valid when substituting the placeholders yields a URL. */
-function isValidPreviewTemplate(template: string): boolean {
-  const probe = template
-    .replace(/\{branch\}/g, "baton-preview")
-    .replace(/\{repo\}/g, "acme/webapp")
-    .replace(/\{repoName\}/g, "webapp");
-  return !/\s/.test(probe) && isHttpUrl(probe);
 }
 
 const runtimeSchema = z
@@ -82,20 +69,12 @@ const runtimeSchema = z
           "e.g. https://app-{branch}.up.railway.app.",
       });
     }
-    if (value.appLoginPath) {
-      if (!value.appLoginPath.startsWith("/")) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["appLoginPath"],
-          message: "Login path must start with / (e.g. /login).",
-        });
-      } else if (/\s/.test(value.appLoginPath)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["appLoginPath"],
-          message: "Login path can't contain spaces.",
-        });
-      }
+    if (value.appLoginPath && !isValidLoginPath(value.appLoginPath)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["appLoginPath"],
+        message: "Login path must start with / (e.g. /login) or be a full http(s) URL.",
+      });
     }
     if (value.appTestEmail && !z.string().email().safeParse(value.appTestEmail).success) {
       ctx.addIssue({
@@ -105,15 +84,6 @@ const runtimeSchema = z
       });
     }
   });
-
-/** Normalize `provider:model` (case-insensitive provider); null if unusable. */
-function normalizeRoute(raw: string): string | null {
-  const match = /^([A-Za-z]+)\s*:\s*(\S+)$/.exec(raw);
-  if (!match) return null;
-  const provider = match[1].toLowerCase();
-  if (!(PROVIDERS as readonly string[]).includes(provider)) return null;
-  return `${provider}:${match[2]}`;
-}
 
 /**
  * Save the app/browser/QA runtime settings and the per-agent model routing.
@@ -152,7 +122,7 @@ export async function saveCompanyRuntimeSettings(
   for (const role of AGENT_ROLES) {
     const raw = String(formData.get(`routing_${role}`) ?? "").trim();
     if (!raw) continue;
-    const route = normalizeRoute(raw);
+    const route = normalizeModelRoute(raw);
     if (route) routing[role] = route;
     else invalid.push(role);
   }
@@ -187,8 +157,8 @@ export async function saveCompanyRuntimeSettings(
     return {
       ok: "Settings saved.",
       warning:
-        `Ignored routing for ${invalid.join(", ")} — use provider:model with provider ` +
-        `${PROVIDERS.join(", ")}.`,
+        `Ignored routing for ${invalid.join(", ")} — use deepseek:model with provider ` +
+        `${AI_PROVIDERS.join(", ")}.`,
     };
   }
   return { ok: "Settings saved." };

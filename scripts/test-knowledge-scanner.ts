@@ -4,7 +4,13 @@
  * Run: npx tsx scripts/test-knowledge-scanner.ts
  */
 
-import { parsePrismaEntities } from "../src/lib/knowledge/scanner";
+import {
+  appRoutePath,
+  collectRoutes,
+  pagesRoutePath,
+  parsePrismaEntities,
+  routeFromSegments,
+} from "../src/lib/knowledge/scanner";
 
 let failures = 0;
 function check(name: string, cond: boolean, detail?: string) {
@@ -33,8 +39,57 @@ model Membership {
 }
 `;
 
-console.log("product knowledge scanner — Prisma parser\n");
+console.log("product knowledge scanner\n");
 
+console.log("route parsing");
+check(
+  "App Router dynamic route",
+  appRoutePath("src/app/(app)/orders/[id]/page.tsx") === "/orders/:id"
+);
+check("App Router root page", appRoutePath("src/app/page.tsx") === "/");
+check(
+  "App Router API route",
+  appRoutePath("src/app/api/orders/[id]/route.ts") === "/api/orders/:id"
+);
+check(
+  "Pages Router dynamic route",
+  pagesRoutePath("src/pages/orders/[id].tsx") === "/orders/:id"
+);
+check("Pages Router index page", pagesRoutePath("src/pages/index.tsx") === "/");
+check(
+  "route groups, params and catch-alls normalize",
+  routeFromSegments(["(marketing)", "[id]", "[...slug]"]) === "/:id/*"
+);
+
+const paths = [
+  "src/app/orders/page.tsx",
+  "src/app/api/orders/route.ts",
+  "src/pages/settings.tsx",
+  "node_modules/pkg/ignored/page.tsx",
+];
+const sources = new Map([
+  [
+    "src/app/api/orders/route.ts",
+    "export async function GET() {}\nexport async function POST() {}",
+  ],
+]);
+const routes = collectRoutes(paths, sources);
+check(
+  "collects page and API routes",
+  routes.some((route) => route.kind === "page" && route.path === "/orders") &&
+    routes.some((route) => route.kind === "page" && route.path === "/settings") &&
+    routes.some((route) => route.kind === "api" && route.path === "/api/orders")
+);
+check(
+  "detects multiple HTTP methods",
+  routes.filter((route) => route.kind === "api").length === 2
+);
+check(
+  "ignores excluded directories",
+  !routes.some((route) => route.path.includes("node_modules"))
+);
+
+console.log("\nPrisma parser");
 const entities = parsePrismaEntities(source, "prisma/schema.prisma");
 check("parses each model", entities.length === 2, `${entities.length}`);
 const company = entities.find((entity) => entity.name === "Company")!;
