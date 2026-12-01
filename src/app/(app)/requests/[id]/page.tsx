@@ -5,6 +5,11 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
+import {
+  parseMethodologySelection,
+  resolveMethodology,
+  stageLabel,
+} from "@/lib/methodology/catalog";
 import { BrdApproval } from "@/components/BrdApproval";
 import { DiscoveryPanel } from "@/components/DiscoveryPanel";
 import { AutoRefresh } from "@/components/AutoRefresh";
@@ -76,8 +81,16 @@ export default async function RequestDetail({
 
   const company = await db.company.findUnique({
     where: { id: user.companyId },
-    select: { appBaseUrl: true, previewUrlTemplate: true, githubDefaultRepo: true },
+    select: {
+      appBaseUrl: true,
+      previewUrlTemplate: true,
+      githubDefaultRepo: true,
+      methodologyConfig: true,
+    },
   });
+  const methodology = resolveMethodology(
+    parseMethodologySelection(company?.methodologyConfig)
+  );
   const effectiveRepo = request.repoFullName ?? company?.githubDefaultRepo ?? null;
   const appUrl = company?.appBaseUrl ?? null;
   const previewUrl =
@@ -382,6 +395,56 @@ export default async function RequestDetail({
             )}
           </>
         )}
+      </div>
+
+      <div className="card">
+        <div className="row">
+          <h3 style={{ margin: 0 }}>Methodology</h3>
+          <div className="spacer" />
+          <span className={`badge ${methodology.tier === "premium" ? "role" : "ok"}`}>
+            {methodology.tier === "premium" ? "Premium stack" : "Core stack"}
+          </span>
+        </div>
+        <p className="small" style={{ marginBottom: 8 }}>
+          {methodology.label}
+        </p>
+        <details>
+          <summary className="small" style={{ cursor: "pointer" }}>
+            Required artefacts ({methodology.artifacts.length})
+          </summary>
+          <ul className="small muted">
+            {methodology.artifacts.map((artifact) => (
+              <li key={artifact.key}>
+                {artifact.label} · {stageLabel(artifact.stage)}
+              </li>
+            ))}
+          </ul>
+        </details>
+        <details>
+          <summary className="small" style={{ cursor: "pointer" }}>
+            Gates ({methodology.gates.length})
+          </summary>
+          <ul className="small muted">
+            {methodology.gates.map((gate) => (
+              <li key={gate.key}>
+                {gate.label} · {gate.approver} · {stageLabel(gate.stage)}
+              </li>
+            ))}
+          </ul>
+        </details>
+        <details>
+          <summary className="small" style={{ cursor: "pointer" }}>
+            Quality checks ({methodology.qualityChecks.length})
+          </summary>
+          <ul className="small muted">
+            {methodology.qualityChecks.map((check) => (
+              <li key={check}>{check}</li>
+            ))}
+          </ul>
+        </details>
+        <p className="small muted" style={{ marginBottom: 0 }}>
+          Change this stack in <Link href="/settings#methodology">Settings</Link>.
+        </p>
       </div>
 
       <div className="card">

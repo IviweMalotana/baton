@@ -11,6 +11,8 @@ import {
   CompanyRuntimeForm,
   RepoManager,
 } from "@/components/CompanySettingsForms";
+import { MethodologyForm } from "@/components/MethodologyForm";
+import { parseMethodologySelection } from "@/lib/methodology/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +74,7 @@ export default async function SettingsPage({
 
   const connected = Boolean(company?.githubConnected);
   const routing = parseRouting(company?.modelRouting ?? null);
+  const methodologySelection = parseMethodologySelection(company?.methodologyConfig ?? null);
   const connectedParam =
     typeof searchParams?.connected === "string" ? searchParams.connected : null;
   const errorKey =
@@ -220,6 +223,8 @@ export default async function SettingsPage({
         routing={routing}
         canManage={manage}
       />
+
+      <MethodologyForm selection={methodologySelection} canManage={manage} />
 
       <RepoManager
         repos={repos.map((repo) => ({

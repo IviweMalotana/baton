@@ -1,5 +1,9 @@
 import { db } from "../db";
 import { decryptSecret } from "../crypto";
+import {
+  parseMethodologySelection,
+  resolveMethodology,
+} from "../methodology/catalog";
 import type { Request } from "@prisma/client";
 import type { RequestStatus } from "../domain";
 import type { AgentContext } from "./types";
@@ -44,6 +48,7 @@ async function buildContext(request: Request): Promise<AgentContext> {
       appTestEmail: true,
       appTestPasswordCipher: true,
       requireBrowserVerification: true,
+      methodologyConfig: true,
       repos: { select: { fullName: true } },
     },
   });
@@ -62,6 +67,9 @@ async function buildContext(request: Request): Promise<AgentContext> {
     appTestEmail: company?.appTestEmail ?? null,
     appTestPassword: decryptSecret(company?.appTestPasswordCipher),
     requireBrowserVerification: company?.requireBrowserVerification ?? false,
+    methodology: resolveMethodology(
+      parseMethodologySelection(company?.methodologyConfig)
+    ),
     githubToken: decryptSecret(company?.githubAccessToken),
     log: (message, data) =>
       logEvent(request.id, statusToStage(request.status), message, data),

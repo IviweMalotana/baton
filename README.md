@@ -171,6 +171,11 @@ Vercel + Railway split.
 
 ## Strategy and roadmap
 
+- [Methodology engine](./docs/METHODOLOGY-ENGINE.md) — selectable BABOK, IREB,
+  BCS, IQBBA, Scrum, Kanban, SAFe, PMBOK, PRINCE2, TOGAF, BDD and ISTQB process
+  packs, with artefacts, gates, prompts and audit evidence.
+- [Pricing](./docs/PRICING.md) — grand-slam offer, tiers, methodology-pack
+  add-ons, request credits, guarantees and unit economics.
 - [Learning platform plan](./docs/LEARNING-PLATFORM.md) — competency model,
   course architecture, in-flow learning, assessment, certification and data model.
 - [Curriculum catalogue](./docs/learning/CURRICULUM.md) — programmes, courses,

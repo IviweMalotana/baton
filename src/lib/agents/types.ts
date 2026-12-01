@@ -1,5 +1,6 @@
 import type { Request } from "@prisma/client";
 import type { RequestType } from "../domain";
+import type { ResolvedMethodology } from "../methodology/catalog";
 
 /**
  * Every agent stage receives the request it operates on plus a logger to append
@@ -34,6 +35,8 @@ export interface AgentContext {
   requireBrowserVerification?: boolean;
   /** Company's stored GitHub OAuth token, for the PR agent. */
   githubToken?: string | null;
+  /** Selected BABOK/IREB/PMBOK/Scrum/BDD/etc. process blueprint. */
+  methodology?: ResolvedMethodology;
   log: (message: string, data?: unknown) => Promise<void>;
 }
 

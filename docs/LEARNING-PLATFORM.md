@@ -191,8 +191,11 @@ A path is a sequence of courses plus practice, not a playlist. It must have:
 
 ## 7. Structured curriculum
 
-The full catalogue is in [learning/CURRICULUM.md](./learning/CURRICULUM.md).
-The programme map is:
+**Implementation note:** the first build is the
+[methodology engine](./METHODOLOGY-ENGINE.md), not the Academy. The selected
+BABOK/IREB/PMBOK/Scrum/BDD/SAFe/PRINCE2 packs drive the process; courses later
+explain the techniques behind those process steps. The full catalogue is in
+[learning/CURRICULUM.md](./learning/CURRICULUM.md). The programme map is:
 
 | Programme | Primary domains | Audience | Outcome |
 | --- | --- | --- | --- |

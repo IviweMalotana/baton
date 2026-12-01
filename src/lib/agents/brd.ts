@@ -46,12 +46,18 @@ export async function runBrd(
   const confirmed = (discoveryBrief || "").trim();
   const transcript = (discoveryTranscript || "").trim().slice(-6000);
 
+  const methodology = ctx.methodology?.promptBlock ?? "(not configured)";
   const userPrompt = `Request type: ${type}
 Title: ${title}
 
 Company context (how this business works and speaks):
 """
 ${companyContext.slice(0, 6000) || "(not provided)"}
+"""
+
+Team methodology (artefacts, gates and rules this BRD must respect):
+"""
+${methodology}
 """
 
 Stakeholder description:

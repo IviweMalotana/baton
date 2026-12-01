@@ -21,6 +21,11 @@ import {
   isValidPreviewTemplate,
   normalizeModelRoute,
 } from "@/lib/company-config";
+import {
+  isValidMethodologySelection,
+  normalizeMethodologySelection,
+  resolveMethodology,
+} from "@/lib/methodology/catalog";
 
 /**
  * Company onboarding / runtime configuration.
@@ -162,6 +167,51 @@ export async function saveCompanyRuntimeSettings(
     };
   }
   return { ok: "Settings saved." };
+}
+
+/**
+ * Persist the company's methodology stack. The resolved blueprint is applied to
+ * new agent runs; existing requests keep their stored snapshot.
+ */
+export async function saveMethodologySettings(
+  _prev: CompanyFormState,
+  formData: FormData
+): Promise<CompanyFormState> {
+  const user = await requireUser();
+  if (!can.manageCompany(user.role)) {
+    return { error: "Only owners and admins can change the methodology." };
+  }
+
+  const raw = {
+    analysis: String(formData.get("analysis") ?? ""),
+    delivery: String(formData.get("delivery") ?? ""),
+    product: String(formData.get("product") ?? ""),
+    quality: String(formData.get("quality") ?? ""),
+    governance: String(formData.get("governance") ?? ""),
+  };
+  if (!isValidMethodologySelection(raw)) {
+    return { error: "Choose one valid framework in each category." };
+  }
+
+  const selection = normalizeMethodologySelection(raw);
+  await db.company.update({
+    where: { id: user.companyId },
+    data: { methodologyConfig: JSON.stringify(selection) },
+  });
+
+  revalidatePath("/settings");
+  revalidatePath("/integrations");
+  revalidatePath("/requests");
+  revalidatePath("/requests/new");
+
+  const resolved = resolveMethodology(selection);
+  return {
+    ok: `Methodology saved: ${resolved.label}.`,
+    warning:
+      resolved.tier === "premium"
+        ? "This stack includes premium packs; check your plan before relying on them."
+        : undefined,
+  };
 }
 
 /**

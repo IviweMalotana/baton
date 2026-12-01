@@ -33,11 +33,17 @@ export async function runPlanner(
 ): Promise<PlanResult> {
   const { title, description, type } = ctx.request;
 
+  const methodology = ctx.methodology?.promptBlock ?? "(not configured)";
   const userPrompt = `Request type: ${type}
 Title: ${title}
 
 Description:
 ${description}
+
+Team methodology (use its artefacts, gates and terminology):
+"""
+${methodology}
+"""
 
 Approved acceptance criteria:
 ${brd.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}

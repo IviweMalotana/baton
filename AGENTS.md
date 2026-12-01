@@ -13,7 +13,7 @@ runs the agent pipeline.
   -> `npx next build`. `npm run build` is `prisma generate && next build`.
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
-  chains the fourteen scripts listed in `package.json`. Add new tests to that chain.
+  chains the fifteen scripts listed in `package.json`. Add new tests to that chain.
 - External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
   `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
 - Use npm: CI runs `npm ci` against `package-lock.json`; a `bun.lock` also
@@ -48,6 +48,10 @@ runs the agent pipeline.
 - After a real build, the orchestrator waits for the target repo's GitHub
   check-runs/commit statuses (`src/lib/agents/ci.ts`). CI failures stop before
   the PR; repos with no CI are logged as a gap, not silently treated as tested.
+- Methodology selection lives in `Company.methodologyConfig` and resolves through
+  `src/lib/methodology/catalog.ts` into artefacts, gates, stage notes and a
+  prompt block. It is injected into discovery, BRD and planner prompts; settings
+  and the request page surface the resolved blueprint.
 - AI calls go through `src/lib/ai/providers.ts` / `text.ts`
   (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
   only configured provider for now and powers every stage, including the

@@ -37,6 +37,7 @@ export interface DiscoveryInput {
   turns: DiscoveryTurnInput[];
   routing?: string | null;
   companyContext?: string;
+  methodologyPrompt?: string;
 }
 
 const SYSTEM = `You are Baton, a senior business analyst interviewing a stakeholder about a change.
@@ -84,6 +85,11 @@ export async function nextDiscoveryStep(input: DiscoveryInput): Promise<Discover
 Company context (read this before asking anything):
 """
 ${(input.companyContext || "").slice(0, 7000) || "(not provided)"}
+"""
+
+Team methodology (use its terminology, required artefacts and gates):
+"""
+${(input.methodologyPrompt || "(not configured)").slice(0, 4000)}
 """
 
 Original request:

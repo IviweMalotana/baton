@@ -7,6 +7,10 @@ import { requireUser } from "@/lib/guards";
 import { logEvent } from "@/lib/agents/orchestrator";
 import { nextDiscoveryStep } from "@/lib/agents/discovery";
 import { enqueue } from "@/lib/queue";
+import {
+  parseMethodologySelection,
+  resolveMethodology,
+} from "@/lib/methodology/catalog";
 
 export type DiscoveryActionState = { error?: string; saved?: boolean } | undefined;
 
@@ -178,10 +182,13 @@ async function advance(
 
   const company = await db.company.findUnique({
     where: { id: companyId },
-    select: { modelRouting: true },
+    select: { modelRouting: true, methodologyConfig: true },
   });
   const { getCompanyContext } = await import("@/lib/knowledge/context");
   const companyContext = await getCompanyContext(companyId);
+  const methodology = resolveMethodology(
+    parseMethodologySelection(company?.methodologyConfig)
+  );
 
   const decision = await nextDiscoveryStep({
     title: request.title,
@@ -190,6 +197,7 @@ async function advance(
     turns: request.discoveryTurns.map((t) => ({ role: t.role, content: t.content })),
     routing: company?.modelRouting ?? null,
     companyContext,
+    methodologyPrompt: methodology.promptBlock,
   });
 
   if (decision.status === "question" && decision.question) {

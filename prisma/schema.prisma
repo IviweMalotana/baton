@@ -50,6 +50,10 @@ model Company {
   about String @default("")
   voice String @default("")
 
+  // Selected methodology stack (JSON: analysis, delivery, product, quality,
+  // governance). The resolved blueprint is pinned to each request.
+  methodologyConfig String @default("{}")
+
   // AI model routing per agent role (JSON: { ba, ux, qa, impact, questions, release }).
   // Each value is a logical provider:model (e.g. "deepseek:deepseek-flash"). An
   // unset value falls back to DEEPSEEK_MODEL. Centralising this lets a cheaper

@@ -2,7 +2,7 @@
 
 **Status:** execution plan  
 **Date:** 2026-12-01  
-**Related:** [Learning platform](./LEARNING-PLATFORM.md) · [Curriculum](./learning/CURRICULUM.md)
+**Related:** [Methodology engine](./METHODOLOGY-ENGINE.md) · [Pricing](./PRICING.md) · [Learning platform](./LEARNING-PLATFORM.md) · [Curriculum](./learning/CURRICULUM.md)
 
 ## 1. Where Baton is now
 
@@ -260,8 +260,10 @@ Add in Phase 2–3:
 ### Week 4
 - run pilot review;
 - decide paid v1 scope;
-- start learning framework and first course outline;
-- price the pilot.
+- start the methodology engine (BABOK + Scrum + BDD + Lean UX);
+- pilot premium packs with one design partner;
+- price the pilot using [PRICING.md](./PRICING.md);
+- leave the learning layer as a planned add-on, not the core build.
 
 ## 14. Decision log
 
