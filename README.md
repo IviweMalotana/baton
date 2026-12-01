@@ -175,6 +175,9 @@ Vercel + Railway split.
   course architecture, in-flow learning, assessment, certification and data model.
 - [Curriculum catalogue](./docs/learning/CURRICULUM.md) — programmes, courses,
   modules, resources and assessment blueprints.
+- [Certification map](./docs/learning/CERTIFICATIONS.md) — IIBA, PMI, BCS,
+  IREB, IQBBA, Scrum.org, Scrum Alliance, SAFe, ICAgile, ABPMP, ISTQB, NN/g,
+  IAPP and related credentials.
 - [BA prompt library](./docs/learning/PROMPT-LIBRARY.md) — reusable prompts for
   discovery, requirements, UX, modelling, Agile and QA.
 - [Phase 2 roadmap](./docs/PHASE-2-ROADMAP.md) — demo → design-partner pilot →

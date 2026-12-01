@@ -1,7 +1,8 @@
 # Baton Curriculum Catalogue
 
 **Status:** structured draft for the learning platform  
-**Parent plan:** [../LEARNING-PLATFORM.md](../LEARNING-PLATFORM.md)
+**Parent plan:** [../LEARNING-PLATFORM.md](../LEARNING-PLATFORM.md)  
+**Certification map:** [CERTIFICATIONS.md](./CERTIFICATIONS.md)
 
 ## How to read this catalogue
 
@@ -16,6 +17,11 @@
 
 Every course maps to one or more Baton process stages. The curriculum is
 **link-first**: external resources are linked and attributed, not copied.
+
+External credentials (IIBA, PMI, BCS, IREB, IQBBA, Scrum.org, Scrum Alliance,
+SAFe, ICAgile, ABPMP, ISTQB, NN/g, IAPP, etc.) are mapped separately in the
+[certification map](./CERTIFICATIONS.md). Baton prepares for and recognises
+those credentials but does not claim equivalence.
 
 ## Competency map
 
@@ -53,6 +59,9 @@ Every course maps to one or more Baton process stages. The curriculum is
 **Core resources**
 
 - [IIBA](https://www.iiba.org/) — BABOK and certification paths
+- [BCS BA certifications](https://www.bcs.org/qualifications-and-certifications/certifications-for-professionals/business-analysis/)
+- [IREB CPRE](https://www.ireb.org/en/certification/)
+- [IQBBA](https://www.iqbba.org/)
 - [PMI](https://www.pmi.org/) — business analysis and PM credentials
 - [Agile Alliance](https://www.agilealliance.org/) — agile BA context
 - [Atlassian Agile Coach](https://www.atlassian.com/agile) — team ways of working
@@ -100,6 +109,7 @@ Every course maps to one or more Baton process stages. The curriculum is
 
 - [Cucumber — Gherkin](https://cucumber.io/docs/gherkin/)
 - [Cucumber — Example mapping](https://cucumber.io/docs/bdd/example-mapping/)
+- [IREB CPRE](https://www.ireb.org/en/certification/)
 - [Karl Wiegers — requirements](https://www.karlwiegers.com/)
 - [Gojko Adzic — specification by example](https://gojko.net/)
 - [IIBA BABOK](https://www.iiba.org/)
@@ -222,10 +232,13 @@ Every course maps to one or more Baton process stages. The curriculum is
 
 - [Scrum Guide](https://scrumguides.org/)
 - [Scrum.org](https://www.scrum.org/)
+- [Scrum Alliance](https://www.scrumalliance.org/get-certified)
+- [ICAgile](https://www.icagile.com/certifications)
 - [Agile Alliance](https://www.agilealliance.org/)
 - [Atlassian Agile Coach](https://www.atlassian.com/agile)
 - [Kanban University](https://kanban.university/)
 - [Scaled Agile Framework](https://scaledagileframework.com/)
+- [APMG AgileBA / AgilePM](https://apmg-international.com/)
 - [Jeff Patton — story mapping](https://www.jpattonassociates.com/user-story-mapping/)
 - [Basecamp — Shape Up](https://basecamp.com/shapeup)
 
@@ -251,6 +264,9 @@ Every course maps to one or more Baton process stages. The curriculum is
 - [PMI — PMI-PBA](https://www.pmi.org/certifications/business-analysis-pba)
 - [PMI — PMI-ACP](https://www.pmi.org/certifications/agile-acp)
 - [Agile Practice Guide](https://www.pmi.org/pmbok-guide-standards/practice-guides/agile)
+- [PRINCE2 / MSP / MoP / P3O](https://www.peoplecert.org/)
+- [APM qualifications](https://www.apm.org.uk/qualifications-and-training/)
+- [Prosci change management](https://www.prosci.com/)
 
 ## Programme 10 — Quality & Acceptance
 

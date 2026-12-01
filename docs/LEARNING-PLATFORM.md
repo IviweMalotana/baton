@@ -3,7 +3,7 @@
 **Status:** strategy and architecture plan  
 **Date:** 2026-12-01  
 **Owner:** product / BA / learning  
-**Related:** [Curriculum catalog](./learning/CURRICULUM.md) · [Phase 2 roadmap](./PHASE-2-ROADMAP.md)
+**Related:** [Curriculum catalog](./learning/CURRICULUM.md) · [Certification map](./learning/CERTIFICATIONS.md) · [Phase 2 roadmap](./PHASE-2-ROADMAP.md)
 
 ## 1. Executive summary
 
@@ -294,6 +294,11 @@ Rules:
 - respect tenant privacy; do not train on customer data without consent.
 
 ## 10. Assessment and certification
+
+The external credential map — IIBA, PMI, BCS, IREB, IQBBA, Scrum.org, Scrum
+Alliance, SAFe, ICAgile, ABPMP, ISTQB, NN/g, IAPP and others — is maintained in
+[learning/CERTIFICATIONS.md](./learning/CERTIFICATIONS.md). Baton both prepares
+for and recognises those credentials, but does not claim equivalence.
 
 ### Assessment mix
 
@@ -615,11 +620,23 @@ without permission.
 | Topic | Source | Use |
 | --- | --- | --- |
 | BA body of knowledge | [IIBA](https://www.iiba.org/) | BABOK, ECBA/CCBA/CBAP paths |
-| Project management | [PMI](https://www.pmi.org/) | PMBOK, PMI-PBA, PMI-ACP |
+| BA certifications | [BCS](https://www.bcs.org/qualifications-and-certifications/certifications-for-professionals/business-analysis/) | Foundation → Expert BA |
+| Requirements engineering | [IREB](https://www.ireb.org/en/certification/) | CPRE Foundation/Advanced/Expert |
+| BA certification | [IQBBA](https://www.iqbba.org/) | CFLBA/CALBA/CELBA |
+| Project management | [PMI](https://www.pmi.org/) | PMBOK, PMI-PBA, PMI-ACP, PMP |
 | Agile | [Agile Alliance](https://www.agilealliance.org/) | agile practice guides |
 | Scrum | [Scrum.org](https://www.scrum.org/) / [Scrum Guide](https://scrumguides.org/) | Scrum foundations |
+| Scrum certification | [Scrum Alliance](https://www.scrumalliance.org/get-certified) | CSM, CSPO, CAL |
+| Agile certifications | [ICAgile](https://www.icagile.com/certifications) | ICP-BAF, ICP-APO, ICP-ACC |
 | Kanban | [Kanban University](https://kanban.university/) | flow and Kanban |
 | SAFe | [Scaled Agile](https://scaledagileframework.com/) | enterprise agile literacy |
+| Process management | [ABPMP](https://www.abpmp.org/) | CBPP |
+| Project/change methods | [APMG](https://apmg-international.com/) / [PeopleCert](https://www.peoplecert.org/) | AgileBA, AgilePM, PRINCE2, MSP |
+| Business process | [OMG OCEB](https://www.omg.org/oceb/) | process management credential |
+| Enterprise architecture | [TOGAF](https://www.opengroup.org/togaf) / [BIZBOK](https://businessarchitectureguild.org/) | architecture literacy |
+| Testing | [ISTQB](https://www.istqb.org/certifications) | test foundations and agile testing |
+| AI governance | [IAPP AIGP](https://iapp.org/certify/aigp/) | AI governance literacy |
+| Analytics | [Microsoft Learn](https://learn.microsoft.com/en-us/credentials/certifications/data-analyst-associate/) / [Google](https://www.coursera.org/professional-certificates/google-data-analytics) | data analyst paths |
 | Jira / Confluence | [Atlassian docs](https://support.atlassian.com/) | tool tutorials |
 | UX research | [Nielsen Norman Group](https://www.nngroup.com/) | research, usability, IA |
 | UX education | [Interaction Design Foundation](https://www.interaction-design.org/) | UX foundations |
