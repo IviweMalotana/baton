@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
+import { countAttention } from "@/lib/attention";
 import { statusLabel } from "@/lib/pipeline-view";
 
 export const dynamic = "force-dynamic";
@@ -8,12 +9,10 @@ export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   const user = await requireUser();
 
-  const [total, awaiting, done, recent, company, memberCount, repoCount, projectCount, jira] =
+  const [total, attentionCount, done, recent, company, memberCount, repoCount, projectCount, jira] =
     await Promise.all([
       db.request.count({ where: { companyId: user.companyId } }),
-      db.request.count({
-        where: { companyId: user.companyId, status: "AWAITING_APPROVAL" },
-      }),
+      countAttention(user.companyId),
       db.request.count({ where: { companyId: user.companyId, status: "DONE" } }),
       db.request.findMany({
         where: { companyId: user.companyId },
@@ -87,11 +86,15 @@ export default async function Dashboard() {
       </header>
 
       <div className="grid cols-3" style={{ marginBottom: 14 }}>
-        <div className="stat">
+        <Link
+          href="/inbox"
+          className="stat"
+          style={{ display: "block", color: "inherit", textDecoration: "none" }}
+        >
           <div className="stat-label">Awaiting you</div>
-          <div className="stat-value">{awaiting}</div>
-          <div className="stat-sub">Briefs to confirm or approve</div>
-        </div>
+          <div className="stat-value">{attentionCount}</div>
+          <div className="stat-sub">Requests waiting on a human</div>
+        </Link>
         <div className="stat">
           <div className="stat-label">Shipped</div>
           <div className="stat-value">{done}</div>
@@ -114,6 +117,9 @@ export default async function Dashboard() {
                 but the pipeline degrades to fallbacks.
               </p>
             </div>
+            <Link href="/onboarding" className="link-button">
+              Open setup guide
+            </Link>
           </div>
           <div className="panel-body">
             <ul className="knowledge-list">

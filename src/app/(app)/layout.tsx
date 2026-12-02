@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
+import { countAttention } from "@/lib/attention";
 import { AppShell } from "@/components/AppShell";
 
 function initials(name: string | null, email: string): string {
@@ -12,10 +13,13 @@ function initials(name: string | null, email: string): string {
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
-  const company = await db.company.findUnique({
-    where: { id: user.companyId },
-    select: { name: true },
-  });
+  const [company, attentionCount] = await Promise.all([
+    db.company.findUnique({
+      where: { id: user.companyId },
+      select: { name: true },
+    }),
+    countAttention(user.companyId),
+  ]);
 
   return (
     <AppShell
@@ -25,6 +29,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         initials: initials(user.name, user.email),
       }}
       companyName={company?.name ?? "Workspace"}
+      attentionCount={attentionCount}
     >
       {children}
     </AppShell>

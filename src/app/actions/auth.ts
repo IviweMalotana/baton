@@ -111,7 +111,7 @@ export async function registerCompany(
   });
 
   await createSession({ userId: user.id, email: user.email });
-  redirect("/dashboard");
+  redirect("/onboarding");
 }
 
 const loginSchema = z.object({

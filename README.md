@@ -90,10 +90,13 @@ invite the rest of the team.
 src/
   app/
     (auth)/             register + login
-    (app)/              dashboard, requests, projects, requirements, releases,
-                        knowledge, integrations, members, settings
+    (app)/              dashboard, inbox, requests, projects, requirements,
+                        releases, knowledge, integrations, members, settings
+    onboarding/         first-run setup guide
+    share/[token]/      login-free stakeholder brief and feedback
+    pricing/ security/  public commercial and trust pages
     actions/            server actions (auth, requests, company, projects,
-                        releases, members, settings, jira)
+                        releases, members, settings, jira, stakeholder)
     api/oauth/github/   OAuth start + callback
     api/webhooks/github/ signed push/PR webhooks (requirements sync)
   components/           app shell, forms, BRD approval, project/release forms

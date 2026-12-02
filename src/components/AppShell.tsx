@@ -7,6 +7,7 @@ import { logout } from "@/app/actions/auth";
 import { APP_NAME } from "@/lib/brand";
 
 const NAV = [
+  { href: "/inbox", label: "Inbox" },
   { href: "/requests", label: "Requests" },
   { href: "/projects", label: "Projects" },
   { href: "/requirements", label: "Requirements" },
@@ -17,10 +18,12 @@ const NAV = [
 export function AppShell({
   user,
   companyName,
+  attentionCount = 0,
   children,
 }: {
   user: { name: string | null; email: string; initials: string };
   companyName: string;
+  attentionCount?: number;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -45,6 +48,20 @@ export function AppShell({
                 aria-current={isActive(item.href) ? "page" : undefined}
               >
                 {item.label}
+                {item.href === "/inbox" && attentionCount > 0 ? (
+                  <span
+                    aria-label={`${attentionCount} waiting`}
+                    style={{
+                      marginLeft: 5,
+                      fontSize: 9,
+                      letterSpacing: 0,
+                      color: "#777777",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {attentionCount}
+                  </span>
+                ) : null}
               </Link>
             ))}
           </nav>

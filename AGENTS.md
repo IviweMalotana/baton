@@ -13,7 +13,7 @@ runs the agent pipeline.
   -> `npx next build`. `npm run build` is `prisma generate && next build`.
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
-  chains the eighteen scripts listed in `package.json`. Add new tests to that chain.
+  chains the nineteen scripts listed in `package.json`. Add new tests to that chain.
   Live GitHub/Jira checks: `npm run test:integrations` (skips without env vars).
 - External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
   `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
@@ -56,6 +56,10 @@ runs the agent pipeline.
 - Structured writing style lives in `Company.writingStyleConfig` and resolves
   through `src/lib/writing-style.ts`; it is injected into discovery, BRD,
   planner and release prompts.
+- `/share/[token]` is a public, login-free stakeholder view. The token is the
+  credential: validate expiry/revocation, keep internal pipeline data out, and
+  never log the token. `/inbox` and the nav count share `src/lib/attention.ts`.
+  `/onboarding` is the first-run setup guide; registration redirects there.
 - AI calls go through `src/lib/ai/providers.ts` / `text.ts`
   (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
   only configured provider for now and powers every stage, including the

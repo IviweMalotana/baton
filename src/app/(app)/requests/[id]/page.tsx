@@ -10,10 +10,15 @@ import {
   resolveMethodology,
   stageLabel,
 } from "@/lib/methodology/catalog";
+import { computeCompliance } from "@/lib/methodology/compliance";
 import { BrdApproval } from "@/components/BrdApproval";
 import { DiscoveryPanel } from "@/components/DiscoveryPanel";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { retryRequest } from "@/app/actions/requests";
+import {
+  createStakeholderLink,
+  revokeStakeholderLink,
+} from "@/app/actions/stakeholder";
 import {
   linkJiraIssue,
   postJiraStatusComment,
@@ -49,6 +54,14 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export default async function RequestDetail({
   params,
   searchParams,
@@ -75,6 +88,8 @@ export default async function RequestDetail({
       },
       events: { orderBy: { createdAt: "asc" } },
       discoveryTurns: { orderBy: { createdAt: "asc" } },
+      stakeholderLinks: { orderBy: { createdAt: "desc" } },
+      stakeholderFeedback: { orderBy: { createdAt: "desc" } },
     },
   });
   if (!request) notFound();
@@ -91,6 +106,26 @@ export default async function RequestDetail({
   const methodology = resolveMethodology(
     parseMethodologySelection(company?.methodologyConfig)
   );
+  const compliance = computeCompliance(methodology, {
+    discoveryState: request.discoveryState,
+    brd: request.brd,
+    uxCheck: request.uxCheck,
+    impact: request.impact,
+    plan: request.plan,
+    build: request.build,
+    checks: request.checks,
+    pullReq: request.pullReq,
+    approvals: request.approvals,
+    designPrototypeUrl: request.designPrototypeUrl,
+  });
+  const canManageStakeholder = can.runPipeline(user.role);
+  const activeStakeholderLink =
+    request.stakeholderLinks.find(
+      (link) => !link.revokedAt && link.expiresAt.getTime() > Date.now()
+    ) ?? null;
+  const stakeholderShareUrl = activeStakeholderLink
+    ? `${env.APP_URL.replace(/\/$/, "")}/share/${activeStakeholderLink.token}`
+    : null;
   const effectiveRepo = request.repoFullName ?? company?.githubDefaultRepo ?? null;
   const appUrl = company?.appBaseUrl ?? null;
   const previewUrl =
@@ -397,6 +432,117 @@ export default async function RequestDetail({
         )}
       </div>
 
+      {/* Login-free stakeholder access to the brief + a recorded decision */}
+      <div className="card">
+        <div className="row">
+          <h3 style={{ margin: 0 }}>Stakeholder link</h3>
+          <div className="spacer" />
+          <span className="small muted">
+            {activeStakeholderLink ? "Active" : "Not shared"}
+          </span>
+        </div>
+
+        {activeStakeholderLink && stakeholderShareUrl ? (
+          <>
+            <p className="small muted" style={{ marginBottom: 8 }}>
+              Anyone with this link can read the confirmed brief and BRD and
+              leave a decision. Internal activity, costs and delivery tickets
+              stay private.
+            </p>
+            <input
+              className="form-input mono"
+              readOnly
+              value={stakeholderShareUrl}
+              aria-label="Stakeholder link"
+              style={{ maxWidth: 560 }}
+            />
+            <p className="small muted">
+              Expires {formatDate(activeStakeholderLink.expiresAt)}.
+            </p>
+            {canManageStakeholder ? (
+              <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <form action={createStakeholderLink}>
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <button className="btn secondary small" type="submit">
+                    Refresh link
+                  </button>
+                </form>
+                <form action={revokeStakeholderLink}>
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <input
+                    type="hidden"
+                    name="linkId"
+                    value={activeStakeholderLink.id}
+                  />
+                  <button className="btn secondary small" type="submit">
+                    Revoke
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                Your role can view the link but cannot revoke it.
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="small muted" style={{ marginBottom: 8 }}>
+              Create a login-free link so a stakeholder can read the confirmed
+              brief and BRD and leave a decision. Links expire after 14 days.
+            </p>
+            {canManageStakeholder ? (
+              <form action={createStakeholderLink}>
+                <input type="hidden" name="requestId" value={request.id} />
+                <button className="btn small" type="submit">
+                  Create link
+                </button>
+              </form>
+            ) : (
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                Your role can view stakeholder feedback but cannot share this
+                request.
+              </p>
+            )}
+          </>
+        )}
+
+        {request.stakeholderFeedback.length > 0 && (
+          <>
+            <h4 style={{ marginBottom: 4 }}>Stakeholder feedback</h4>
+            <ul className="knowledge-list">
+              {request.stakeholderFeedback.map((entry) => (
+                <li key={entry.id}>
+                  <div className="knowledge-main">
+                    <div className="knowledge-title">
+                      <span
+                        className={`badge ${
+                          entry.decision === "APPROVED"
+                            ? "status"
+                            : entry.decision === "CHANGES_REQUESTED"
+                              ? "bug"
+                              : "role"
+                        }`}
+                      >
+                        {entry.decision.replace(/_/g, " ")}
+                      </span>
+                      {entry.name ?? entry.email ?? "Anonymous stakeholder"}
+                    </div>
+                    <p className="small" style={{ whiteSpace: "pre-wrap" }}>
+                      {entry.comment}
+                    </p>
+                    <p className="small muted">
+                      {formatDate(entry.createdAt)}
+                      {entry.name && entry.email ? ` · ${entry.email}` : ""}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
       <div className="card">
         <div className="row">
           <h3 style={{ margin: 0 }}>Methodology</h3>
@@ -408,13 +554,25 @@ export default async function RequestDetail({
         <p className="small" style={{ marginBottom: 8 }}>
           {methodology.label}
         </p>
+        <p className="small muted" style={{ marginBottom: 8 }}>
+          {compliance.satisfiedArtifacts}/{compliance.totalArtifacts} artefacts ·{" "}
+          {compliance.satisfiedGates}/{compliance.totalGates} gates ·{" "}
+          {compliance.score}% evidenced
+        </p>
         <details>
           <summary className="small" style={{ cursor: "pointer" }}>
-            Required artefacts ({methodology.artifacts.length})
+            Required artefacts ({compliance.totalArtifacts})
           </summary>
           <ul className="small muted">
-            {methodology.artifacts.map((artifact) => (
+            {compliance.artifacts.map((artifact) => (
               <li key={artifact.key}>
+                <span
+                  className={`badge ${
+                    artifact.status === "satisfied" ? "status" : "role"
+                  }`}
+                >
+                  {artifact.status === "satisfied" ? "done" : "missing"}
+                </span>{" "}
                 {artifact.label} · {stageLabel(artifact.stage)}
               </li>
             ))}
@@ -422,11 +580,18 @@ export default async function RequestDetail({
         </details>
         <details>
           <summary className="small" style={{ cursor: "pointer" }}>
-            Gates ({methodology.gates.length})
+            Gates ({compliance.totalGates})
           </summary>
           <ul className="small muted">
-            {methodology.gates.map((gate) => (
+            {compliance.gates.map((gate) => (
               <li key={gate.key}>
+                <span
+                  className={`badge ${
+                    gate.status === "satisfied" ? "status" : "role"
+                  }`}
+                >
+                  {gate.status === "satisfied" ? "done" : "missing"}
+                </span>{" "}
                 {gate.label} · {gate.approver} · {stageLabel(gate.stage)}
               </li>
             ))}

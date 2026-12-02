@@ -65,14 +65,15 @@ model Company {
   // strongest tier.
   modelRouting String @default("{}")
 
-  members      Membership[]
-  requests     Request[]
-  knowledge    KnowledgeItem[]
-  requirements RequirementDoc[]
-  repos        Repo[]
-  projects     Project[]
-  jira         JiraConnection?
-  releases     Release[]
+  members          Membership[]
+  requests         Request[]
+  knowledge        KnowledgeItem[]
+  requirements     RequirementDoc[]
+  repos            Repo[]
+  projects         Project[]
+  jira             JiraConnection?
+  releases         Release[]
+  stakeholderLinks StakeholderLink[]
 }
 
 // ---------------------------------------------------------------------------
@@ -424,18 +425,20 @@ model Request {
   createdById String
   createdBy   User   @relation("RequestCreatedBy", fields: [createdById], references: [id])
 
-  uxCheck        UxCheck?
-  brd            Brd?
-  plan           Plan?
-  build          Build?
-  impact         RequirementImpact?
-  checks         VerificationCheck[]
-  pullReq        PullRequestRef?
-  approvals      Approval[]
-  events         PipelineEvent[]
-  questions      ClarifyingQuestion[]
-  discoveryTurns DiscoveryTurn[]
-  tickets        DeliveryTicket[]
+  uxCheck             UxCheck?
+  brd                 Brd?
+  plan                Plan?
+  build               Build?
+  impact              RequirementImpact?
+  checks              VerificationCheck[]
+  pullReq             PullRequestRef?
+  approvals           Approval[]
+  events              PipelineEvent[]
+  questions           ClarifyingQuestion[]
+  discoveryTurns      DiscoveryTurn[]
+  tickets             DeliveryTicket[]
+  stakeholderLinks    StakeholderLink[]
+  stakeholderFeedback StakeholderFeedback[]
 
   @@index([companyId])
   @@index([status])
@@ -514,6 +517,40 @@ model Approval {
   decision  String // ApprovalDecision (ACCEPTED | REJECTED | ALTERED)
   note      String? // reason / change notes
   createdAt DateTime @default(now())
+
+  @@index([requestId])
+}
+
+// A tokenized, login-free link a stakeholder can use to read the confirmed
+// brief and BRD, comment, and endorse or request changes.
+model StakeholderLink {
+  id           String                @id @default(cuid())
+  token        String                @unique
+  companyId    String
+  company      Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId    String
+  request      Request               @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  createdAt    DateTime              @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  lastViewedAt DateTime?
+  feedback     StakeholderFeedback[]
+
+  @@index([requestId])
+  @@index([companyId])
+}
+
+model StakeholderFeedback {
+  id        String          @id @default(cuid())
+  requestId String
+  request   Request         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  linkId    String
+  link      StakeholderLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  name      String?
+  email     String?
+  decision  String          @default("COMMENT") // COMMENT | APPROVED | CHANGES_REQUESTED
+  comment   String
+  createdAt DateTime        @default(now())
 
   @@index([requestId])
 }

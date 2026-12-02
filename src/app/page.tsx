@@ -19,6 +19,8 @@ export default async function Home() {
           <nav className="site-links" aria-label="Primary">
             <a href="#how">How it works</a>
             <a href="#paths">Who it is for</a>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/security">Security</Link>
             <Link href="/login">Sign in</Link>
             <Link href="/register" className="btn small">
               Start
@@ -31,11 +33,6 @@ export default async function Home() {
             B
           </div>
           <h1>A senior BA, on tap.</h1>
-          <p className="lede">
-            Baton listens to the stakeholder, asks until the brief is clear, and
-            turns it into requirements your team can build. One BA, or a whole
-            company. Nothing is assumed.
-          </p>
           <div className="hero-actions">
             <Link href="/register" className="btn">
               Start free
@@ -46,7 +43,6 @@ export default async function Home() {
               </button>
             </form>
           </div>
-          <p className="hero-note">No card. Connect Jira and GitHub when you are ready.</p>
         </div>
 
         <div className="trust" aria-label="Works with">
@@ -59,15 +55,10 @@ export default async function Home() {
 
       <section className="site-panel site-section" id="paths">
         <h2>Two ways to use it.</h2>
-        <p className="lede">The work is the same. Who holds the account is different.</p>
         <div className="paths">
           <article className="path">
             <p className="eyebrow">I am the BA</p>
             <h3>Bring your own tools</h3>
-            <p>
-              Connect your Jira and GitHub, run the stakeholder interview, and
-              ship a BRD your team can build from.
-            </p>
             <ul>
               <li>Personal workspace</li>
               <li>Your repos and your tracker</li>
@@ -81,10 +72,6 @@ export default async function Home() {
           <article className="path">
             <p className="eyebrow">I am hiring</p>
             <h3>Give a team its BA</h3>
-            <p>
-              Create the company, invite the BAs, and see every request, brief and
-              approval in one place.
-            </p>
             <ul>
               <li>Company workspace</li>
               <li>Invite and remove BAs</li>
@@ -103,36 +90,61 @@ export default async function Home() {
           <article className="feature">
             <span className="feature-num">01</span>
             <h3>It listens</h3>
-            <p>
-              Record the stakeholder with Deepgram, or paste the notes. Speaker
-              labels and a verbatim transcript.
-            </p>
+            <p>Transcript, speaker labels and decisions.</p>
           </article>
           <article className="feature">
             <span className="feature-num">02</span>
             <h3>It asks</h3>
-            <p>
-              One question at a time until users, outcome, scope, edge cases and
-              success are settled. It will not invent an answer.
-            </p>
+            <p>One question at a time until scope is settled.</p>
           </article>
           <article className="feature">
             <span className="feature-num">03</span>
             <h3>It writes</h3>
-            <p>
-              A plain-language BRD with Given/When/Then, acceptance criteria and
-              the delivery tickets, ready for your approval.
-            </p>
+            <p>BRD, Gherkin and acceptance criteria.</p>
           </article>
           <article className="feature">
             <span className="feature-num">04</span>
             <h3>It remembers</h3>
-            <p>
-              Company profile, voice notes and documents live in one place and are
-              read before every interview.
-            </p>
+            <p>Company voice, documents and past decisions.</p>
           </article>
         </div>
+      </section>
+
+      <section className="site-panel site-section" id="proof">
+        <h2>What you get.</h2>
+        <div className="outputs">
+          <article className="output">
+            <span className="output-num">01</span>
+            <h3>Approved BRD</h3>
+            <ul>
+              <li>Gherkin scenarios</li>
+              <li>Acceptance criteria</li>
+              <li>Signed off before anything is built</li>
+            </ul>
+          </article>
+          <article className="output">
+            <span className="output-num">02</span>
+            <h3>Delivery tickets in Jira</h3>
+            <ul>
+              <li>One ticket per plan step</li>
+              <li>Filed in your Jira project</li>
+              <li>Linked to the request</li>
+            </ul>
+          </article>
+          <article className="output">
+            <span className="output-num">03</span>
+            <h3>CI and browser-verified PR</h3>
+            <ul>
+              <li>Check-runs awaited before the PR</li>
+              <li>Browser QA on the branch preview</li>
+              <li>Evidence kept on the request</li>
+            </ul>
+          </article>
+        </div>
+        <p className="price-line">
+          Priced for the work, not the tokens.{" "}
+          <Link href="/pricing">See pricing</Link>
+        </p>
       </section>
 
       <section className="site-cta">
@@ -151,6 +163,8 @@ export default async function Home() {
           © {new Date().getFullYear()} {APP_NAME}. A senior BA, on tap.
         </span>
         <nav aria-label="Footer">
+          <Link href="/pricing">Pricing</Link>
+          <Link href="/security">Security</Link>
           <Link href="/login">Sign in</Link>
           <Link href="/register">Create account</Link>
           <a href="#how">How it works</a>
