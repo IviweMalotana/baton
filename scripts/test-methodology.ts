@@ -114,6 +114,12 @@ check(
   "all profile keys are registered",
   Object.values(METHODOLOGY_PROFILES).every((profile) => profile.key in METHODOLOGY_PROFILES)
 );
+check(
+  "extended packs are available",
+  ["agileba", "less", "design-thinking", "six-sigma", "itil"].every(
+    (key) => key in METHODOLOGY_PROFILES
+  )
+);
 
 console.log("");
 if (failures > 0) {

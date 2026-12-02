@@ -85,6 +85,7 @@ history.
 | `ireb` | IREB CPRE | requirements specification, glossary, traceability matrix, change request | requirements baseline, change approved |
 | `bcs` | BCS BA | business case, stakeholder analysis, requirements document | business approval, solution approval |
 | `iqbba` | IQBBA | business analysis plan, solution scope, requirements structure | scope agreed, requirements accepted |
+| `agileba` | APMG AgileBA | agile BA approach, stakeholder map, backlog-ready requirements | approach agreed, backlog ready |
 
 ### 4.2 Delivery frameworks
 
@@ -94,6 +95,7 @@ history.
 | `kanban` | Kanban | flow policy, WIP limits, service-level expectations, cycle-time report | ready, flow review |
 | `safe` | SAFe | epic hypothesis, WSJF, features, enablers, PI objectives | lean portfolio, PI planning |
 | `hybrid` | Hybrid / stage-gate | stage plan, decision log, dependency map, release gate | stage boundary, release approval |
+| `less` | LeSS | requirement areas, team backlog, overall retrospective | requirement areas agreed, overall retro |
 
 ### 4.3 Product and UX frameworks
 
@@ -102,6 +104,7 @@ history.
 | `leanux` | Lean UX | problem statement, hypothesis, experiment, usability findings | problem validated, solution validated |
 | `double-diamond` | Double Diamond | discover/define/develop/deliver evidence | discovery complete, definition approved |
 | `jtbd` | Jobs to Done | job map, outcome statements, opportunity scores | job validated |
+| `design-thinking` | Design Thinking | empathy map, point of view, prototype test | problem framed, prototype tested |
 
 ### 4.4 Quality frameworks
 
@@ -109,6 +112,7 @@ history.
 | --- | --- | --- | --- |
 | `bdd` | BDD / example mapping | feature files, example map, acceptance tests | examples agreed, acceptance passed |
 | `istqb` | ISTQB | test plan, test conditions, coverage matrix, defect report | test strategy approved, exit criteria met |
+| `six-sigma` | Six Sigma / DMAIC | DMAIC charter, measurement plan, root cause, control plan | baseline measured, control plan approved |
 
 ### 4.5 Governance frameworks
 
@@ -118,6 +122,7 @@ history.
 | `pmbok` | PMBOK | charter, scope statement, WBS, risk register, stakeholder register, quality plan | charter, scope baseline, stage gate |
 | `prince2` | PRINCE2 | business case, PID, stage plan, risk register, lessons log | initiation, stage boundary |
 | `togaf` | TOGAF | architecture vision, business architecture, roadmap | architecture review |
+| `itil` | ITIL 4 | service value chain, SLA, change enablement, incident review | change approved, service accepted |
 
 ## 5. How methodology changes the pipeline
 
@@ -238,7 +243,24 @@ Rules:
 | Tester | acceptance method, coverage, exit criteria |
 | Release | audit pack, change record, approval fields |
 
-### 7.3 Compliance score
+### 7.3 Company writing style
+
+Methodology says *what* must be produced; writing style says *how it should
+sound*. The company can configure:
+
+- tone: plain, formal, warm, direct, technical;
+- person: first, second, third;
+- length: concise, standard, detailed;
+- reading level: plain-English, business, expert;
+- banned phrases;
+- preferred terms;
+- a sample paragraph that represents the company voice.
+
+The resolved style block is injected into discovery, BRD, planner and release
+prompts. It is separate from the free-text company "voice" because it must be
+predictable and auditable.
+
+### 7.4 Compliance score
 
 Every request gets a methodology score:
 

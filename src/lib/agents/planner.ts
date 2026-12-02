@@ -34,6 +34,7 @@ export async function runPlanner(
   const { title, description, type } = ctx.request;
 
   const methodology = ctx.methodology?.promptBlock ?? "(not configured)";
+  const writingStyle = ctx.writingStyle?.promptBlock ?? "(not configured)";
   const userPrompt = `Request type: ${type}
 Title: ${title}
 
@@ -43,6 +44,11 @@ ${description}
 Team methodology (use its artefacts, gates and terminology):
 """
 ${methodology}
+"""
+
+Company writing style:
+"""
+${writingStyle}
 """
 
 Approved acceptance criteria:

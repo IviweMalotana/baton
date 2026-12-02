@@ -208,6 +208,32 @@ const profileList: MethodologyProfile[] = [
     qualityChecks: ["scope boundary", "requirements grouping", "acceptance coverage"],
   },
 
+  {
+    key: "agileba",
+    category: "analysis",
+    name: "APMG AgileBA",
+    version: "1.0",
+    tier: "premium",
+    summary: "Business analysis tailored to agile delivery and incremental value.",
+    bestFor: ["agile BA teams", "product delivery", "APMG-aligned organisations"],
+    artifacts: [
+      { key: "agile-ba-approach", label: "Agile BA approach", stage: "analysis" },
+      { key: "stakeholder-map", label: "Stakeholder map", stage: "discovery" },
+      { key: "backlog-ready", label: "Backlog-ready requirements", stage: "plan" },
+    ],
+    gates: [
+      { key: "approach-agreed", label: "Agile BA approach agreed", stage: "analysis", approver: "BA lead" },
+      { key: "backlog-ready", label: "Backlog ready", stage: "plan", approver: "product owner" },
+    ],
+    stageNotes: {
+      analysis: ["Tailor analysis depth to the sprint horizon."],
+      plan: ["Keep requirements just enough for the next increment."],
+    },
+    promptRules: ["Separate just-enough analysis from detailed specification.", "Keep requirements ready for backlog refinement."],
+    terminology: { requirement: "backlog item", epic: "epic", acceptance: "acceptance criterion" },
+    qualityChecks: ["agile BA approach", "backlog readiness", "stakeholder coverage"],
+  },
+
   // --- Delivery -------------------------------------------------------------
   {
     key: "scrum",
@@ -316,6 +342,32 @@ const profileList: MethodologyProfile[] = [
     qualityChecks: ["stage plan", "decision log", "dependency map"],
   },
 
+  {
+    key: "less",
+    category: "delivery",
+    name: "LeSS",
+    version: "1.0",
+    tier: "premium",
+    summary: "Large-scale Scrum with one product backlog and multiple teams.",
+    bestFor: ["multi-team products", "scaling without a heavy framework"],
+    artifacts: [
+      { key: "requirement-areas", label: "Requirement areas", stage: "plan" },
+      { key: "team-backlog", label: "Team backlog", stage: "plan" },
+      { key: "overall-retrospective", label: "Overall retrospective", stage: "release" },
+    ],
+    gates: [
+      { key: "requirement-area-agreed", label: "Requirement areas agreed", stage: "plan", approver: "product owner" },
+      { key: "overall-retro", label: "Overall retrospective", stage: "release", approver: "teams" },
+    ],
+    stageNotes: {
+      plan: ["Keep one product backlog; split by requirement area, not by team silo."],
+      release: ["Run a cross-team retrospective."],
+    },
+    promptRules: ["Use LeSS terms: requirement area, team backlog, overall retrospective."],
+    terminology: { requirement: "backlog item", epic: "requirement area", acceptance: "acceptance criterion" },
+    qualityChecks: ["requirement areas", "one product backlog", "cross-team retro"],
+  },
+
   // --- Product --------------------------------------------------------------
   {
     key: "leanux",
@@ -396,6 +448,32 @@ const profileList: MethodologyProfile[] = [
     qualityChecks: ["job statement", "outcome statement", "opportunity score"],
   },
 
+  {
+    key: "design-thinking",
+    category: "product",
+    name: "Design Thinking",
+    version: "1.0",
+    tier: "premium",
+    summary: "Empathy, definition, ideation, prototyping and testing.",
+    bestFor: ["service design", "innovation", "human-centred discovery"],
+    artifacts: [
+      { key: "empathy-map", label: "Empathy map", stage: "discovery" },
+      { key: "point-of-view", label: "Point of view", stage: "analysis" },
+      { key: "prototype-test", label: "Prototype test", stage: "ux" },
+    ],
+    gates: [
+      { key: "problem-framed", label: "Problem framed", stage: "analysis", approver: "design lead" },
+      { key: "prototype-tested", label: "Prototype tested", stage: "ux", approver: "product" },
+    ],
+    stageNotes: {
+      discovery: ["Build empathy with observed behaviour, not assumptions."],
+      ux: ["Test a prototype with real users before committing."],
+    },
+    promptRules: ["Separate empathy, problem framing, ideation, prototype and test."],
+    terminology: { requirement: "user need", epic: "opportunity", acceptance: "test observation" },
+    qualityChecks: ["empathy evidence", "point of view", "prototype test"],
+  },
+
   // --- Quality --------------------------------------------------------------
   {
     key: "bdd",
@@ -447,6 +525,33 @@ const profileList: MethodologyProfile[] = [
     promptRules: ["Use ISTQB terms: test condition, coverage, exit criteria, defect."],
     terminology: { requirement: "test basis", epic: "test project", acceptance: "exit criterion" },
     qualityChecks: ["test plan", "coverage", "exit criteria"],
+  },
+
+  {
+    key: "six-sigma",
+    category: "quality",
+    name: "Six Sigma / DMAIC",
+    version: "1.0",
+    tier: "premium",
+    summary: "Define, measure, analyse, improve and control process quality.",
+    bestFor: ["operations", "process improvement", "defect reduction"],
+    artifacts: [
+      { key: "dmaic-charter", label: "DMAIC charter", stage: "analysis" },
+      { key: "measurement-plan", label: "Measurement plan", stage: "analysis" },
+      { key: "root-cause-analysis", label: "Root-cause analysis", stage: "analysis" },
+      { key: "control-plan", label: "Control plan", stage: "release" },
+    ],
+    gates: [
+      { key: "measure-baseline", label: "Measurement baseline", stage: "analysis", approver: "process owner" },
+      { key: "control-approved", label: "Control plan approved", stage: "release", approver: "quality lead" },
+    ],
+    stageNotes: {
+      analysis: ["Define the metric and baseline before proposing a fix."],
+      release: ["Hand over a control plan, not just a change."],
+    },
+    promptRules: ["Use DMAIC terms: define, measure, analyse, improve, control."],
+    terminology: { requirement: "CTQ", epic: "improvement project", acceptance: "control metric" },
+    qualityChecks: ["baseline metric", "root cause", "control plan"],
   },
 
   // --- Governance -----------------------------------------------------------
@@ -550,6 +655,32 @@ const profileList: MethodologyProfile[] = [
     promptRules: ["Use TOGAF terms: architecture vision, business architecture, roadmap, transition."],
     terminology: { requirement: "architecture requirement", epic: "work package", acceptance: "architecture conformance" },
     qualityChecks: ["architecture vision", "roadmap", "conformance"],
+  },
+  {
+    key: "itil",
+    category: "governance",
+    name: "ITIL 4",
+    version: "4.0",
+    tier: "premium",
+    summary: "Service value, change enablement and incident/Problem practice.",
+    bestFor: ["IT operations", "service management", "support teams"],
+    artifacts: [
+      { key: "service-value-chain", label: "Service value chain", stage: "analysis" },
+      { key: "sla", label: "Service level agreement", stage: "plan" },
+      { key: "change-enablement", label: "Change enablement record", stage: "plan" },
+      { key: "incident-review", label: "Incident/problem review", stage: "release" },
+    ],
+    gates: [
+      { key: "change-approved", label: "Change enablement approval", stage: "plan", approver: "change authority" },
+      { key: "service-accepted", label: "Service accepted", stage: "release", approver: "service owner" },
+    ],
+    stageNotes: {
+      analysis: ["Map the change to the service value chain."],
+      release: ["Record the service transition and support impact."],
+    },
+    promptRules: ["Use ITIL terms: service value chain, change enablement, incident, problem, SLA."],
+    terminology: { requirement: "service requirement", epic: "change", acceptance: "service level" },
+    qualityChecks: ["service impact", "change record", "support readiness"],
   },
 ];
 

@@ -12,7 +12,9 @@ import {
   RepoManager,
 } from "@/components/CompanySettingsForms";
 import { MethodologyForm } from "@/components/MethodologyForm";
+import { WritingStyleForm } from "@/components/WritingStyleForm";
 import { parseMethodologySelection } from "@/lib/methodology/catalog";
+import { parseWritingStyle } from "@/lib/writing-style";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +77,7 @@ export default async function SettingsPage({
   const connected = Boolean(company?.githubConnected);
   const routing = parseRouting(company?.modelRouting ?? null);
   const methodologySelection = parseMethodologySelection(company?.methodologyConfig ?? null);
+  const writingStyle = parseWritingStyle(company?.writingStyleConfig ?? null);
   const connectedParam =
     typeof searchParams?.connected === "string" ? searchParams.connected : null;
   const errorKey =
@@ -225,6 +228,8 @@ export default async function SettingsPage({
       />
 
       <MethodologyForm selection={methodologySelection} canManage={manage} />
+
+      <WritingStyleForm style={writingStyle} canManage={manage} />
 
       <RepoManager
         repos={repos.map((repo) => ({

@@ -47,18 +47,24 @@ Reply with a single JSON object only:
 
 export async function runReleaseNotes(
   tickets: ReleaseInputTicket[],
-  modelRouting: string | null | undefined
+  modelRouting: string | null | undefined,
+  writingStylePrompt?: string | null
 ): Promise<ReleaseNotesResult> {
   if (!features.ai || tickets.length === 0) {
     return { notes: fallback(tickets), model: "fallback" };
   }
 
-  const user = tickets
-    .map(
-      (t, i) =>
-        `#${i + 1} ${t.title} (${t.type})\nPR: ${t.prUrl ?? "n/a"}\nAcceptance:\n- ${t.acceptanceCriteria.join("\n- ")}\n\nGherkin:\n${t.gherkin}`
-    )
-    .join("\n\n---\n\n");
+  const user = `Company writing style:
+"""
+${(writingStylePrompt || "(not configured)").slice(0, 3000)}
+"""
+
+${tickets
+  .map(
+    (t, i) =>
+      `#${i + 1} ${t.title} (${t.type})\nPR: ${t.prUrl ?? "n/a"}\nAcceptance:\n- ${t.acceptanceCriteria.join("\n- ")}\n\nGherkin:\n${t.gherkin}`
+  )
+  .join("\n\n---\n\n")}`;
 
   try {
     const parsed = await runAgentJson<Record<ReleaseAudience, string>>({

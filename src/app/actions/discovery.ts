@@ -11,6 +11,7 @@ import {
   parseMethodologySelection,
   resolveMethodology,
 } from "@/lib/methodology/catalog";
+import { parseWritingStyle, resolveWritingStyle } from "@/lib/writing-style";
 
 export type DiscoveryActionState = { error?: string; saved?: boolean } | undefined;
 
@@ -182,12 +183,19 @@ async function advance(
 
   const company = await db.company.findUnique({
     where: { id: companyId },
-    select: { modelRouting: true, methodologyConfig: true },
+    select: {
+      modelRouting: true,
+      methodologyConfig: true,
+      writingStyleConfig: true,
+    },
   });
   const { getCompanyContext } = await import("@/lib/knowledge/context");
   const companyContext = await getCompanyContext(companyId);
   const methodology = resolveMethodology(
     parseMethodologySelection(company?.methodologyConfig)
+  );
+  const writingStyle = resolveWritingStyle(
+    parseWritingStyle(company?.writingStyleConfig)
   );
 
   const decision = await nextDiscoveryStep({
@@ -198,6 +206,7 @@ async function advance(
     routing: company?.modelRouting ?? null,
     companyContext,
     methodologyPrompt: methodology.promptBlock,
+    writingStylePrompt: writingStyle.promptBlock,
   });
 
   if (decision.status === "question" && decision.question) {

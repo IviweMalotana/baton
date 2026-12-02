@@ -54,6 +54,10 @@ model Company {
   // governance). The resolved blueprint is pinned to each request.
   methodologyConfig String @default("{}")
 
+  // Structured writing style applied to generated BRDs, discovery, plans and
+  // release notes (JSON: tone, person, length, reading level, terms, sample).
+  writingStyleConfig String @default("{}")
+
   // AI model routing per agent role (JSON: { ba, ux, qa, impact, questions, release }).
   // Each value is a logical provider:model (e.g. "deepseek:deepseek-flash"). An
   // unset value falls back to DEEPSEEK_MODEL. Centralising this lets a cheaper

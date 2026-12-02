@@ -26,6 +26,11 @@ import {
   normalizeMethodologySelection,
   resolveMethodology,
 } from "@/lib/methodology/catalog";
+import {
+  isValidWritingStyle,
+  parseWritingStyle,
+  resolveWritingStyle,
+} from "@/lib/writing-style";
 
 /**
  * Company onboarding / runtime configuration.
@@ -212,6 +217,56 @@ export async function saveMethodologySettings(
         ? "This stack includes premium packs; check your plan before relying on them."
         : undefined,
   };
+}
+
+/**
+ * Persist the company's structured writing style. This is separate from the
+ * free-text company "voice" because it must be reliably applied by every agent.
+ */
+export async function saveWritingStyleSettings(
+  _prev: CompanyFormState,
+  formData: FormData
+): Promise<CompanyFormState> {
+  const user = await requireUser();
+  if (!can.manageCompany(user.role)) {
+    return { error: "Only owners and admins can change the writing style." };
+  }
+
+  const bannedRaw = String(formData.get("bannedPhrases") ?? "");
+  const termsRaw = String(formData.get("preferredTerms") ?? "");
+  const raw = {
+    tone: String(formData.get("tone") ?? ""),
+    person: String(formData.get("person") ?? ""),
+    length: String(formData.get("length") ?? ""),
+    readingLevel: String(formData.get("readingLevel") ?? ""),
+    bannedPhrases: bannedRaw
+      .split(/[\n,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 40),
+    preferredTerms: termsRaw
+      .split(/\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 40),
+    sample: String(formData.get("sample") ?? "").trim().slice(0, 2000),
+  };
+
+  if (!isValidWritingStyle(raw)) {
+    return { error: "Choose a valid tone, person, length and reading level." };
+  }
+
+  const style = parseWritingStyle(raw);
+  await db.company.update({
+    where: { id: user.companyId },
+    data: { writingStyleConfig: JSON.stringify(style) },
+  });
+
+  revalidatePath("/settings");
+  revalidatePath("/requests");
+  revalidatePath("/requests/new");
+
+  return { ok: `Writing style saved: ${resolveWritingStyle(style).label}.` };
 }
 
 /**

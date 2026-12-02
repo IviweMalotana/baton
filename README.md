@@ -198,3 +198,12 @@ npm run build
 
 `npm run build` is the full gate: Prisma client generation plus a production
 Next.js build.
+
+Optional live integration checks (skips any provider whose variables are not
+set):
+
+```bash
+npm run test:integrations
+```
+
+See `.env.example` for `GITHUB_TEST_*` and `JIRA_TEST_*`.

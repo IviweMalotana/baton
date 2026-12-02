@@ -4,6 +4,7 @@ import {
   parseMethodologySelection,
   resolveMethodology,
 } from "../methodology/catalog";
+import { parseWritingStyle, resolveWritingStyle } from "../writing-style";
 import type { Request } from "@prisma/client";
 import type { RequestStatus } from "../domain";
 import type { AgentContext } from "./types";
@@ -49,6 +50,7 @@ async function buildContext(request: Request): Promise<AgentContext> {
       appTestPasswordCipher: true,
       requireBrowserVerification: true,
       methodologyConfig: true,
+      writingStyleConfig: true,
       repos: { select: { fullName: true } },
     },
   });
@@ -70,6 +72,7 @@ async function buildContext(request: Request): Promise<AgentContext> {
     methodology: resolveMethodology(
       parseMethodologySelection(company?.methodologyConfig)
     ),
+    writingStyle: resolveWritingStyle(parseWritingStyle(company?.writingStyleConfig)),
     githubToken: decryptSecret(company?.githubAccessToken),
     log: (message, data) =>
       logEvent(request.id, statusToStage(request.status), message, data),

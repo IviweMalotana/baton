@@ -47,6 +47,7 @@ export async function runBrd(
   const transcript = (discoveryTranscript || "").trim().slice(-6000);
 
   const methodology = ctx.methodology?.promptBlock ?? "(not configured)";
+  const writingStyle = ctx.writingStyle?.promptBlock ?? "(not configured)";
   const userPrompt = `Request type: ${type}
 Title: ${title}
 
@@ -58,6 +59,11 @@ ${companyContext.slice(0, 6000) || "(not provided)"}
 Team methodology (artefacts, gates and rules this BRD must respect):
 """
 ${methodology}
+"""
+
+Company writing style (apply to every sentence):
+"""
+${writingStyle}
 """
 
 Stakeholder description:

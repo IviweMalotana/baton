@@ -11,6 +11,7 @@ import {
   type ReleaseInputTicket,
 } from "@/lib/agents/release";
 import type { ReleaseAudience } from "@/lib/domain";
+import { parseWritingStyle, resolveWritingStyle } from "@/lib/writing-style";
 
 export type ReleaseFormState = { error?: string } | undefined;
 
@@ -101,7 +102,7 @@ export async function createRelease(
   const [company, requests, priorReleases] = await Promise.all([
     db.company.findUnique({
       where: { id: user.companyId },
-      select: { modelRouting: true },
+      select: { modelRouting: true, writingStyleConfig: true },
     }),
     db.request.findMany({
       where: {
@@ -149,7 +150,14 @@ export async function createRelease(
 
   let notes: Record<ReleaseAudience, string>;
   try {
-    const result = await runReleaseNotes(tickets, company?.modelRouting ?? null);
+    const writingStyle = resolveWritingStyle(
+      parseWritingStyle(company?.writingStyleConfig)
+    );
+    const result = await runReleaseNotes(
+      tickets,
+      company?.modelRouting ?? null,
+      writingStyle.promptBlock
+    );
     notes = result.notes;
   } catch {
     // The agent already falls back when no provider is configured; this is a

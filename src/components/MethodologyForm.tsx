@@ -35,7 +35,7 @@ export function MethodologyForm({
   const resolved = resolveMethodology(selection);
 
   return (
-    <section className="panel" id="methodology">
+    <form action={action} className="panel" id="methodology">
       <div className="panel-head">
         <div>
           <h2>BA methodology</h2>
@@ -136,6 +136,6 @@ export function MethodologyForm({
           </div>
         )}
       </div>
-    </section>
+    </form>
   );
 }

@@ -1,6 +1,7 @@
 import type { Request } from "@prisma/client";
 import type { RequestType } from "../domain";
 import type { ResolvedMethodology } from "../methodology/catalog";
+import type { ResolvedWritingStyle } from "../writing-style";
 
 /**
  * Every agent stage receives the request it operates on plus a logger to append
@@ -37,6 +38,8 @@ export interface AgentContext {
   githubToken?: string | null;
   /** Selected BABOK/IREB/PMBOK/Scrum/BDD/etc. process blueprint. */
   methodology?: ResolvedMethodology;
+  /** Company tone, person, length, terms and sample voice. */
+  writingStyle?: ResolvedWritingStyle;
   log: (message: string, data?: unknown) => Promise<void>;
 }
 

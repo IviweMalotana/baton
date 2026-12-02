@@ -38,6 +38,7 @@ export interface DiscoveryInput {
   routing?: string | null;
   companyContext?: string;
   methodologyPrompt?: string;
+  writingStylePrompt?: string;
 }
 
 const SYSTEM = `You are Baton, a senior business analyst interviewing a stakeholder about a change.
@@ -90,6 +91,11 @@ ${(input.companyContext || "").slice(0, 7000) || "(not provided)"}
 Team methodology (use its terminology, required artefacts and gates):
 """
 ${(input.methodologyPrompt || "(not configured)").slice(0, 4000)}
+"""
+
+Company writing style (apply to every question and summary):
+"""
+${(input.writingStylePrompt || "(not configured)").slice(0, 3000)}
 """
 
 Original request:
