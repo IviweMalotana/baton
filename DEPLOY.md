@@ -94,6 +94,8 @@ Without `GITHUB_WEBHOOK_SECRET`, the webhook endpoint rejects every request.
 | `DEEPGRAM_MODEL` | optional | Defaults to `nova-3`. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional | Enables GitHub connect and real PRs. |
 | `GITHUB_WEBHOOK_SECRET` | optional | Verifies `/api/webhooks/github`; syncs requirements on default-branch pushes. |
+| `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY` | optional | Checkout, subscriptions and webhook verification. |
+| `PAYSTACK_PLAN_PRO` / `PAYSTACK_PLAN_TEAM` / `PAYSTACK_PLAN_BUSINESS` | optional | Paystack plan codes for self-serve tiers. |
 | `EXTERNAL_WORKER` | Vercel only | `true` skips the in-process worker. |
 | `SEED_DEMO` | optional | Defaults to `true` on the Docker start path. Set `false` for a private install with no demo workspace. |
 

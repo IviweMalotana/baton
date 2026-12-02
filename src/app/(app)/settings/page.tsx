@@ -329,6 +329,26 @@ export default async function SettingsPage({
             </div>
           </div>
         </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Billing</h2>
+            <span className={`badge ${company?.billingStatus === "active" ? "ok" : ""}`}>
+              {company?.plan ?? "explorer"} · {company?.billingStatus ?? "inactive"}
+            </span>
+          </div>
+          <div className="panel-body stack">
+            <p className="muted small">
+              Plans and methodology packs are billed through Paystack. Checkout is
+              verified server-side before the workspace changes.
+            </p>
+            <div>
+              <Link href="/settings/billing" className="btn secondary small">
+                Manage billing
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
 
       <section className="panel" style={{ marginTop: 14 }}>

@@ -58,6 +58,15 @@ model Company {
   // release notes (JSON: tone, person, length, reading level, terms, sample).
   writingStyleConfig String @default("{}")
 
+  // Billing (Paystack). Plan is the commercial tier; billingStatus is the
+  // subscription/payment state. Codes are Paystack identifiers, not secrets.
+  plan                    String    @default("explorer") // explorer | pro | team | business | enterprise
+  billingStatus           String    @default("inactive") // inactive | active | past_due | cancelled
+  billingCustomerCode     String?
+  billingSubscriptionCode String?
+  billingPlanCode         String?
+  billingCurrentPeriodEnd DateTime?
+
   // AI model routing per agent role (JSON: { ba, ux, qa, impact, questions, release }).
   // Each value is a logical provider:model (e.g. "deepseek:deepseek-flash"). An
   // unset value falls back to DEEPSEEK_MODEL. Centralising this lets a cheaper
@@ -553,6 +562,23 @@ model StakeholderFeedback {
   createdAt DateTime        @default(now())
 
   @@index([requestId])
+}
+
+// Idempotency and audit trail for Paystack callbacks/webhooks. The payload is
+// stored raw so a disputed subscription event can be inspected later.
+model BillingEvent {
+  id          String   @id @default(cuid())
+  provider    String   @default("paystack")
+  eventId     String
+  type        String
+  reference   String?
+  companyId   String?
+  payload     String
+  processedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@index([companyId])
 }
 
 model Plan {

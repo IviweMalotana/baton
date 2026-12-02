@@ -98,7 +98,8 @@ src/
     actions/            server actions (auth, requests, company, projects,
                         releases, members, settings, jira, stakeholder)
     api/oauth/github/   OAuth start + callback
-    api/webhooks/github/ signed push/PR webhooks (requirements sync)
+    api/webhooks/github/  signed push/PR webhooks (requirements sync)
+    api/webhooks/paystack/ signed subscription/payment webhooks
   components/           app shell, forms, BRD approval, project/release forms
   lib/
     auth.ts             sessions, password hashing, role helpers
@@ -148,6 +149,9 @@ See `.env.example` for the full list.
   to `/api/deepgram/stream`; the key never leaves the server.
 - `GITHUB_WEBHOOK_SECRET` â€” optional shared secret for
   `/api/webhooks/github`; a default-branch push re-syncs the requirements index.
+- `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY` â€” checkout, subscriptions and
+  webhook verification. Set the Paystack plan codes/amounts too; see
+  [docs/BILLING-PAYSTACK.md](./docs/BILLING-PAYSTACK.md).
 - `EXTERNAL_WORKER` â€” set to `true` on a web-only host such as Vercel; run
   `npm run worker` on a long-lived host.
 
@@ -179,6 +183,8 @@ Vercel + Railway split.
   packs, with artefacts, gates, prompts and audit evidence.
 - [Pricing](./docs/PRICING.md) — grand-slam offer, tiers, methodology-pack
   add-ons, request credits, guarantees and unit economics.
+- [Paystack billing](./docs/BILLING-PAYSTACK.md) — checkout, callback, webhook
+  and plan state.
 - [Learning platform plan](./docs/LEARNING-PLATFORM.md) — competency model,
   course architecture, in-flow learning, assessment, certification and data model.
 - [Curriculum catalogue](./docs/learning/CURRICULUM.md) — programmes, courses,

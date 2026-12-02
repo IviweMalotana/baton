@@ -22,6 +22,18 @@ export const env = {
   // to the server-side proxy at /api/deepgram/stream.
   DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY ?? "",
   DEEPGRAM_MODEL: process.env.DEEPGRAM_MODEL ?? "nova-3",
+
+  // Paystack billing. Plan codes are created in the Paystack dashboard; amounts
+  // are minor units (cents/kobo) matching PAYSTACK_CURRENCY.
+  PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY ?? "",
+  PAYSTACK_PUBLIC_KEY: process.env.PAYSTACK_PUBLIC_KEY ?? "",
+  PAYSTACK_CURRENCY: process.env.PAYSTACK_CURRENCY ?? "USD",
+  PAYSTACK_PLAN_PRO: process.env.PAYSTACK_PLAN_PRO ?? "",
+  PAYSTACK_PLAN_TEAM: process.env.PAYSTACK_PLAN_TEAM ?? "",
+  PAYSTACK_PLAN_BUSINESS: process.env.PAYSTACK_PLAN_BUSINESS ?? "",
+  PAYSTACK_AMOUNT_PRO: process.env.PAYSTACK_AMOUNT_PRO ?? "9900",
+  PAYSTACK_AMOUNT_TEAM: process.env.PAYSTACK_AMOUNT_TEAM ?? "49900",
+  PAYSTACK_AMOUNT_BUSINESS: process.env.PAYSTACK_AMOUNT_BUSINESS ?? "149900",
 };
 
 export const features = {
@@ -34,4 +46,6 @@ export const features = {
   ai: Boolean(env.DEEPSEEK_API_KEY),
   /** Live transcription of the stakeholder conversation. */
   deepgram: Boolean(env.DEEPGRAM_API_KEY),
+  /** Paystack checkout is usable only when a secret key is configured. */
+  paystack: Boolean(env.PAYSTACK_SECRET_KEY),
 };

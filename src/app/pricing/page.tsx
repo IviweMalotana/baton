@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/brand";
+import { getCurrentUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Pricing — ${APP_NAME}`,
@@ -92,7 +95,9 @@ const TERMS: string[] = [
   "Export your data at any time.",
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const user = await getCurrentUser();
+
   return (
     <div className="site info-page">
       <section className="site-panel">
@@ -131,7 +136,11 @@ export default function PricingPage() {
               </p>
               <p className="tier-meta">{tier.detail}</p>
               <Link
-                href={tier.href}
+                href={
+                  user && tier.name !== "Explorer" && tier.cta !== "Talk to us"
+                    ? "/settings/billing"
+                    : tier.href
+                }
                 className={tier.primary ? "btn small" : "btn small secondary"}
               >
                 {tier.cta}
