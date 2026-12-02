@@ -1,0 +1,671 @@
+/*
+ * Baton — bare surface
+ *
+ * Deliberately monochrome, square and quiet. Sections are separated by rules,
+ * not cards. Explanatory copy is removed from the chrome; the work is the page.
+ */
+
+:root,
+:root:not([data-theme="light"]),
+:root[data-theme="dark"] {
+  --bg: #ffffff;
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --surface2: #ffffff;
+  --border: #e6e6e6;
+  --line: #e6e6e6;
+  --fg: #0a0a0a;
+  --ink: #0a0a0a;
+  --fg2: #666666;
+  --muted: #666666;
+  --fg3: #999999;
+  --accent: #0a0a0a;
+  --accent-light: #f3f3f3;
+  --accent-fg: #ffffff;
+  --success: #0a0a0a;
+  --success-bg: #f3f3f3;
+  --warning: #0a0a0a;
+  --warning-bg: #f3f3f3;
+  --danger: #a51c30;
+  --danger-bg: #faf2f3;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --sidebar-w: 0px;
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: #0a0a0a;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+/* Remove the explanatory layer everywhere. Keep errors, status and data. */
+.eyebrow,
+.lede,
+.page-head .lede,
+.panel-head p,
+.stat-sub,
+.hero-note,
+.auth-heading p,
+.knowledge-preview,
+.site-section .lede,
+.hero .lede {
+  display: none !important;
+}
+
+/* Shell ------------------------------------------------------------------ */
+
+.appv2,
+.appv2-body {
+  background: #ffffff;
+}
+
+.appv2-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #ffffff;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.appv2-inner {
+  width: min(1280px, calc(100% - 48px));
+  min-height: 58px;
+  gap: 32px;
+}
+
+.brand {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 0;
+  background: #0a0a0a;
+}
+
+.appv2-nav {
+  gap: 24px;
+  margin-left: 0;
+}
+
+.appv2-nav a {
+  padding: 2px 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #777777;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.appv2-nav a:hover,
+.appv2-nav a.active {
+  color: #0a0a0a;
+  background: transparent !important;
+  border-bottom: 1px solid #0a0a0a;
+}
+
+.appv2-user {
+  gap: 14px;
+}
+
+.appv2-user .user-email {
+  display: none;
+}
+
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.link-button {
+  color: #777777;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.link-button:hover {
+  color: #0a0a0a;
+}
+
+.appv2-body {
+  width: min(1180px, calc(100% - 48px));
+  padding: 72px 0 120px;
+}
+
+/* Page ------------------------------------------------------------------- */
+
+.page {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.page-head {
+  align-items: flex-end;
+  margin-bottom: 56px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(42px, 7vw, 88px);
+  font-weight: 500;
+  letter-spacing: -0.065em;
+  line-height: 0.9;
+}
+
+/* Sections replace cards. */
+
+.card,
+.panel {
+  padding: 34px 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #e6e6e6;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.card + .card,
+.panel + .panel {
+  margin-top: 0;
+}
+
+.panel-head {
+  padding: 0 0 18px;
+  border: 0;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.panel-body {
+  padding: 0;
+}
+
+.grid,
+.stack {
+  gap: 28px;
+}
+
+.two-col {
+  gap: 48px;
+}
+
+/* Numbers, not dashboard tiles. */
+
+.stat {
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid #e6e6e6;
+  border-radius: 0;
+  background: transparent;
+}
+
+.stat-label {
+  color: #888888;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  margin-top: 8px;
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 400;
+  letter-spacing: -0.07em;
+  line-height: 0.9;
+}
+
+/* Buttons ---------------------------------------------------------------- */
+
+.btn {
+  min-height: 38px;
+  padding: 0 18px;
+  border: 1px solid #0a0a0a;
+  border-radius: 0;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: none;
+}
+
+.btn:hover {
+  opacity: 0.65;
+  transform: none;
+  text-decoration: none;
+}
+
+.btn.secondary,
+.btn-secondary,
+.auth-demo {
+  border-color: #0a0a0a;
+  background: transparent;
+  color: #0a0a0a;
+}
+
+.btn.small,
+.btn-sm {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 9px;
+}
+
+.btn-danger {
+  border-color: #a51c30;
+  background: transparent;
+  color: #a51c30;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+}
+
+/* Badges ----------------------------------------------------------------- */
+
+.badge {
+  padding: 3px 6px;
+  border: 1px solid #d8d8d8;
+  border-radius: 0;
+  background: transparent;
+  color: #666666;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.badge.status,
+.badge.ok {
+  border-color: #0a0a0a;
+  background: transparent;
+  color: #0a0a0a;
+}
+
+.badge.bug {
+  border-color: #a51c30;
+  background: transparent;
+  color: #a51c30;
+}
+
+.badge.role,
+.badge.feature,
+.badge.note,
+.badge.document,
+.badge.voice {
+  border-color: #d8d8d8;
+  background: transparent;
+  color: #666666;
+}
+
+/* Forms ------------------------------------------------------------------ */
+
+label,
+.field > span {
+  color: #777777;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+input,
+textarea,
+select {
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid #cfcfcf;
+  border-radius: 0;
+  background: transparent;
+  color: #0a0a0a;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-bottom-color: #0a0a0a;
+  outline: none;
+  box-shadow: none;
+}
+
+textarea {
+  min-height: 110px;
+}
+
+.field {
+  gap: 5px;
+}
+
+.field > .muted.small,
+.settings-page .panel-body > p.muted.small {
+  display: none;
+}
+
+/* Tables ----------------------------------------------------------------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 8px 0;
+  border-bottom: 1px solid #0a0a0a;
+  color: #888888;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+td {
+  padding: 12px 0;
+  border-bottom: 1px solid #e6e6e6;
+  font-size: 13px;
+  vertical-align: top;
+}
+
+/* Lists, details, notices ------------------------------------------------ */
+
+.knowledge-list li {
+  padding: 16px 0;
+  border-top: 1px solid #e6e6e6;
+}
+
+.knowledge-list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.knowledge-title {
+  font-weight: 500;
+}
+
+summary {
+  color: #555555;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.notice,
+.error,
+.ok-text {
+  padding: 10px 0 10px 14px;
+  border: 0;
+  border-left: 2px solid #0a0a0a;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+}
+
+.error,
+.error-text {
+  color: #a51c30;
+}
+
+.error {
+  border-left-color: #a51c30;
+}
+
+pre {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Landing ---------------------------------------------------------------- */
+
+.site {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.site-panel {
+  padding: 56px 6vw;
+  border: 0;
+  border-bottom: 1px solid #e6e6e6;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.site-nav {
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.site-links {
+  gap: 24px;
+}
+
+.site-links a {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero {
+  padding: 92px 0 64px;
+}
+
+.hero h1 {
+  max-width: 1100px;
+  font-size: clamp(54px, 11vw, 150px);
+  font-weight: 500;
+  letter-spacing: -0.075em;
+  line-height: 0.85;
+}
+
+.hero-mark {
+  display: none;
+}
+
+.hero-actions {
+  margin-top: 36px;
+}
+
+.trust {
+  gap: 28px;
+  margin-top: 56px;
+  color: #999999;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.site-section {
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+
+.site-section h2 {
+  max-width: 900px;
+  font-size: clamp(34px, 5vw, 68px);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+}
+
+.paths,
+.features {
+  gap: 0;
+  margin-top: 48px;
+  border-top: 1px solid #e6e6e6;
+}
+
+.path,
+.feature {
+  padding: 32px 0;
+  border: 0;
+  border-bottom: 1px solid #e6e6e6;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.path h3,
+.feature h3 {
+  margin-top: 12px;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.path p,
+.feature p {
+  display: none;
+}
+
+.path ul {
+  margin: 16px 0 24px;
+  padding-left: 18px;
+  color: #666666;
+  font-size: 13px;
+}
+
+.feature-num {
+  color: #999999;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+/* Auth ------------------------------------------------------------------- */
+
+.auth-page {
+  min-height: 100vh;
+  place-items: start center;
+  padding: 14vh 24px 48px;
+  background: #ffffff;
+}
+
+.auth-panel {
+  width: min(420px, 100%);
+}
+
+.auth-heading h1 {
+  font-size: clamp(48px, 8vw, 76px);
+  font-weight: 500;
+  letter-spacing: -0.07em;
+  line-height: 0.9;
+}
+
+.auth-card {
+  margin-top: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.auth-card label {
+  margin-top: 20px;
+}
+
+.auth-divider {
+  margin: 24px 0;
+  color: #999999;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+.auth-card .btn {
+  width: 100%;
+  margin-top: 24px;
+}
+
+.auth-switch {
+  margin-top: 24px;
+  color: #777777;
+  font-size: 11px;
+}
+
+/* Mobile ----------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .appv2-inner {
+    width: calc(100% - 28px);
+    gap: 16px;
+  }
+
+  .appv2-nav {
+    gap: 14px;
+    overflow-x: auto;
+  }
+
+  .appv2-body {
+    width: calc(100% - 28px);
+    padding-top: 48px;
+  }
+
+  .page-head {
+    margin-bottom: 36px;
+  }
+
+  .site-panel {
+    padding: 36px 20px;
+  }
+}
+
+@media (max-width: 620px) {
+  .appv2-user .avatar {
+    display: none;
+  }
+
+  .appv2-nav a {
+    font-size: 9px;
+  }
+
+  .page-head h1 {
+    font-size: 42px;
+  }
+
+  .stat-value {
+    font-size: 48px;
+  }
+
+  .site-links a:not(.btn) {
+    display: none;
+  }
+}

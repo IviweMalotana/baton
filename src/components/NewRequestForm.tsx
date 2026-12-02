@@ -67,10 +67,6 @@ export function NewRequestForm({
               </option>
             ))}
           </select>
-          <p className="small muted" style={{ marginTop: -8 }}>
-            Links this request to the project&apos;s Jira project and requirements
-            baseline.
-          </p>
         </>
       )}
 
@@ -84,9 +80,6 @@ export function NewRequestForm({
         autoCapitalize="characters"
         autoComplete="off"
       />
-      <p className="small muted" style={{ marginTop: -8 }}>
-        If set, Baton files the product delivery ticket under this existing epic.
-      </p>
 
       <label htmlFor="priority">Priority</label>
       <select id="priority" name="priority" defaultValue="normal">
@@ -102,9 +95,6 @@ export function NewRequestForm({
         type="url"
         placeholder="https://figma.com/..."
       />
-      <p className="small muted" style={{ marginTop: -8 }}>
-        Attached to the Design delivery ticket Baton files in Jira.
-      </p>
 
       {state?.error && <div className="error">{state.error}</div>}
       <SubmitButton />

@@ -38,15 +38,6 @@ export default async function NewRequestPage() {
         </div>
       </header>
 
-      {company?.appBaseUrl && (
-        <p className="small muted" style={{ marginBottom: 14 }}>
-          The current UI may help you describe it:{" "}
-          <a href={company.appBaseUrl} target="_blank" rel="noreferrer">
-            Open {activeRepo ?? "the app"} ↗
-          </a>
-        </p>
-      )}
-
       <div className="panel">
         <div className="panel-body">
           <NewRequestForm
@@ -56,14 +47,6 @@ export default async function NewRequestPage() {
           />
         </div>
       </div>
-
-      <p className="small muted" style={{ marginTop: 14 }}>
-        Filing opens discovery. Record or paste what the stakeholder wants, answer
-        Baton&apos;s questions, then confirm the brief.
-        {repos.length === 0 && company?.githubConnected === false && (
-          <> Connect GitHub in Settings to target a repository.</>
-        )}
-      </p>
     </div>
   );
 }

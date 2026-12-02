@@ -117,21 +117,17 @@ export default async function Dashboard() {
           </div>
           <div className="panel-body">
             <ul className="knowledge-list">
-              {setup.map((item) => (
-                <li key={item.label}>
-                  <div className="knowledge-main">
-                    <div className="knowledge-title">
-                      <span className={`badge ${item.done ? "ok" : "role"}`}>
-                        {item.done ? "done" : "todo"}
-                      </span>
-                      <Link href={item.href}>{item.label}</Link>
+              {setup
+                .filter((item) => !item.done)
+                .map((item) => (
+                  <li key={item.label}>
+                    <div className="knowledge-main">
+                      <div className="knowledge-title">
+                        <Link href={item.href}>{item.label}</Link>
+                      </div>
                     </div>
-                    <p className="small muted" style={{ marginTop: 2 }}>
-                      {item.hint}
-                    </p>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                ))}
             </ul>
           </div>
         </section>

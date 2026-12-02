@@ -84,7 +84,7 @@ export default async function SettingsPage({
     : null;
 
   return (
-    <div className="page">
+    <div className="page settings-page">
       <header className="page-head">
         <div>
           <p className="eyebrow">Settings</p>
