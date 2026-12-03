@@ -353,6 +353,22 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       update: { branch: build.branch, summary: build.summary, diff: build.diff },
     });
 
+    // A stub is not a build. Do not continue to acceptance or synthesise a PR:
+    // that would report "done" for work that never reached a repository.
+    if (build.stubbed) {
+      const why = !ctx.repo
+        ? "no target repository is configured for this request"
+        : !ctx.githubToken
+          ? "GitHub is not connected, so no branch or commit can be pushed"
+          : "the builder could not produce a real code change";
+      return stopFailed(
+        requestId,
+        "builder",
+        `Build blocked: ${why}. No code was written and no pull request exists. ` +
+          "Connect GitHub in Integrations and set the repository, then retry."
+      );
+    }
+
     // --- Commit approved requirement changes onto the SAME branch, so the PR
     //     carries code + updated Gherkin together (Phase 3). ---
     if (ctx.githubToken && ctx.repo && build.committed) {

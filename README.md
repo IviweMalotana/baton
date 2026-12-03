@@ -185,6 +185,9 @@ Vercel + Railway split.
 - [Delivery team](./docs/DELIVERY-TEAM.md) — product owner, UX, copy, frontend,
   backend, DevOps, QA, release notes and help-article agents, with BA validation
   and live agent activity.
+- [Security and compliance](./docs/SECURITY.md) — published guarantees, data
+  inventory, subprocessors, retention and deletion protocol, GDPR/POPIA mapping,
+  account management and the roadmap to SOC 2.
 - [Pricing](./docs/PRICING.md) — grand-slam offer, tiers, methodology-pack
   add-ons, request credits, guarantees and unit economics.
 - [Paystack billing](./docs/BILLING-PAYSTACK.md) — checkout, callback, webhook

@@ -85,6 +85,8 @@ export interface BuildResult {
   diff: string;
   /** True when real code changes were committed to the branch on GitHub. */
   committed: boolean;
+  /** True when this is a stub: no code was written to a repository. */
+  stubbed?: boolean;
   /** Paths the builder changed/created (empty in the stub path). */
   filesChanged: string[];
 }

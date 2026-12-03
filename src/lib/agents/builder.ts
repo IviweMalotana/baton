@@ -80,7 +80,7 @@ export async function runBuilder(
     }
   } else {
     await ctx.log(
-      "Builder running as a stub â€” needs a connected GitHub repo + an AI provider key to write real code."
+      "Builder running as a stub — needs a connected GitHub repo + an AI provider key to write real code."
     );
   }
   return stubBuild(ctx, branch);
@@ -384,9 +384,10 @@ new file mode 100644
 +Implemented per approved acceptance criteria (builder stub).`;
   return {
     branch,
-    summary: `Applied the plan on ${branch}. (Builder stub â€” no real code changes.)`,
+    summary: `Applied the plan on ${branch}. (Builder stub — no real code changes.)`,
     diff,
     committed: false,
+    stubbed: true,
     filesChanged: [],
   };
 }

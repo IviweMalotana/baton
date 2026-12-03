@@ -78,9 +78,10 @@ runs the agent pipeline.
   only configured provider for now and powers every stage, including the
   builder/planner/code reviewer. `text.ts` intentionally uses `node:https`
   instead of fetch — don't "simplify" it.
-- Missing integrations have deterministic fallbacks/stubs so the pipeline still
-  runs end to end. A successful run does not imply a real PR or browser test;
-  check `PipelineEvent` and the stub log messages.
+- Missing integrations have deterministic fallbacks for most stages, but a
+  stubbed build is not a success: the builder stops the run as `FAILED` with the
+  reason and never synthesises a pull request. Browser QA that cannot run is
+  logged as a gap, not silently treated as tested. Check `PipelineEvent`.
 - Browser verification is auth-aware (`src/lib/agents/browser.ts` /
   `browserAgent.ts`): it signs in with the company's encrypted test account,
   tests only a per-branch preview, and fails closed when
