@@ -113,6 +113,34 @@ export async function initializeTransaction(args: {
   });
 }
 
+/**
+ * Is the configured Paystack key actually accepted? Presence of a value is not
+ * proof: a rotated or revoked key still looks configured. Cached for five
+ * minutes so a page render does not hammer the API.
+ */
+export async function verifyPaystackKey(): Promise<"ok" | "invalid" | "unconfigured"> {
+  if (!env.PAYSTACK_SECRET_KEY) return "unconfigured";
+
+  const cached = keyStatusCache;
+  if (cached && Date.now() - cached.at < 5 * 60_000) return cached.status;
+
+  let status: "ok" | "invalid";
+  try {
+    const res = await fetch(`${API}/balance`, {
+      headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    status = res.ok ? "ok" : "invalid";
+  } catch {
+    status = "invalid";
+  }
+  keyStatusCache = { at: Date.now(), status };
+  return status;
+}
+
+let keyStatusCache: { at: number; status: "ok" | "invalid" } | null = null;
+
 export async function verifyTransaction(reference: string): Promise<PaystackTransaction> {
   return request(`/transaction/verify/${encodeURIComponent(reference)}`, {
     method: "GET",

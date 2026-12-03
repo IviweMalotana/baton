@@ -2,8 +2,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { can } from "@/lib/auth";
-import { features } from "@/lib/env";
 import { PLANS, PUBLIC_PLANS, getPlan, planCodeFor } from "@/lib/billing/plans";
+import { verifyPaystackKey } from "@/lib/billing/paystack";
 import {
   formatLimit,
   getEntitlements,
@@ -79,6 +79,7 @@ export default async function BillingPage({
 
   const error =
     typeof searchParams?.error === "string" ? searchParams.error : null;
+  const paystackStatus = await verifyPaystackKey();
 
   return (
     <div className="page">
@@ -178,7 +179,13 @@ export default async function BillingPage({
       <section className="panel">
         <div className="panel-head">
           <h2>Plans</h2>
-          <span className="badge">{features.paystack ? "Paystack on" : "Paystack off"}</span>
+          <span className={`badge ${paystackStatus === "ok" ? "ok" : paystackStatus === "invalid" ? "bug" : ""}`}>
+            {paystackStatus === "ok"
+              ? "Paystack connected"
+              : paystackStatus === "invalid"
+                ? "Paystack key rejected"
+                : "Paystack off"}
+          </span>
         </div>
         <div className="panel-body">
           <div className="stack">
@@ -202,13 +209,21 @@ export default async function BillingPage({
                   ) : canCheckout && manage ? (
                     <form action={startCheckout}>
                       <input type="hidden" name="plan" value={plan.key} />
-                      <button className="btn small" type="submit" disabled={!code}>
-                        {code ? "Choose" : "Plan code missing"}
+                      <button
+                        className="btn small"
+                        type="submit"
+                        disabled={!code || paystackStatus !== "ok"}
+                      >
+                        {!code
+                          ? "Plan code missing"
+                          : paystackStatus !== "ok"
+                            ? "Payments unavailable"
+                            : "Choose"}
                       </button>
                     </form>
                   ) : plan.contactOnly ? (
-                    <Link href="/register?type=company" className="btn secondary small">
-                      Talk to us
+                    <Link href="/settings" className="btn secondary small">
+                      Contact
                     </Link>
                   ) : (
                     <span className="small muted">Included</span>
@@ -217,7 +232,15 @@ export default async function BillingPage({
               );
             })}
           </div>
-          {!features.paystack && (
+          {paystackStatus === "invalid" && (
+            <p className="small" style={{ marginTop: 18 }}>
+              The Paystack secret key on this deployment is not accepted by
+              Paystack (invalid or rotated). Replace{" "}
+              <span className="mono">PAYSTACK_SECRET_KEY</span> with a live key
+              from the Paystack dashboard. Checkout stays disabled until then.
+            </p>
+          )}
+          {paystackStatus === "unconfigured" && (
             <p className="small muted" style={{ marginTop: 18 }}>
               Set <span className="mono">PAYSTACK_SECRET_KEY</span> and the
               Paystack plan codes on the host to enable checkout.
