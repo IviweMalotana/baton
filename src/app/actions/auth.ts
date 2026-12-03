@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import {
   createSession,
+  createMfaPending,
   destroySession,
   hashPassword,
   verifyPassword,
@@ -196,6 +197,12 @@ export async function login(
     });
   }
 
+  // Second factor: hold the session behind a short-lived pending cookie.
+  if (user.mfaEnabledAt) {
+    await createMfaPending(user.id);
+    redirect("/login/mfa");
+  }
+
   const membership = await db.membership.findFirst({
     where: { userId: user.id },
     select: { companyId: true },
@@ -223,6 +230,10 @@ export async function enterDemo(): Promise<void> {
     user = await db.user.findUnique({ where: { email: DEMO.email } });
   }
   if (!user) redirect("/register?demo=unavailable");
+  if (user.mfaEnabledAt) {
+    await createMfaPending(user.id);
+    redirect("/login/mfa");
+  }
   await createSession({ userId: user.id, email: user.email });
   redirect("/dashboard");
 }

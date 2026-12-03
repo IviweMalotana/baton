@@ -372,15 +372,21 @@ model Repo {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String?
-  passwordHash String?
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String?
+  passwordHash      String?
   // Brute-force protection: consecutive failures and a temporary lock.
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  failedLogins      Int       @default(0)
+  lockedUntil       DateTime?
+  // Bumped to invalidate every issued session (sign out everywhere).
+  sessionVersion    Int       @default(0)
+  // TOTP second factor. The secret is encrypted; recovery codes are SHA-256.
+  mfaSecretCipher   String?
+  mfaEnabledAt      DateTime?
+  mfaRecoveryHashes String    @default("[]")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   memberships     Membership[]
   createdRequests Request[]    @relation("RequestCreatedBy")
@@ -548,7 +554,13 @@ model Approval {
 // brief and BRD, comment, and endorse or request changes.
 model StakeholderLink {
   id           String                @id @default(cuid())
-  token        String                @unique
+  // Legacy plaintext token (pre-hash rows); cleared once the row is upgraded.
+  token        String?
+  // SHA-256 of the presented token: the lookup key. Never the token itself.
+  tokenHash    String?               @unique
+  // AES-GCM ciphertext so the workspace can re-display its own link.
+  tokenCipher  String?
+  tokenPrefix  String?
   companyId    String
   company      Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
   requestId    String

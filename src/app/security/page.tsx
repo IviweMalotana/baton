@@ -132,7 +132,17 @@ const ACCOUNT: Fact[] = [
   {
     term: "Sessions",
     detail:
-      "Signed, HttpOnly, SameSite=Lax cookies, Secure in production, expiring after 7 days.",
+      "Signed, HttpOnly, SameSite=Lax cookies, Secure in production, expiring after 7 days. “Sign out everywhere” bumps a session version and invalidates every issued cookie immediately.",
+  },
+  {
+    term: "Two-factor authentication",
+    detail:
+      "TOTP authenticator codes (RFC 6238) plus ten one-time recovery codes. Recovery codes are stored hashed; the secret is encrypted at rest.",
+  },
+  {
+    term: "Audit trail",
+    detail:
+      "Sign-ins, MFA changes, session revocation, exports, deletion requests and share links are written to an append-only security log the owner can read. Pipeline events are logged separately.",
   },
   {
     term: "Roles",
@@ -140,19 +150,14 @@ const ACCOUNT: Fact[] = [
       "Baton is a single-owner workspace today: you control everything in it. Access is enforced server-side on every action; hiding a button is not the control.",
   },
   {
-    term: "Audit trail",
-    detail:
-      "Sign-ins, exports, deletion requests, share links and role changes are written to an append-only security log the owner can read and export. Pipeline events are logged separately.",
-  },
-  {
     term: "Share links",
     detail:
-      "Stakeholder links are read-only, expire after 14 days, can be revoked at any time, and never expose internal pipeline data.",
+      "Stakeholder links are read-only, expire after 14 days and can be revoked. The database stores a SHA-256 hash for lookup and an encrypted copy for your own display — never plaintext.",
   },
   {
     term: "Not yet available",
     detail:
-      "MFA, SSO/SAML, self-serve session revocation and customer-managed keys are on the roadmap, not in the product today. We will not pretend otherwise.",
+      "SSO/SAML, customer-managed keys and a self-serve session list are on the roadmap, not in the product today. We will not pretend otherwise.",
   },
 ];
 

@@ -6,6 +6,7 @@ import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
 import { parseDependsOn } from "@/lib/agents/deliveryTeam";
+import { revealShareToken } from "@/lib/share-token";
 import {
   parseMethodologySelection,
   resolveMethodology,
@@ -176,9 +177,13 @@ export default async function RequestDetail({
     request.stakeholderLinks.find(
       (link) => !link.revokedAt && link.expiresAt.getTime() > Date.now()
     ) ?? null;
-  const stakeholderShareUrl = activeStakeholderLink
-    ? `${env.APP_URL.replace(/\/$/, "")}/share/${activeStakeholderLink.token}`
+  const activeStakeholderToken = activeStakeholderLink
+    ? revealShareToken(activeStakeholderLink)
     : null;
+  const stakeholderShareUrl =
+    activeStakeholderToken
+      ? `${env.APP_URL.replace(/\/$/, "")}/share/${activeStakeholderToken}`
+      : null;
   const effectiveRepo = request.repoFullName ?? company?.githubDefaultRepo ?? null;
   const appUrl = company?.appBaseUrl ?? null;
   const previewUrl =

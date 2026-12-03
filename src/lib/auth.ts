@@ -11,6 +11,8 @@ const secret = new TextEncoder().encode(env.AUTH_SECRET);
 export interface SessionPayload {
   userId: string;
   email: string;
+  /** Session version at issue time; a mismatch revokes the cookie. */
+  sv?: number;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -25,7 +27,11 @@ export async function verifyPassword(
 }
 
 export async function createSession(payload: SessionPayload): Promise<void> {
-  const token = await new SignJWT({ ...payload })
+  const user = await db.user.findUnique({
+    where: { id: payload.userId },
+    select: { sessionVersion: true },
+  });
+  const token = await new SignJWT({ ...payload, sv: user?.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
@@ -38,6 +44,42 @@ export async function createSession(payload: SessionPayload): Promise<void> {
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
+}
+
+/* ---------------------------------------------------------------- MFA gate */
+
+const MFA_COOKIE = "baton_mfa";
+
+/** Short-lived proof that the password step passed, awaiting a TOTP code. */
+export async function createMfaPending(userId: string): Promise<void> {
+  const token = await new SignJWT({ userId, purpose: "mfa" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("10m")
+    .sign(secret);
+  cookies().set(MFA_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/login",
+    maxAge: 60 * 10,
+  });
+}
+
+export async function readMfaPending(): Promise<string | null> {
+  const token = cookies().get(MFA_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret);
+    if (payload.purpose !== "mfa" || typeof payload.userId !== "string") return null;
+    return payload.userId;
+  } catch {
+    return null;
+  }
+}
+
+export function clearMfaPending(): void {
+  cookies().delete(MFA_COOKIE);
 }
 
 export function destroySession(): void {
@@ -79,6 +121,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     include: { memberships: { include: { company: true }, take: 1 } },
   });
   if (!user || user.memberships.length === 0) return null;
+
+  // A bumped session version invalidates every cookie issued before it.
+  if ((session.sv ?? 0) !== (user.sessionVersion ?? 0)) return null;
 
   const membership = user.memberships[0];
   return {

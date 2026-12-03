@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { submitStakeholderFeedback } from "@/app/actions/stakeholder";
+import { resolveShareLinkId } from "@/lib/share-token";
 
 export const dynamic = "force-dynamic";
 
@@ -69,17 +70,20 @@ export default async function StakeholderSharePage({
   searchParams?: { [key: string]: string | string[] | undefined };
 }) {
   const token = params.token;
-  const link = await db.stakeholderLink.findUnique({
-    where: { token },
-    include: {
-      request: {
+  const linkId = await resolveShareLinkId(token);
+  const link = linkId
+    ? await db.stakeholderLink.findUnique({
+        where: { id: linkId },
         include: {
-          brd: true,
-          stakeholderFeedback: { orderBy: { createdAt: "desc" } },
+          request: {
+            include: {
+              brd: true,
+              stakeholderFeedback: { orderBy: { createdAt: "desc" } },
+            },
+          },
         },
-      },
-    },
-  });
+      })
+    : null;
 
   const now = new Date();
   if (!link || link.revokedAt || link.expiresAt.getTime() <= now.getTime()) {
@@ -187,7 +191,7 @@ export default async function StakeholderSharePage({
           {error && <p className="error">{error}</p>}
 
           <form action={submitStakeholderFeedback}>
-            <input type="hidden" name="token" value={link.token} />
+            <input type="hidden" name="token" value={token} />
 
             <div className="field" style={{ marginBottom: 14 }}>
               <label htmlFor="stakeholder-name">Name (optional)</label>

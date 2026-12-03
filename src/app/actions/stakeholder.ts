@@ -1,6 +1,7 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
+import { generateShareToken, shareTokenColumns, findShareLinkByToken } from "@/lib/share-token";
+import { auditEvent } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -92,7 +93,7 @@ export async function createStakeholderLink(formData: FormData): Promise<void> {
     const expiresAt = new Date(now.getTime() + LINK_TTL_DAYS * 24 * 60 * 60 * 1000);
     await db.stakeholderLink.create({
       data: {
-        token: randomBytes(24).toString("base64url"),
+        ...shareTokenColumns(generateShareToken()),
         companyId: user.companyId,
         requestId: request.id,
         expiresAt,
@@ -103,6 +104,14 @@ export async function createStakeholderLink(formData: FormData): Promise<void> {
       `Stakeholder link created by ${user.name ?? user.email}.`,
       { expiresAt: expiresAt.toISOString() }
     );
+    await auditEvent({
+      companyId: user.companyId,
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "share.created",
+      target: request.id,
+      metadata: { expiresAt: expiresAt.toISOString() },
+    });
   }
 
   revalidatePath(`/requests/${request.id}`);
@@ -159,6 +168,14 @@ export async function revokeStakeholderLink(formData: FormData): Promise<void> {
     request.id,
     `Stakeholder link revoked by ${user.name ?? user.email}.`
   );
+  await auditEvent({
+    companyId: user.companyId,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "share.revoked",
+    target: request.id,
+    metadata: linkId ? { linkId } : { all: true },
+  });
 
   revalidatePath(`/requests/${request.id}`);
   redirect(`/requests/${request.id}`);
@@ -173,15 +190,7 @@ export async function submitStakeholderFeedback(formData: FormData): Promise<voi
   const token = asString(formData.get("token"));
   if (!token) redirect("/");
 
-  const link = await db.stakeholderLink.findUnique({
-    where: { token },
-    select: {
-      id: true,
-      requestId: true,
-      expiresAt: true,
-      revokedAt: true,
-    },
-  });
+  const link = await findShareLinkByToken(token);
 
   const now = new Date();
   if (!link || link.revokedAt || link.expiresAt.getTime() <= now.getTime()) {
