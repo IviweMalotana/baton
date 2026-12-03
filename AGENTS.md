@@ -128,9 +128,11 @@ runs the agent pipeline.
   preview, QA-account and model-routing settings live in the database and are
   edited at `/settings`.
 - Deploy either as one Railway service (`Dockerfile` + `scripts/start.sh`, which
-  pushes the schema and optionally seeds the demo) or Vercel web + Railway
-  worker (`vercel.json` sets `EXTERNAL_WORKER=true`; `railway.worker.json` runs
-  `npm run worker`).
+  pushes the schema with `prisma db push --accept-data-loss` and optionally seeds
+  the demo) or Vercel web + Railway worker (`vercel.json` sets
+  `EXTERNAL_WORKER=true`; `railway.worker.json` runs `npm run worker`). Review the
+  schema diff before deploying: the start script accepts data-loss warnings so a
+  unique-constraint change cannot crash-loop the container.
 - Browser QA uses `playwright-core` with a headless Chromium resolved by
   `src/lib/agents/chromium.ts` (`PLAYWRIGHT_EXECUTABLE_PATH` / `CHROMIUM_PATH`).
   The production Docker image is pinned to Playwright v1.61.1; keep it aligned

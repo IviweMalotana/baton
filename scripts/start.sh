@@ -11,7 +11,11 @@ echo "[baton-start] DATABASE_URL set: $([ -n "${DATABASE_URL:-}" ] && echo yes |
 echo "[baton-start] .next present: $([ -d .next ] && echo yes || echo NO)"
 
 echo "[baton-start] applying database schema (prisma db push)..."
-npx prisma db push
+# Schema changes are applied with `db push` (there is no migrations directory).
+# `--accept-data-loss` is required because push-based deploys on a populated
+# database warn about adding unique constraints. Audit the schema diff in the PR
+# before deploying: this flag does not make destructive diffs safe by itself.
+npx prisma db push --accept-data-loss
 
 # The public demo is seeded on boot unless explicitly disabled. It is
 # idempotent: the seed returns immediately when the demo owner already exists.
