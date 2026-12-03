@@ -36,7 +36,9 @@ Reply with a single JSON object only: { "files": string[] }`;
 
 const BUILD_SYSTEM = `You are a senior software engineer implementing an approved change in an
 existing codebase. You are given the plan, acceptance criteria, the repository's
-file list, and the current contents of the most relevant files.
+file list, and the current contents of the most relevant files. When the BA has
+validated delivery-team handoffs, they appear too: treat them as approved
+requirements for the UI, copy, data, deploy and test behaviour.
 
 Produce the MINIMAL set of file changes that satisfies the acceptance criteria,
 consistent with the existing code's style and conventions.
@@ -107,6 +109,12 @@ async function realBuild(
     `Repo tree: ${sourceFiles.length} source file(s)${truncated ? " (tree truncated by GitHub)" : ""}.`
   );
 
+  // The BA approved these specialist handoffs before the build was allowed to
+  // start — they are instructions, not suggestions.
+  const teamBlock = ctx.deliveryNotes?.trim()
+    ? `\n\nValidated delivery-team handoffs (approved by the BA — implement them):\n${ctx.deliveryNotes.trim()}`
+    : "";
+
   const requestBlock = `Request: ${ctx.request.title}
 ${ctx.request.description}
 
@@ -114,7 +122,7 @@ Acceptance criteria:
 ${brd.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 
 Plan:
-${plan.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
+${plan.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}${teamBlock}`;
 
   // Step 1: pick the real files to read (planner guesses are only a hint).
   const pick = await completeJson({

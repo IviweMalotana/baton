@@ -56,6 +56,8 @@ export type RequestStatus =
   | "ACCEPTED"
   | "BUILD_READY"
   | "DESIGN_UX"
+  | "TEAM_PLANNING"
+  | "AWAITING_TEAM_VALIDATION"
   | "BUILDING"
   | "QA"
   | "REGRESSION"
@@ -82,6 +84,8 @@ export const LIFECYCLE_ORDER: RequestStatus[] = [
   "ACCEPTED",
   "BUILD_READY",
   "DESIGN_UX",
+  "TEAM_PLANNING",
+  "AWAITING_TEAM_VALIDATION",
   "BUILDING",
   "QA",
   "REGRESSION",
@@ -97,19 +101,31 @@ export type ApprovalDecision = "ACCEPTED" | "REJECTED" | "ALTERED";
  */
 export type AgentRole =
   | "ba"
+  | "product"
   | "ux"
+  | "copy"
+  | "frontend"
+  | "backend"
+  | "devops"
   | "qa"
+  | "release"
+  | "docs"
   | "impact"
-  | "questions"
-  | "release";
+  | "questions";
 
 export const AGENT_ROLES: AgentRole[] = [
   "ba",
+  "product",
   "ux",
+  "copy",
+  "frontend",
+  "backend",
+  "devops",
   "qa",
+  "release",
+  "docs",
   "impact",
   "questions",
-  "release",
 ];
 
 export type ClarifyingQuestionState = "open" | "answered" | "dismissed";

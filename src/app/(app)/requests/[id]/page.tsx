@@ -14,7 +14,16 @@ import { computeCompliance } from "@/lib/methodology/compliance";
 import { BrdApproval } from "@/components/BrdApproval";
 import { DiscoveryPanel } from "@/components/DiscoveryPanel";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { AgentActivity } from "@/components/AgentActivity";
+import {
+  DeliveryTeamPanel,
+  type DeliveryTaskView,
+} from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
+import {
+  acceptProductDecision,
+  overrideProductDecision,
+} from "@/app/actions/delivery-team";
 import {
   createStakeholderLink,
   revokeStakeholderLink,
@@ -62,6 +71,14 @@ function formatDate(date: Date): string {
   });
 }
 
+const DECISION_CLASS: Record<string, string> = {
+  NOW: "status",
+  NEXT: "feature",
+  LATER: "role",
+  NO: "bug",
+  REVIEW: "note",
+};
+
 export default async function RequestDetail({
   params,
   searchParams,
@@ -90,6 +107,9 @@ export default async function RequestDetail({
       discoveryTurns: { orderBy: { createdAt: "asc" } },
       stakeholderLinks: { orderBy: { createdAt: "desc" } },
       stakeholderFeedback: { orderBy: { createdAt: "desc" } },
+      productDecision: true,
+      deliveryTasks: { orderBy: { sortOrder: "asc" } },
+      agentRuns: { orderBy: { startedAt: "desc" }, take: 20 },
     },
   });
   if (!request) notFound();
@@ -119,6 +139,35 @@ export default async function RequestDetail({
     designPrototypeUrl: request.designPrototypeUrl,
   });
   const canManageStakeholder = can.runPipeline(user.role);
+  const canManageProduct = can.manageProduct(user.role);
+  const canValidateDelivery = can.runPipeline(user.role);
+  const productDecision = request.productDecision;
+  const decisionDependencies = parseArray(productDecision?.dependencies);
+  const agentRuns = request.agentRuns.map((run) => ({
+    role: run.role,
+    status: run.status,
+    step: run.step,
+    model: run.model,
+    startedAt: run.startedAt.toISOString(),
+    finishedAt: run.finishedAt ? run.finishedAt.toISOString() : null,
+    error: run.error,
+  }));
+  const deliveryTasks: DeliveryTaskView[] = request.deliveryTasks.map((task) => ({
+    id: task.id,
+    role: task.role,
+    title: task.title,
+    brief: task.brief,
+    output: task.output,
+    status: task.status,
+    validationNote: task.validationNote,
+    model: task.model,
+    validatedAt: task.validatedAt ? task.validatedAt.toISOString() : null,
+  }));
+  const showsDeliveryTeam =
+    deliveryTasks.length > 0 ||
+    Boolean(productDecision) ||
+    request.status === "TEAM_PLANNING" ||
+    request.status === "AWAITING_TEAM_VALIDATION";
   const activeStakeholderLink =
     request.stakeholderLinks.find(
       (link) => !link.revokedAt && link.expiresAt.getTime() > Date.now()
@@ -233,6 +282,7 @@ export default async function RequestDetail({
             automatically.
           </div>
         )}
+        <AgentActivity requestId={request.id} initialRuns={agentRuns} />
         <div className="pipeline">
           {PIPELINE_STEPS.map((s) => {
             const st =
@@ -263,6 +313,105 @@ export default async function RequestDetail({
           </div>
         )}
       </div>
+
+      {/* Product owner triage: NOW / NEXT / LATER / NO, validated by the BA */}
+      {productDecision && (
+        <div className="card">
+          <div className="row">
+            <h3 style={{ margin: 0 }}>Product owner</h3>
+            <div className="spacer" />
+            <span
+              className={`badge ${
+                DECISION_CLASS[productDecision.decision] ?? "role"
+              }`}
+            >
+              {productDecision.decision}
+            </span>
+          </div>
+          <p className="small muted" style={{ marginTop: 4 }}>
+            {productDecision.validatedAt
+              ? `Validated ${formatDate(productDecision.validatedAt)}`
+              : "Awaiting BA validation"}
+            {productDecision.model ? ` · ${productDecision.model}` : ""}
+          </p>
+
+          {productDecision.rationale && (
+            <p style={{ whiteSpace: "pre-wrap" }}>
+              {productDecision.rationale}
+            </p>
+          )}
+
+          <p className="small muted">
+            Value {productDecision.value ?? "—"} · Risk{" "}
+            {productDecision.risk ?? "—"} · Confidence{" "}
+            {productDecision.confidence ?? "—"}
+          </p>
+
+          {decisionDependencies.length > 0 && (
+            <>
+              <h4>Dependencies</h4>
+              <ul className="small">
+                {decisionDependencies.map((dependency, index) => (
+                  <li key={index}>{dependency}</li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {canManageProduct ? (
+            <>
+              {!productDecision.validatedAt && (
+                <form action={acceptProductDecision} style={{ marginTop: 8 }}>
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <button className="btn success small" type="submit">
+                    Accept decision
+                  </button>
+                </form>
+              )}
+              <details style={{ marginTop: 10 }}>
+                <summary className="small" style={{ cursor: "pointer" }}>
+                  Override decision
+                </summary>
+                <form
+                  action={overrideProductDecision}
+                  className="row"
+                  style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}
+                >
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <select
+                    className="form-select"
+                    name="decision"
+                    defaultValue={productDecision.decision}
+                    aria-label="Product decision"
+                    style={{ maxWidth: 150 }}
+                  >
+                    {["NOW", "NEXT", "LATER", "NO"].map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="form-input"
+                    name="note"
+                    placeholder="Why (optional)"
+                    aria-label="Override note"
+                    style={{ maxWidth: 280 }}
+                  />
+                  <button className="btn secondary small" type="submit">
+                    Save override
+                  </button>
+                </form>
+              </details>
+            </>
+          ) : (
+            <p className="small muted" style={{ marginBottom: 0 }}>
+              Your role can see the product decision but cannot accept or
+              override it.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* View the UI — one-click links to the running site and the change */}
       <div className="card">
@@ -812,6 +961,30 @@ export default async function RequestDetail({
             ))}
           </ol>
         </div>
+      )}
+
+      {showsDeliveryTeam && (
+        <DeliveryTeamPanel
+          requestId={request.id}
+          status={request.status}
+          tasks={deliveryTasks}
+          productDecision={
+            productDecision
+              ? {
+                  decision: productDecision.decision,
+                  validatedAt: productDecision.validatedAt
+                    ? productDecision.validatedAt.toISOString()
+                    : null,
+                }
+              : null
+          }
+          canValidate={canValidateDelivery}
+          teamValidatedAt={
+            request.teamValidatedAt
+              ? request.teamValidatedAt.toISOString()
+              : null
+          }
+        />
       )}
 
       {tickets.length > 0 && (

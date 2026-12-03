@@ -154,10 +154,33 @@ export async function runTicketCreation(
   const drafts = buildTicketPlan(ctx, brd, plan);
   const epicKey = ctx.request.jiraIssueKey ?? undefined;
 
+  // Resuming the pipeline must never file a second Jira issue for the same
+  // kind: any ticket already created (or holding an issue key) is reused.
+  const existingRows = await db.deliveryTicket.findMany({
+    where: { requestId: ctx.request.id },
+  });
+  const existingByKind = new Map(existingRows.map((t) => [t.kind, t]));
+
   const outcomes: TicketOutcome[] = [];
   let productKey: string | undefined;
 
   for (const draft of drafts) {
+    const prior = existingByKind.get(draft.kind);
+    if (prior && (prior.status === "created" || Boolean(prior.issueKey))) {
+      if (draft.kind === "product") productKey = prior.issueKey ?? undefined;
+      outcomes.push({
+        ...draft,
+        parentKey: prior.parentKey ?? undefined,
+        issueKey: prior.issueKey ?? undefined,
+        url: prior.url ?? undefined,
+        status: "created",
+      });
+      await ctx.log(
+        `${draft.kind} ticket ${prior.issueKey ?? ""} is already filed — skipping duplicate.`
+      );
+      continue;
+    }
+
     const parentKey = draft.kind === "product" ? epicKey : productKey;
     const issueType = draft.kind === "product" ? "Story" : "Sub-task";
     let outcome: TicketOutcome;

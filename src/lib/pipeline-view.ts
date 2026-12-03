@@ -7,6 +7,7 @@ export const PIPELINE_STEPS: { key: string; label: string; status: RequestStatus
   { key: "brd", label: "BRD", status: "BRD_DRAFTING" },
   { key: "approval", label: "Approval", status: "AWAITING_APPROVAL" },
   { key: "plan", label: "Plan", status: "PLANNING" },
+  { key: "team", label: "Team", status: "TEAM_PLANNING" },
   { key: "build", label: "Build", status: "BUILDING" },
   { key: "acceptance", label: "Acceptance", status: "TESTING" },
   { key: "bugfix", label: "Bug fix", status: "BUGFIX_REVIEW" },
@@ -21,6 +22,8 @@ const ORDER: RequestStatus[] = [
   "BRD_DRAFTING",
   "AWAITING_APPROVAL",
   "PLANNING",
+  "TEAM_PLANNING",
+  "AWAITING_TEAM_VALIDATION",
   "BUILDING",
   "TESTING",
   "BUGFIX_REVIEW",
@@ -57,6 +60,7 @@ export function isActive(status: string): boolean {
     "BUILD_READY",
     "DESIGN_UX",
     "PLANNING",
+    "TEAM_PLANNING",
     "BUILDING",
     "TESTING",
     "QA",
@@ -83,6 +87,8 @@ export function statusExplainer(status: string): string {
     BRD_DRAFTING: "Writing the business requirements and acceptance criteria.",
     AWAITING_APPROVAL: "Waiting for a human to approve, alter, or reject the BRD.",
     PLANNING: "Planning the implementation.",
+    TEAM_PLANNING: "Product, UX, copy, engineering, DevOps and QA are preparing their sprint work.",
+    AWAITING_TEAM_VALIDATION: "Waiting for the BA to validate the specialist handoffs.",
     BUILDING: "Writing the code change on a branch.",
     TESTING: "Verifying the change against the acceptance criteria.",
     QA: "Running acceptance checks against the real app.",
@@ -103,6 +109,7 @@ export function needsAttention(status: string): boolean {
     status === "DISCOVERY" ||
     status === "AWAITING_APPROVAL" ||
     status === "AWAITING_ACCEPTANCE" ||
+    status === "AWAITING_TEAM_VALIDATION" ||
     status === "QUESTIONS" ||
     status === "FAILED"
   );
@@ -123,6 +130,8 @@ export function statusLabel(status: string): string {
     BRD_DRAFTING: "Drafting BRD",
     AWAITING_APPROVAL: "Awaiting approval",
     PLANNING: "Planning",
+    TEAM_PLANNING: "Team planning",
+    AWAITING_TEAM_VALIDATION: "Team review",
     BUILDING: "Building",
     TESTING: "Acceptance testing",
     QA: "QA",

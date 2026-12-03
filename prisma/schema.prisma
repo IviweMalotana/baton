@@ -83,6 +83,7 @@ model Company {
   jira             JiraConnection?
   releases         Release[]
   stakeholderLinks StakeholderLink[]
+  assets           CompanyAsset[]
 }
 
 // ---------------------------------------------------------------------------
@@ -403,12 +404,12 @@ model Membership {
 // ---------------------------------------------------------------------------
 
 model Request {
-  id                  String   @id @default(cuid())
+  id                  String    @id @default(cuid())
   title               String
   description         String
-  type                String   @default("UNKNOWN") // RequestType
-  status              String   @default("INTAKE") // RequestStatus
-  priority            String   @default("normal") // low | normal | high
+  type                String    @default("UNKNOWN") // RequestType
+  status              String    @default("INTAKE") // RequestStatus
+  priority            String    @default("normal") // low | normal | high
   repoFullName        String? // which connected repo this request targets (null Ã¢â€ â€™ company default)
   // Optional Jira issue this Baton request is driving. The Jira ticket remains the
   // delivery source of truth; Baton drives the BA/QA pipeline on top of it.
@@ -418,15 +419,18 @@ model Request {
   // attached to the generated Design delivery ticket.
   designPrototypeUrl  String?
   projectId           String?
-  project             Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  project             Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
   // Stakeholder discovery. Baton captures the conversation (Deepgram or typed),
   // interviews the stakeholder one question at a time, and freezes a confirmed
   // brief before the BRD is drafted.
-  discoveryState      String   @default("capturing") // capturing | questioning | ready | confirmed
-  discoveryTranscript String   @default("")
-  discoveryBrief      String   @default("")
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  discoveryState      String    @default("capturing") // capturing | questioning | ready | confirmed
+  discoveryTranscript String    @default("")
+  discoveryBrief      String    @default("")
+  // Set by the BA only after every specialist task is validated; the build
+  // phase refuses to start without it.
+  teamValidatedAt     DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   companyId String
   company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -439,6 +443,9 @@ model Request {
   plan                Plan?
   build               Build?
   impact              RequirementImpact?
+  productDecision     ProductDecision?
+  deliveryTasks       DeliveryTask[]
+  agentRuns           AgentRun[]
   checks              VerificationCheck[]
   pullReq             PullRequestRef?
   approvals           Approval[]
@@ -599,6 +606,86 @@ model Build {
   summary   String
   diff      String // unified diff (stubbed for now)
   createdAt DateTime @default(now())
+}
+
+// Product-owner triage for one request: now / next / later / no.
+model ProductDecision {
+  id            String    @id @default(cuid())
+  requestId     String    @unique
+  request       Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  decision      String    @default("REVIEW") // NOW | NEXT | LATER | NO | REVIEW
+  rationale     String    @default("")
+  value         Int?
+  risk          Int?
+  confidence    Int?
+  dependencies  String    @default("[]")
+  model         String?
+  validatedById String?
+  validatedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// One specialist output per request role. The BA validates each task before the
+// build phase is allowed to start.
+model DeliveryTask {
+  id             String    @id @default(cuid())
+  requestId      String
+  request        Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  role           String // ux | copy | frontend | backend | devops | qa | release | docs
+  title          String
+  brief          String    @default("")
+  output         String    @default("")
+  status         String    @default("drafted") // drafted | changes | validated
+  sortOrder      Int       @default(0)
+  model          String?
+  validationNote String?
+  validatedById  String?
+  validatedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([requestId, role])
+  @@index([requestId])
+}
+
+// Live agent activity for the delivery team. Kept small and append-only so the
+// request page can poll "who is working now?" without reading full outputs.
+model AgentRun {
+  id         String    @id @default(cuid())
+  requestId  String
+  request    Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  role       String
+  status     String    @default("running") // running | done | error
+  step       String    @default("")
+  model      String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  error      String?
+  createdAt  DateTime  @default(now())
+
+  @@index([requestId, startedAt])
+}
+
+// Strict company assets the UX/copy agents must read: prototypes, screenshots,
+// components, design rules, copy rules, brand docs and reference documents.
+model CompanyAsset {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  kind        String // prototype | screenshot | component | design-rule | copy-rule | brand | document | other
+  title       String
+  description String   @default("")
+  content     String   @default("") // text, extracted text, or rules
+  url         String? // Figma / prototype / hosted asset
+  filePath    String? // optional uploaded file path
+  metadata    String   @default("{}")
+  status      String   @default("active")
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId, kind])
 }
 
 // One record per verification check (acceptance UX, bug-fix review,

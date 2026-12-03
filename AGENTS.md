@@ -13,7 +13,7 @@ runs the agent pipeline.
   -> `npx next build`. `npm run build` is `prisma generate && next build`.
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
-  chains the twenty-one scripts listed in `package.json`. Add new tests to that chain.
+  chains the twenty-two scripts listed in `package.json`. Add new tests to that chain.
   Live GitHub/Jira checks: `npm run test:integrations` (skips without env vars).
 - External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
   `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
@@ -67,6 +67,11 @@ runs the agent pipeline.
 - `/delivery` is the cross-request build/QA/PR queue; `/settings/audit` and
   `/api/audit/export` are owner/admin-only and company-scoped. These surfaces
   must never expose tokens or raw provider payloads.
+- After BRD approval the pipeline pauses at `AWAITING_TEAM_VALIDATION`. The
+  product owner plus UX, copy, frontend, backend, DevOps, QA, release and docs
+  agents write `DeliveryTask` drafts; only BA validation and a validated `NOW`
+  product decision let `startDeliveryBuild` enqueue the build. `AgentRun` powers
+  live activity; `CompanyAsset` is the strict UX/copy/brand input library.
 - AI calls go through `src/lib/ai/providers.ts` / `text.ts`
   (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
   only configured provider for now and powers every stage, including the

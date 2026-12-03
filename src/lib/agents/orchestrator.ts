@@ -17,19 +17,27 @@ import { runImpactAnalysis, saveImpact, loadImpactDrafts, draftToFile } from "./
 import { checkUiConformance, formatConformanceWarnings } from "./uiFixer";
 import { runPlanner } from "./planner";
 import { runTicketCreation } from "./tickets";
+import {
+  deliveryNotesFromTasks,
+  runDeliveryTeam,
+  runProductDecision,
+  teamGateStatus,
+} from "./deliveryTeam";
 import { runBuilder } from "./builder";
 import { waitForBranchChecks } from "./ci";
 import { runAcceptance, runBugFix, runRegression } from "./tester";
 import { resolveTestTarget } from "./preview";
 import { runPr } from "./pr";
-import type { VerificationResult } from "./types";
+import type { BrdResult, PlanResult, VerificationResult } from "./types";
 
 /**
  * The pipeline runs in two halves with a human-approval gate between them:
  *
  *   Phase 1 (runToApproval):  INTAKE → UX_CHECK → BRD_DRAFTING → AWAITING_APPROVAL
  *   [human accepts / alters the BRD]
- *   Phase 2 (runAfterApproval): PLANNING → BUILDING → TESTING → PR_CREATED → DONE
+ *   Phase 2 (runAfterApproval): PLANNING → TEAM_PLANNING → AWAITING_TEAM_VALIDATION
+ *   [human validates the eight specialist handoffs + a NOW product decision]
+ *   → BUILDING → TESTING → PR_CREATED → DONE
  *
  * Stages are awaited sequentially and each persists its artifact + an audit
  * event. Any thrown error moves the request to FAILED and is recorded.
@@ -51,6 +59,7 @@ async function buildContext(request: Request): Promise<AgentContext> {
       requireBrowserVerification: true,
       methodologyConfig: true,
       writingStyleConfig: true,
+      modelRouting: true,
       repos: { select: { fullName: true } },
     },
   });
@@ -73,6 +82,7 @@ async function buildContext(request: Request): Promise<AgentContext> {
       parseMethodologySelection(company?.methodologyConfig)
     ),
     writingStyle: resolveWritingStyle(parseWritingStyle(company?.writingStyleConfig)),
+    modelRouting: company?.modelRouting ?? null,
     githubToken: decryptSecret(company?.githubAccessToken),
     log: (message, data) =>
       logEvent(request.id, statusToStage(request.status), message, data),
@@ -187,7 +197,7 @@ export async function runToApproval(requestId: string): Promise<void> {
   }
 }
 
-/** Phase 2: after approval → plan → build → test → PR. */
+/** Phase 2: after approval → plan → team sprint → BA validation → build → test → PR. */
 export async function runAfterApproval(requestId: string): Promise<void> {
   let request = await db.request.findUniqueOrThrow({ where: { id: requestId } });
   const brdRow = await db.brd.findUnique({ where: { requestId } });
@@ -201,49 +211,114 @@ export async function runAfterApproval(requestId: string): Promise<void> {
   };
 
   try {
-    // --- Planner ---
+    // --- Planner: reuse the existing plan. Only draft one when none exists, so
+    //     resuming after team validation does not re-plan the same work. ---
     request = await setStatus(requestId, "PLANNING");
     let ctx = await buildContext(request);
-    await logEvent(requestId, "planner", "Planner agent started.");
-    const plan = await runPlanner(ctx, brd);
-    await db.plan.upsert({
+    const existingPlanRow = await db.plan.findUnique({ where: { requestId } });
+    let plan: PlanResult;
+    if (existingPlanRow) {
+      plan = {
+        summary: existingPlanRow.summary,
+        steps: JSON.parse(existingPlanRow.steps) as string[],
+        files: JSON.parse(existingPlanRow.files) as string[],
+      };
+      await logEvent(requestId, "planner", "Reusing the existing implementation plan.");
+    } else {
+      await logEvent(requestId, "planner", "Planner agent started.");
+      plan = await runPlanner(ctx, brd);
+      await db.plan.upsert({
+        where: { requestId },
+        create: {
+          requestId,
+          summary: plan.summary,
+          steps: JSON.stringify(plan.steps),
+          files: JSON.stringify(plan.files),
+        },
+        update: {
+          summary: plan.summary,
+          steps: JSON.stringify(plan.steps),
+          files: JSON.stringify(plan.files),
+        },
+      });
+    }
+
+    // --- Delivery-team gate. After approval Baton runs the product owner and
+    //     the eight specialists, then stops: no code is written until the BA
+    //     has validated every handoff and accepted a NOW product decision. ---
+    const teamTasks = await db.deliveryTask.findMany({
       where: { requestId },
-      create: {
-        requestId,
-        summary: plan.summary,
-        steps: JSON.stringify(plan.steps),
-        files: JSON.stringify(plan.files),
-      },
-      update: {
-        summary: plan.summary,
-        steps: JSON.stringify(plan.steps),
-        files: JSON.stringify(plan.files),
-      },
+      orderBy: { sortOrder: "asc" },
     });
 
-    // --- Delivery tickets (Jira): product ticket + design/backend/frontend,
-    //     plus a devops ticket if the BRD flagged human/MCP-only work.
-    //     Best-effort — a Jira hiccup is logged, never fails the build. ---
-    try {
-      await logEvent(requestId, "tickets", "Filing delivery tickets in Jira.");
-      const outcomes = await runTicketCreation(ctx, brd, plan);
-      if (outcomes.length > 0) {
-        const created = outcomes.filter((o) => o.status === "created").length;
-        await logEvent(requestId, "tickets", `Filed ${created}/${outcomes.length} delivery ticket(s).`);
+    if (teamTasks.length === 0) {
+      request = await setStatus(requestId, "TEAM_PLANNING");
+      ctx = await buildContext(request);
+
+      // Jira tickets are filed on the first team-planning run only. This block
+      // returns to the BA, so a later resume never re-files them. The ticket
+      // agent is additionally idempotent per DeliveryTicket kind.
+      try {
+        await logEvent(requestId, "tickets", "Filing delivery tickets in Jira.");
+        const outcomes = await runTicketCreation(ctx, brd, plan);
+        if (outcomes.length > 0) {
+          const created = outcomes.filter((o) => o.status === "created").length;
+          await logEvent(requestId, "tickets", `Filed ${created}/${outcomes.length} delivery ticket(s).`);
+        }
+      } catch (err) {
+        await logEvent(
+          requestId,
+          "tickets",
+          `Delivery-ticket creation skipped: ${(err as Error).message}`,
+          undefined,
+          "warn"
+        );
       }
-    } catch (err) {
+
       await logEvent(
         requestId,
-        "tickets",
-        `Delivery-ticket creation skipped: ${(err as Error).message}`,
-        undefined,
-        "warn"
+        "team",
+        "Product owner triage and specialist drafting started."
       );
+      const tasks = await runDeliveryTeam(ctx, plan, brd);
+      await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
+      await logEvent(
+        requestId,
+        "team",
+        `${tasks.length} specialist handoff(s) ready — waiting for the BA to validate them before the build.`,
+        { roles: tasks.map((t) => t.role) }
+      );
+      return;
     }
+
+    // Resuming with existing handoffs: validate the gate before building.
+    request = await setStatus(requestId, "TEAM_PLANNING");
+    ctx = await buildContext(request);
+    let decision = await db.productDecision.findUnique({ where: { requestId } });
+    if (!decision) {
+      // A resumed request must never deadlock on a missing triage row.
+      await runProductDecision(ctx, plan, brd);
+      decision = await db.productDecision.findUnique({ where: { requestId } });
+    }
+    const gate = teamGateStatus(teamTasks, decision);
+    if (!gate.ready) {
+      await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
+      await logEvent(requestId, "team", `${gate.reason} The build is blocked until then.`, {
+        missingRoles: gate.missingRoles,
+        unvalidatedRoles: gate.unvalidatedRoles,
+      });
+      return;
+    }
+
+    const deliveryNotes = deliveryNotesFromTasks(teamTasks);
+    await logEvent(requestId, "team", "Delivery team validated — starting the build.", {
+      roles: teamTasks.map((t) => t.role),
+    });
 
     // --- Builder ---
     request = await setStatus(requestId, "BUILDING");
     ctx = await buildContext(request);
+    ctx.deliveryNotes = deliveryNotes;
     await logEvent(requestId, "builder", "Builder agent started.");
     const build = await runBuilder(ctx, plan, brd);
     await db.build.upsert({

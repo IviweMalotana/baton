@@ -40,6 +40,14 @@ export interface AgentContext {
   methodology?: ResolvedMethodology;
   /** Company tone, person, length, terms and sample voice. */
   writingStyle?: ResolvedWritingStyle;
+  /** JSON `Company.modelRouting`, so role-based agents can pick their model. */
+  modelRouting?: string | null;
+  /**
+   * BA-validated specialist handoffs (UX, copy, frontend, backend, DevOps, QA,
+   * release, docs) compiled into one block for the builder prompt. Only set
+   * once the delivery-team gate has passed.
+   */
+  deliveryNotes?: string;
   log: (message: string, data?: unknown) => Promise<void>;
 }
 

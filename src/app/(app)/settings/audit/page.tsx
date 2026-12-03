@@ -11,7 +11,7 @@ const BILLING_LIMIT = 100;
 
 /** UTC timestamps keep server-rendered rows stable across deployments. */
 function formatTime(date: Date): string {
-  return `${date.toISOString().replace("T", " ").slice(0, 19)} UTC`;
+  return date.toISOString().replace("T", " ").slice(0, 19);
 }
 
 function levelColor(level: string): string | undefined {
@@ -101,10 +101,10 @@ export default async function AuditPage() {
           </p>
         ) : (
           <div style={{ overflowX: "auto", marginTop: 12 }}>
-            <table>
+            <table className="audit-table">
               <thead>
                 <tr>
-                  <th style={{ whiteSpace: "nowrap" }}>Time</th>
+                  <th>Time</th>
                   <th>Stage</th>
                   <th>Level</th>
                   <th>Request</th>
@@ -137,10 +137,7 @@ export default async function AuditPage() {
                     </td>
                     <td
                       className="small"
-                      style={{
-                        color: levelColor(event.level),
-                        minWidth: 240,
-                      }}
+                      style={{ color: levelColor(event.level) }}
                     >
                       {event.message}
                     </td>
@@ -184,10 +181,10 @@ export default async function AuditPage() {
           </p>
         ) : (
           <div style={{ overflowX: "auto", marginTop: 12 }}>
-            <table>
+            <table className="audit-table">
               <thead>
                 <tr>
-                  <th style={{ whiteSpace: "nowrap" }}>Time</th>
+                  <th>Time</th>
                   <th>Type</th>
                   <th>Reference</th>
                   <th>Company</th>

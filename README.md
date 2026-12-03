@@ -182,6 +182,9 @@ Vercel + Railway split.
 - [Methodology engine](./docs/METHODOLOGY-ENGINE.md) — selectable BABOK, IREB,
   BCS, IQBBA, Scrum, Kanban, SAFe, PMBOK, PRINCE2, TOGAF, BDD and ISTQB process
   packs, with artefacts, gates, prompts and audit evidence.
+- [Delivery team](./docs/DELIVERY-TEAM.md) — product owner, UX, copy, frontend,
+  backend, DevOps, QA, release notes and help-article agents, with BA validation
+  and live agent activity.
 - [Pricing](./docs/PRICING.md) — grand-slam offer, tiers, methodology-pack
   add-ons, request credits, guarantees and unit economics.
 - [Paystack billing](./docs/BILLING-PAYSTACK.md) — checkout, callback, webhook
