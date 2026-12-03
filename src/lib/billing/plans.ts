@@ -87,6 +87,15 @@ function parseAmount(raw: string, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? Math.round(value) : fallback;
 }
 
+/**
+ * Plans shown to a single BA. Baton is sold to one practitioner at a time for
+ * now, so the team/business tiers stay defined above (existing workspaces still
+ * resolve their entitlements) but are not offered in the pricing or billing UI.
+ */
+export const PUBLIC_PLANS = PLANS.filter(
+  (plan) => plan.key === "explorer" || plan.key === "pro"
+);
+
 export function getPlan(key: string): PlanDefinition | null {
   return PLANS.find((plan) => plan.key === key) ?? null;
 }

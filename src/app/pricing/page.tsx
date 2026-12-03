@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: `Pricing — ${APP_NAME}`,
   description:
-    "Baton plans: Explorer, Pro, Team, Business and Enterprise, plus methodology packs.",
+    "One BA, one workspace. Baton Explorer is free; Pro is $99 a month with 30 requests.",
 };
 
 type Tier = {
@@ -26,42 +26,18 @@ const TIERS: Tier[] = [
     name: "Explorer",
     price: "$0",
     unit: "no card",
-    detail: "1 seat · 3 requests a month · BABOK, Scrum and BDD",
+    detail: "3 requests a month · BABOK, Scrum and BDD",
     cta: "Start",
     href: "/register",
   },
   {
     name: "Pro",
     price: "$99",
-    unit: "per user, per month",
-    detail: "1 seat · 30 requests · core packs + 1 premium pack",
+    unit: "per BA, per month",
+    detail: "30 requests · core packs + 1 premium pack · stakeholder link",
     cta: "Choose Pro",
     href: "/register?type=ba",
     primary: true,
-  },
-  {
-    name: "Team",
-    price: "$499",
-    unit: "per month",
-    detail: "Up to 5 seats · 100 requests · core + 3 premium packs · approval inbox",
-    cta: "Choose Team",
-    href: "/register?type=company",
-  },
-  {
-    name: "Business",
-    price: "$1,499",
-    unit: "per month",
-    detail: "Up to 15 seats · 300 requests · all standard packs · audit export",
-    cta: "Choose Business",
-    href: "/register?type=company",
-  },
-  {
-    name: "Enterprise",
-    price: "From $25k",
-    unit: "per year",
-    detail: "Custom seats and requests · custom and private packs · private deployment",
-    cta: "Talk to us",
-    href: "/register?type=company",
   },
 ];
 
@@ -75,17 +51,17 @@ const PACKS: Pack[] = [
   {
     name: "IREB · BCS · IQBBA · ISTQB",
     price: "$49 / month",
-    where: "Pro and above",
+    where: "Add-on",
   },
   {
     name: "SAFe · PMBOK · PRINCE2 · TOGAF",
     price: "$99 / month",
-    where: "Team and above",
+    where: "Add-on",
   },
   {
     name: "Regulated / audit",
     price: "$199 / month",
-    where: "Business and above",
+    where: "Add-on",
   },
 ];
 
@@ -119,8 +95,9 @@ export default async function PricingPage() {
         <div className="info-head">
           <h1>Pricing</h1>
           <p>
-            One request is one full pipeline run: discovery, BRD, impact, plan,
-            Jira tickets, build, and CI plus browser checks where connected.
+            One BA, one workspace. One request is one full pipeline run:
+            discovery, BRD, impact, plan, Jira tickets, build, and CI plus browser
+            checks where connected.
           </p>
         </div>
       </section>
@@ -150,7 +127,8 @@ export default async function PricingPage() {
         </div>
         <p className="info-note">
           Annual billing is two months free. Extra requests are $10–$20 each,
-          capped and visible.
+          capped and visible. No seats and no admin console — Baton is priced for
+          the person doing the work.
         </p>
       </section>
 

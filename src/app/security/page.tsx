@@ -42,7 +42,7 @@ const PROMISES: Fact[] = [
   {
     term: "Exit stays easy",
     detail:
-      "Requirements live in your own repository as .feature files. Workspace records can be exported on request, and a workspace can be deleted on request. There is no lock-in.",
+      "Download your whole workspace as JSON at any time. Delete it from Settings: the owner schedules deletion, it waits seven days, and it can be cancelled until then. Requirements already live in your own repository as .feature files.",
   },
 ];
 
@@ -137,7 +137,12 @@ const ACCOUNT: Fact[] = [
   {
     term: "Roles",
     detail:
-      "Owner, admin, BA, product, developer and QA. Every action re-checks the role on the server; hiding a button is not the control.",
+      "Baton is a single-owner workspace today: you control everything in it. Access is enforced server-side on every action; hiding a button is not the control.",
+  },
+  {
+    term: "Audit trail",
+    detail:
+      "Sign-ins, exports, deletion requests, share links and role changes are written to an append-only security log the owner can read and export. Pipeline events are logged separately.",
   },
   {
     term: "Share links",
@@ -282,12 +287,12 @@ export default function SecurityPage() {
             {
               term: "Deleting a workspace",
               detail:
-                "Request it from your owner or from us. We freeze the workspace, allow a short grace period, then delete the workspace and its records. Backups age out of the rolling window. Statutory billing records are kept with identifiers removed.",
+                "The owner schedules deletion in Settings. The workspace is frozen immediately, waits seven days so a mistake can be undone, then the workspace and its records are hard-deleted by the worker — even if nobody opens the app again. Backups age out of the rolling window. Statutory billing records are kept with identifiers removed.",
             },
             {
               term: "Evidence",
               detail:
-                "Every deletion is recorded internally with the time, scope and who asked — so you can prove it happened.",
+                "Every deletion writes an append-only audit record with the time, workspace and owner, and that record survives the deletion. Exports and sign-ins are recorded the same way.",
             },
           ]}
         />

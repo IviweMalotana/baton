@@ -1,3 +1,4 @@
+import { purgeDueCompanies } from "./company-deletion";
 import { db } from "./db";
 import { runAfterApproval, runToApproval } from "./agents/orchestrator";
 import { seedRequirementsForCompany } from "./requirements/seed";
@@ -60,8 +61,19 @@ async function bootstrapAndLoop(): Promise<void> {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function loop(): Promise<void> {
+  let lastPurge = 0;
   // eslint-disable-next-line no-constant-condition
   while (true) {
+    // Erasure must happen even when nobody opens the app, so the worker sweeps
+    // scheduled deletions about once a minute.
+    if (Date.now() - lastPurge > 60_000) {
+      lastPurge = Date.now();
+      await purgeDueCompanies().catch((err) => {
+        console.error(`[deletion] sweep failed: ${(err as Error).message}`);
+        return 0;
+      });
+    }
+
     const job = await claimNext().catch(() => null);
     if (!job) {
       await sleep(1500);

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { can } from "@/lib/auth";
 import { features } from "@/lib/env";
-import { PLANS, getPlan, planCodeFor } from "@/lib/billing/plans";
+import { PLANS, PUBLIC_PLANS, getPlan, planCodeFor } from "@/lib/billing/plans";
 import {
   formatLimit,
   getEntitlements,
@@ -182,7 +182,7 @@ export default async function BillingPage({
         </div>
         <div className="panel-body">
           <div className="stack">
-            {PLANS.map((plan) => {
+            {PUBLIC_PLANS.map((plan) => {
               const active = plan.key === current.key;
               const canCheckout = plan.paid && !plan.contactOnly;
               const code = planCodeFor(plan.key);

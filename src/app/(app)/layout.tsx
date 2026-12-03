@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const [company, attentionCount] = await Promise.all([
     db.company.findUnique({
       where: { id: user.companyId },
-      select: { name: true },
+      select: { name: true, deletionScheduledFor: true, deletionRequestedAt: true },
     }),
     countAttention(user.companyId),
   ]);
@@ -30,6 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       }}
       companyName={company?.name ?? "Workspace"}
       attentionCount={attentionCount}
+      deletionScheduledFor={company?.deletionScheduledFor ?? null}
     >
       {children}
     </AppShell>

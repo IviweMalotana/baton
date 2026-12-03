@@ -18,7 +18,7 @@ export default async function Home() {
           </Link>
           <nav className="site-links" aria-label="Primary">
             <a href="#how">How it works</a>
-            <a href="#paths">Who it is for</a>
+            <a href="#solo">One BA</a>
             <Link href="/pricing">Pricing</Link>
             <Link href="/security">Security</Link>
             <Link href="/login">Sign in</Link>
@@ -53,33 +53,23 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="site-panel site-section" id="paths">
-        <h2>Two ways to use it.</h2>
-        <div className="paths">
-          <article className="path">
-            <p className="eyebrow">I am the BA</p>
-            <h3>Bring your own tools</h3>
-            <ul>
-              <li>Personal workspace</li>
-              <li>Your repos and your tracker</li>
-              <li>Every transcript and decision kept</li>
-            </ul>
-            <Link href="/register?type=ba" className="btn small">
-              Start as a BA
-            </Link>
+      <section className="site-panel site-section" id="solo">
+        <h2>Built for one BA.</h2>
+        <div className="features">
+          <article className="feature">
+            <span className="feature-num">01</span>
+            <h3>Your practice</h3>
+            <p>One owner, one workspace. No seats, no admin console, no org chart.</p>
           </article>
-
-          <article className="path">
-            <p className="eyebrow">I am hiring</p>
-            <h3>Give a team its BA</h3>
-            <ul>
-              <li>Company workspace</li>
-              <li>Invite and remove BAs</li>
-              <li>One shared company voice</li>
-            </ul>
-            <Link href="/register?type=company" className="btn small">
-              Create a company
-            </Link>
+          <article className="feature">
+            <span className="feature-num">02</span>
+            <h3>Your tools</h3>
+            <p>Your repo, your tracker, your documents. Baton works inside them.</p>
+          </article>
+          <article className="feature">
+            <span className="feature-num">03</span>
+            <h3>Your voice</h3>
+            <p>The way you write and the way your business speaks, remembered.</p>
           </article>
         </div>
       </section>
@@ -105,7 +95,7 @@ export default async function Home() {
           <article className="feature">
             <span className="feature-num">04</span>
             <h3>It remembers</h3>
-            <p>Company voice, documents and past decisions.</p>
+            <p>Your voice, your documents and past decisions.</p>
           </article>
         </div>
       </section>

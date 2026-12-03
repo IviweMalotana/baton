@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 const PIPELINE_LIMIT = 200;
 const BILLING_LIMIT = 100;
+const SECURITY_LIMIT = 150;
 
 /** UTC timestamps keep server-rendered rows stable across deployments. */
 function formatTime(date: Date): string {
@@ -24,7 +25,7 @@ export default async function AuditPage() {
   const user = await requireUser();
   if (!can.manageCompany(user.role)) redirect("/settings");
 
-  const [pipelineEvents, billingEvents] = await Promise.all([
+  const [pipelineEvents, billingEvents, securityEvents] = await Promise.all([
     db.pipelineEvent.findMany({
       where: { request: { companyId: user.companyId } },
       orderBy: { createdAt: "desc" },
@@ -47,6 +48,19 @@ export default async function AuditPage() {
         type: true,
         reference: true,
         eventId: true,
+        createdAt: true,
+      },
+    }),
+    db.auditEvent.findMany({
+      where: { companyId: user.companyId },
+      orderBy: { createdAt: "desc" },
+      take: SECURITY_LIMIT,
+      select: {
+        id: true,
+        action: true,
+        actorEmail: true,
+        target: true,
+        metadata: true,
         createdAt: true,
       },
     }),
@@ -140,6 +154,61 @@ export default async function AuditPage() {
                       style={{ color: levelColor(event.level) }}
                     >
                       {event.message}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section style={{ marginTop: 40 }}>
+        <div
+          className="row"
+          style={{
+            justifyContent: "space-between",
+            alignItems: "baseline",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0 }}>Security events</h2>
+            <p className="muted small">
+              Sign-ins, exports, deletion requests and share-link changes.
+              Append-only. Showing the latest {SECURITY_LIMIT}.
+            </p>
+          </div>
+        </div>
+
+        {securityEvents.length === 0 ? (
+          <p className="muted small" style={{ marginTop: 16 }}>
+            No security events recorded yet.
+          </p>
+        ) : (
+          <div style={{ overflowX: "auto", marginTop: 12 }}>
+            <table className="audit-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Action</th>
+                  <th>Actor</th>
+                  <th>Target</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {securityEvents.map((event) => (
+                  <tr key={event.id}>
+                    <td className="small muted mono" style={{ whiteSpace: "nowrap" }}>
+                      {formatTime(event.createdAt)}
+                    </td>
+                    <td className="small mono">{event.action}</td>
+                    <td className="small">{event.actorEmail ?? "system"}</td>
+                    <td className="small mono">{event.target ?? "—"}</td>
+                    <td className="small muted mono">
+                      {event.metadata && event.metadata !== "{}" ? event.metadata : "—"}
                     </td>
                   </tr>
                 ))}

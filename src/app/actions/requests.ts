@@ -9,6 +9,7 @@ import { can } from "@/lib/auth";
 import { logEvent } from "@/lib/agents/orchestrator";
 import { enqueue } from "@/lib/queue";
 import { listCompanyRepos } from "@/lib/repos";
+import { deletionBlockMessage } from "@/lib/company-deletion";
 
 const createSchema = z.object({
   title: z.string().min(4, "Give the request a clear title"),
@@ -34,6 +35,8 @@ export async function createRequest(
   formData: FormData
 ): Promise<ReqActionState> {
   const user = await requireUser();
+  const deletionBlock = await deletionBlockMessage(user.companyId);
+  if (deletionBlock) return { error: deletionBlock };
   const parsed = createSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description"),
@@ -108,6 +111,7 @@ export async function createRequest(
 /** Human decision on the drafted BRD. */
 export async function decideBrd(formData: FormData): Promise<void> {
   const user = await requireUser();
+  if (await deletionBlockMessage(user.companyId)) redirect("/settings");
   const requestId = String(formData.get("requestId"));
   const decision = String(formData.get("decision")) as
     | "ACCEPTED"
@@ -168,6 +172,7 @@ export async function decideBrd(formData: FormData): Promise<void> {
 export async function retryRequest(formData: FormData): Promise<void> {
   const user = await requireUser();
   if (!can.runPipeline(user.role)) redirect("/requests");
+  if (await deletionBlockMessage(user.companyId)) redirect("/settings");
   const requestId = String(formData.get("requestId"));
   const request = await db.request.findFirst({
     where: { id: requestId, companyId: user.companyId },

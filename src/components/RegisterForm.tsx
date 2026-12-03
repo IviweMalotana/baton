@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useFormState, useFormStatus } from "react-dom";
 import { registerCompany, enterDemo, type ActionState } from "@/app/actions/auth";
@@ -15,63 +14,29 @@ function SubmitButton() {
   );
 }
 
-export function RegisterForm({ initialType }: { initialType: "ba" | "company" }) {
-  const [type, setType] = useState<"ba" | "company">(initialType);
+export function RegisterForm() {
   const [state, action] = useFormState<ActionState, FormData>(registerCompany, undefined);
 
   return (
     <>
       <div className="auth-heading">
-        <h1>Create an account</h1>
-        <p>One BA, or a company that needs several. You will be the owner.</p>
+        <h1>Create your account</h1>
+        <p>One BA, one workspace. You own it.</p>
       </div>
 
       <div className="auth-card">
         <form action={action}>
-          <div className="account-toggle" role="radiogroup" aria-label="Account type">
-            <label>
-              <input
-                type="radio"
-                name="accountType"
-                value="ba"
-                checked={type === "ba"}
-                onChange={() => setType("ba")}
-              />
-              I am a BA
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="accountType"
-                value="company"
-                checked={type === "company"}
-                onChange={() => setType("company")}
-              />
-              I am hiring
-            </label>
-          </div>
-
-          {type === "company" && (
-            <>
-              <label htmlFor="companyName">Company name</label>
-              <input
-                id="companyName"
-                name="companyName"
-                placeholder="Acme Inc."
-                required
-              />
-            </>
-          )}
+          <input type="hidden" name="accountType" value="ba" />
 
           <label htmlFor="name">Your name</label>
           <input id="name" name="name" placeholder="Ada Lovelace" autoComplete="name" required />
 
-          <label htmlFor="email">Work email</label>
+          <label htmlFor="email">Email</label>
           <input
             id="email"
             name="email"
             type="email"
-            placeholder="you@company.com"
+            placeholder="you@work.com"
             autoComplete="email"
             required
           />

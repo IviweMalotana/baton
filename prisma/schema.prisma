@@ -67,6 +67,12 @@ model Company {
   billingPlanCode         String?
   billingCurrentPeriodEnd DateTime?
 
+  // Erasure protocol. A request freezes the workspace and schedules a hard
+  // delete after a grace period; the owner can cancel until then.
+  deletionRequestedAt   DateTime?
+  deletionScheduledFor  DateTime?
+  deletionRequestedById String?
+
   // AI model routing per agent role (JSON: { ba, ux, qa, impact, questions, release }).
   // Each value is a logical provider:model (e.g. "deepseek:deepseek-flash"). An
   // unset value falls back to DEEPSEEK_MODEL. Centralising this lets a cheaper
@@ -75,6 +81,7 @@ model Company {
   modelRouting String @default("{}")
 
   members          Membership[]
+  auditEvents      AuditEvent[]
   requests         Request[]
   knowledge        KnowledgeItem[]
   requirements     RequirementDoc[]
@@ -806,4 +813,23 @@ model ClarifyingQuestion {
   createdAt  DateTime  @default(now())
 
   @@index([requestId])
+}
+
+// Append-only security audit log: logins, role and membership changes, token
+// connections, exports, deletion requests and share links. There is no update
+// or delete API; companyId is SetNull so the evidence survives a workspace
+// deletion while the workspace's own data is destroyed.
+model AuditEvent {
+  id         String   @id @default(cuid())
+  companyId  String?
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  actorId    String?
+  actorEmail String?
+  action     String // login.succeeded | role.changed | export.requested | deletion.requested | ...
+  target     String?
+  metadata   String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([createdAt])
 }

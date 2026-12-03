@@ -8,6 +8,11 @@ import { ensureReposBackfilled, listCompanyRepos } from "@/lib/repos";
 import { logout } from "@/app/actions/auth";
 import { disconnectGithub } from "@/app/actions/company";
 import {
+  cancelCompanyDeletion,
+  requestCompanyDeletion,
+} from "@/app/actions/company-deletion";
+import { DELETION_GRACE_DAYS } from "@/lib/company-deletion";
+import {
   CompanyRuntimeForm,
   RepoManager,
 } from "@/components/CompanySettingsForms";
@@ -73,6 +78,8 @@ export default async function SettingsPage({
     db.knowledgeItem.count({ where: { companyId: user.companyId } }),
     listCompanyRepos(user.companyId),
   ]);
+
+  const deletionScheduledFor = company?.deletionScheduledFor ?? null;
 
   const connected = Boolean(company?.githubConnected);
   const routing = parseRouting(company?.modelRouting ?? null);
@@ -290,23 +297,25 @@ export default async function SettingsPage({
           </div>
         </section>
 
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Team</h2>
-            <span className="badge">{members} member{members === 1 ? "" : "s"}</span>
-          </div>
-          <div className="panel-body stack">
-            <p className="muted small">
-              Invite BAs, product and QA. Roles decide who can run the pipeline and
-              who can only read.
-            </p>
-            <div>
-              <Link href="/members" className="btn secondary small">
-                Manage team
-              </Link>
+        {members > 1 && (
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Team</h2>
+              <span className="badge">{members} member{members === 1 ? "" : "s"}</span>
             </div>
-          </div>
-        </section>
+            <div className="panel-body stack">
+              <p className="muted small">
+                Invite BAs, product and QA. Roles decide who can run the pipeline and
+                who can only read.
+              </p>
+              <div>
+                <Link href="/members" className="btn secondary small">
+                  Manage team
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="panel">
           <div className="panel-head">
@@ -355,6 +364,92 @@ export default async function SettingsPage({
           </div>
         </section>
       </div>
+
+      <section className="panel" style={{ marginTop: 14 }}>
+        <div className="panel-head">
+          <h2>Data and privacy</h2>
+          <span className="badge">Export · delete</span>
+        </div>
+        <div className="panel-body stack">
+          <p className="muted small">
+            Download everything this workspace holds, or schedule its permanent
+            deletion. Deletion waits {DELETION_GRACE_DAYS} days and can be cancelled
+            until then.
+          </p>
+
+          {manage && (
+            <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
+              <a href="/api/company/export" className="btn secondary small">
+                Download workspace (.json)
+              </a>
+            </div>
+          )}
+
+          {deletionScheduledFor ? (
+            <div className="notice">
+              <p className="small" style={{ marginTop: 0 }}>
+                Scheduled for permanent deletion on{" "}
+                {deletionScheduledFor.toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+                . New pipeline work is blocked.
+              </p>
+              {user.role === "OWNER" ? (
+                <form action={cancelCompanyDeletion}>
+                  <button className="btn secondary small" type="submit">
+                    Cancel deletion
+                  </button>
+                </form>
+              ) : (
+                <p className="small muted" style={{ marginBottom: 0 }}>
+                  Only the owner can cancel this.
+                </p>
+              )}
+            </div>
+          ) : (
+            user.role === "OWNER" && (
+              <form action={requestCompanyDeletion} className="stack">
+                <label htmlFor="delete-confirm" className="small">
+                  Type <span className="mono">{user.companySlug}</span> to confirm
+                </label>
+                <input
+                  id="delete-confirm"
+                  name="confirm"
+                  className="form-input"
+                  placeholder={user.companySlug}
+                  autoComplete="off"
+                  required
+                />
+                <div>
+                  <button className="btn danger small" type="submit">
+                    Schedule workspace deletion
+                  </button>
+                </div>
+              </form>
+            )
+          )}
+
+          {typeof searchParams?.danger === "string" && (
+            <p className="small" style={{ marginBottom: 0 }}>
+              {searchParams.danger === "scheduled"
+                ? `Deletion scheduled. The workspace and its records will be removed in ${DELETION_GRACE_DAYS} days unless cancelled.`
+                : searchParams.danger === "cancelled"
+                  ? "Deletion cancelled. The workspace is active again."
+                  : searchParams.danger === "confirm"
+                    ? "That did not match the workspace slug. Nothing was scheduled."
+                    : searchParams.danger === "owner-only"
+                      ? "Only the workspace owner can schedule or cancel deletion."
+                      : searchParams.danger === "already-scheduled"
+                        ? "Deletion is already scheduled."
+                        : searchParams.danger === "not-scheduled"
+                          ? "No deletion is scheduled."
+                          : ""}
+            </p>
+          )}
+        </div>
+      </section>
 
       <section className="panel" style={{ marginTop: 14 }}>
         <div className="panel-head">

@@ -49,7 +49,9 @@ than taken on trust.
 | **Audit trail** | Pipeline events record every stage, decision, validation, build and verification with timestamps. Owners and admins can export pipeline and billing events as CSV. |
 | **Access control** | Role-based access (`OWNER`, `ADMIN`, `BA`, `PRODUCT`, `DEVELOPER`, `QA`) enforced server-side with `requireUser()` and `can.*` helpers. Public stakeholder links are read-only, expiring and revocable. |
 | **Login protection** | bcrypt password hashing, per-IP and per-account rate limiting, and a 15-minute lockout after repeated failures. Session cookies are HttpOnly, SameSite=Lax, Secure in production, 7-day expiry. |
-| **Export and no lock-in** | Requirements live in the customer's own repository as `.feature` files. Workspace records are exportable on request (see §7). |
+| **Export and no lock-in** | Requirements live in the customer's own repository as `.feature` files. Owners/admins can download the whole workspace as JSON from Settings, excluding credentials and share tokens. |
+| **Erasure** | The owner schedules workspace deletion; it is frozen immediately and hard-deleted after a seven-day cancel window by the worker. Audit evidence survives and is detached from the deleted workspace. |
+| **Append-only security log** | `AuditEvent` records sign-ins, exports, deletion requests, share links and role changes. No update/delete API; visible in Settings → Audit log. |
 
 **What is not claimed:** no SOC 2, ISO 27001, HIPAA or PCI attestation; no
 third-party penetration test report; no SSO/SAML; no MFA (roadmap P1); no
@@ -145,8 +147,9 @@ state the cross-border transfer plainly and offer a private-deployment option.
 | Backups | 7 days rolling | Provider snapshot policy (verify quarterly) |
 | Server logs | 30 days | Platform default |
 
-Today the purge jobs in the last column do not exist. Data is retained until a
-company is deleted. **Do not publish a retention schedule until the jobs run.**
+Today: personal export and workspace deletion are implemented (Settings →
+Data and privacy; `/api/company/export`). Automated retention/age-based purging
+is still to come.
 
 ---
 
@@ -180,8 +183,9 @@ company is deleted. **Do not publish a retention schedule until the jobs run.**
    only where those systems retain data (they do not retain prompts beyond the
    API request under our terms).
 
-Today only individual asset/knowledge deletion exists. Company-wide export and
-deletion are **not implemented**; the public page must not promise them yet.
+Export and deletion are implemented: export is a signed-in JSON download from
+Settings; deletion is owner-only, type-to-confirm, frozen immediately and purged
+after seven days by the worker, with a cancellable grace period.
 
 ---
 
@@ -226,7 +230,8 @@ deletion are **not implemented**; the public page must not promise them yet.
 - Roles with server-side enforcement; members can be invited and removed.
 - No MFA, no SSO, no session list, no self-serve password reset flow in-product
   (support-assisted).
-- No account deletion; no ownership transfer.
+- Workspace export and deletion are self-serve for the owner; ownership transfer
+  is not built.
 
 **Plan**
 

@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
 import { logEvent } from "@/lib/agents/orchestrator";
 import { enqueue } from "@/lib/queue";
+import { deletionBlockMessage } from "@/lib/company-deletion";
 import {
   PRODUCT_DECISIONS,
   TEAM_TASK_SPECS,
@@ -376,6 +377,7 @@ export async function overrideProductDecision(formData: FormData): Promise<void>
 export async function startDeliveryBuild(formData: FormData): Promise<void> {
   const user = await requireUser();
   if (!can.runPipeline(user.role)) redirect("/requests");
+  if (await deletionBlockMessage(user.companyId)) redirect("/settings");
 
   const requestId = String(formData.get("requestId") ?? "");
   const request = await loadRequest(requestId, user.companyId);

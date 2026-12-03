@@ -20,11 +20,13 @@ export function AppShell({
   user,
   companyName,
   attentionCount = 0,
+  deletionScheduledFor = null,
   children,
 }: {
   user: { name: string | null; email: string; initials: string };
   companyName: string;
   attentionCount?: number;
+  deletionScheduledFor?: Date | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -80,6 +82,22 @@ export function AppShell({
           </div>
         </div>
       </header>
+
+      {deletionScheduledFor && (
+        <div className="notice" role="status" style={{ margin: "0 24px" }}>
+          <p className="small" style={{ margin: 0 }}>
+            <strong>This workspace is scheduled for deletion.</strong> It will be
+            permanently removed on{" "}
+            {deletionScheduledFor.toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+            . New pipeline work is blocked.{" "}
+            <Link href="/settings">Cancel in Settings</Link>.
+          </p>
+        </div>
+      )}
 
       <main className="appv2-body">{children}</main>
     </div>

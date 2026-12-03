@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
 import { consume, reset } from "@/lib/rate-limit";
+import { auditEvent } from "@/lib/audit";
 
 function slugify(name: string): string {
   return (
@@ -167,6 +168,12 @@ export async function login(
           failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60 * 1000) : null,
       },
     });
+    await auditEvent({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "login.failed",
+      metadata: { failed, locked: failed >= MAX_FAILED },
+    });
     return {
       error:
         failed >= MAX_FAILED
@@ -180,6 +187,25 @@ export async function login(
     data: { failedLogins: 0, lockedUntil: null },
   });
   reset(`login:${ip}:${email}`);
+
+  // Transparently upgrade older bcrypt hashes to the current cost.
+  if (!/\$2[aby]\$1[2-9]\$/.test(user.passwordHash)) {
+    await db.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await hashPassword(password) },
+    });
+  }
+
+  const membership = await db.membership.findFirst({
+    where: { userId: user.id },
+    select: { companyId: true },
+  });
+  await auditEvent({
+    companyId: membership?.companyId ?? null,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "login.succeeded",
+  });
 
   await createSession({ userId: user.id, email: user.email });
   redirect("/dashboard");
