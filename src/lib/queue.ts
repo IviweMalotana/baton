@@ -1,4 +1,5 @@
 import { purgeDueCompanies } from "./company-deletion";
+import { runRetentionSweep } from "./retention";
 import { db } from "./db";
 import { runAfterApproval, runToApproval } from "./agents/orchestrator";
 import { seedRequirementsForCompany } from "./requirements/seed";
@@ -62,15 +63,22 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function loop(): Promise<void> {
   let lastPurge = 0;
+  let lastRetention = 0;
   // eslint-disable-next-line no-constant-condition
   while (true) {
     // Erasure must happen even when nobody opens the app, so the worker sweeps
-    // scheduled deletions about once a minute.
+    // scheduled deletions about once a minute. Retention runs hourly.
     if (Date.now() - lastPurge > 60_000) {
       lastPurge = Date.now();
       await purgeDueCompanies().catch((err) => {
         console.error(`[deletion] sweep failed: ${(err as Error).message}`);
         return 0;
+      });
+    }
+    if (Date.now() - lastRetention > 60 * 60_000) {
+      lastRetention = Date.now();
+      await runRetentionSweep().catch((err) => {
+        console.error(`[retention] sweep failed: ${(err as Error).message}`);
       });
     }
 

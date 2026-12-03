@@ -51,10 +51,11 @@ than taken on trust.
 | **Login protection** | bcrypt password hashing, per-IP and per-account rate limiting, and a 15-minute lockout after repeated failures. Session cookies are HttpOnly, SameSite=Lax, Secure in production, 7-day expiry. |
 | **Export and no lock-in** | Requirements live in the customer's own repository as `.feature` files. Owners/admins can download the whole workspace as JSON from Settings, excluding credentials and share tokens. |
 | **Erasure** | The owner schedules workspace deletion; it is frozen immediately and hard-deleted after a seven-day cancel window by the worker. Audit evidence survives and is detached from the deleted workspace. |
-| **Append-only security log** | `AuditEvent` records sign-ins, exports, deletion requests, share links and role changes. No update/delete API; visible in Settings → Audit log. |
+| **Append-only security log** | `AuditEvent` records sign-ins, MFA changes, session revocation, exports, deletion requests, share links and role changes. No update/delete API; visible in Settings → Audit log. |
+| **Retention** | Worker sweeps operational records after 12 months, closed requests after 24 months and expired share links 30 days after expiry. Workspace content otherwise stays until the owner deletes the workspace. |
 
 **What is not claimed:** no SOC 2, ISO 27001, HIPAA or PCI attestation; no
-third-party penetration test report; no SSO/SAML; no MFA (roadmap P1); no
+third-party penetration test report; no SSO/SAML; no customer-managed keys; no
 customer-managed keys; no in-region-only processing (see §5).
 
 ---
@@ -148,8 +149,8 @@ state the cross-border transfer plainly and offer a private-deployment option.
 | Server logs | 30 days | Platform default |
 
 Today: personal export and workspace deletion are implemented (Settings →
-Data and privacy; `/api/company/export`). Automated retention/age-based purging
-is still to come.
+Data and privacy; `/api/company/export`). The worker also runs the retention
+sweep from §6 hourly.
 
 ---
 
@@ -291,7 +292,8 @@ The public page should state, in plain language:
 2. Subprocessors and cross-border transfer, including DeepSeek.
 3. Retention summary and how to request export or deletion.
 4. GDPR and POPIA rights, the Information Officer, and the contact address.
-5. Honest gaps: no SOC 2/ISO, no MFA yet, no SSO, no in-region-only processing.
+5. Honest gaps: no SOC 2/ISO, no SSO, no customer-managed keys, no
+   in-region-only processing.
 6. A “request a DPA” action.
 
 Never publish the retention table or deletion promise until the jobs exist.

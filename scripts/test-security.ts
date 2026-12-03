@@ -12,6 +12,7 @@
 
 import { sanitizeAuditMetadata, sanitizeAuditValue } from "../src/lib/audit";
 import { DELETION_GRACE_DAYS, deletionScheduleFrom } from "../src/lib/company-deletion";
+import { RETENTION, retentionCutoff } from "../src/lib/retention";
 
 let failures = 0;
 function check(name: string, cond: boolean, detail?: string) {
@@ -60,6 +61,17 @@ check("grace period is seven days", DELETION_GRACE_DAYS === 7);
 check("schedules the full grace period", days === 7, String(days));
 check("does not mutate the input", now.toISOString() === "2026-01-01T00:00:00.000Z");
 check("returns a new Date", scheduled !== now);
+
+console.log("\nretention");
+check("operational records age out after a year", RETENTION.operationalDays === 365);
+check("closed requests age out after two years", RETENTION.closedRequestDays === 730);
+const oneYearAgo = retentionCutoff(now, 365);
+check(
+  "cutoff is the requested number of days back",
+  oneYearAgo.toISOString() === "2025-01-01T00:00:00.000Z",
+  oneYearAgo.toISOString()
+);
+check("zero days means now", retentionCutoff(now, 0).getTime() === now.getTime());
 
 console.log("");
 if (failures > 0) {

@@ -287,7 +287,7 @@ export default function SecurityPage() {
             {
               term: "Closed work",
               detail:
-                "Retained so audit history and requirements stay intact. Automated age-based purging is on the roadmap; until it ships, retention is manual and specified in your DPA.",
+                "Closed requests are kept for 24 months, then purged automatically. Agent runs and pipeline events age out after 12 months. Individual requests, assets and documents can be deleted at any time.",
             },
             {
               term: "Deleting a workspace",
