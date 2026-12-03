@@ -1271,7 +1271,7 @@ export async function runDeliveryTeam(
         await runAgentText({
           role: draft.role,
           routing: ctx.modelRouting ?? null,
-          req: { system, user, maxTokens: 1400 },
+          req: { system, user, maxTokens: 2200 },
         })
       ).trim();
       if (!text) throw new Error("the model returned an empty handoff");

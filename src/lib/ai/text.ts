@@ -34,6 +34,21 @@ export function activeModel(): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Token budgets to try for one completion. DeepSeek can spend the whole budget
+ * on hidden reasoning and return an empty answer with `finish_reason: length`;
+ * a larger budget usually gets the actual answer out. Exported for tests.
+ */
+export function tokenBudgets(initial: number, max = 8000): number[] {
+  const first = Math.max(1, Math.floor(initial));
+  const budgets = [first];
+  for (const factor of [2, 3]) {
+    const next = Math.min(first * factor, max);
+    if (next > budgets[budgets.length - 1]) budgets.push(next);
+  }
+  return budgets;
+}
+
 function postJson(
   host: string,
   path: string,
@@ -104,41 +119,46 @@ async function deepSeekText(args: {
 }): Promise<string> {
   if (!features.deepseek) throw new Error("DEEPSEEK_API_KEY not configured");
   const base = env.DEEPSEEK_BASE_URL.replace(/\/$/, "").replace(/^https?:\/\//, "");
-  const payload = JSON.stringify({
-    model: env.DEEPSEEK_MODEL,
-    temperature: 0.2,
-    max_tokens: args.maxTokens ?? 2000,
-    stream: false,
-    messages: [
-      { role: "system", content: args.system },
-      { role: "user", content: args.user },
-    ],
-  });
 
-  return withRetry(async () => {
-    const res = await postJson(
-      base,
-      "/chat/completions",
-      { authorization: `Bearer ${env.DEEPSEEK_API_KEY}` },
-      payload
-    );
-    if (res.status !== 200) {
-      const err = new Error(`DeepSeek ${res.status}: ${res.body.slice(0, 300)}`);
-      (err as { retryable?: boolean }).retryable = isRetryable(res.status, res.body);
-      throw err;
-    }
-    const data = JSON.parse(res.body) as {
-      choices?: { message?: { content?: string }; finish_reason?: string }[];
-    };
-    const choice = data.choices?.[0];
-    const text = (choice?.message?.content ?? "").trim();
-    if (!text) {
-      throw new Error(
-        `DeepSeek returned an empty answer (finish: ${choice?.finish_reason ?? "unknown"}).`
+  let lastFinish = "unknown";
+  for (const maxTokens of tokenBudgets(args.maxTokens ?? 2000)) {
+    const payload = JSON.stringify({
+      model: env.DEEPSEEK_MODEL,
+      temperature: 0.2,
+      max_tokens: maxTokens,
+      stream: false,
+      messages: [
+        { role: "system", content: args.system },
+        { role: "user", content: args.user },
+      ],
+    });
+
+    const choice = await withRetry(async () => {
+      const res = await postJson(
+        base,
+        "/chat/completions",
+        { authorization: `Bearer ${env.DEEPSEEK_API_KEY}` },
+        payload
       );
-    }
-    return text;
-  });
+      if (res.status !== 200) {
+        const err = new Error(`DeepSeek ${res.status}: ${res.body.slice(0, 300)}`);
+        (err as { retryable?: boolean }).retryable = isRetryable(res.status, res.body);
+        throw err;
+      }
+      const data = JSON.parse(res.body) as {
+        choices?: { message?: { content?: string }; finish_reason?: string }[];
+      };
+      return data.choices?.[0] ?? {};
+    });
+
+    const text = (choice.message?.content ?? "").trim();
+    if (text) return text;
+    lastFinish = choice.finish_reason ?? "unknown";
+    // Only a length-truncated answer is worth retrying with more room.
+    if (lastFinish !== "length") break;
+  }
+
+  throw new Error(`DeepSeek returned an empty answer (finish: ${lastFinish}).`);
 }
 
 /** Run a completion on DeepSeek. Kept for the provider adapter's call shape. */

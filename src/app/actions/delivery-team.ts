@@ -102,6 +102,67 @@ export async function validateDeliveryTask(formData: FormData): Promise<void> {
   redirect(backToRequest(task.requestId));
 }
 
+/**
+ * Re-draft every handoff whose agent fell back (no provider, a timeout or an
+ * empty answer). This is the recovery path after a partial team run: only the
+ * failed tasks are re-queued, and validated work is untouched.
+ */
+export async function redraftFailedDeliveryTasks(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!can.runPipeline(user.role)) redirect("/requests");
+
+  const requestId = String(formData.get("requestId") ?? "");
+  const request = await loadRequest(requestId, user.companyId);
+  if (!request) redirect("/requests");
+
+  const failed = await db.deliveryTask.findMany({
+    where: {
+      requestId,
+      model: "fallback",
+      status: { not: "validated" },
+    },
+    select: { id: true, key: true },
+  });
+
+  if (failed.length === 0) {
+    await logEvent(
+      requestId,
+      "team",
+      "No fallback handoffs needed re-drafting.",
+      undefined,
+      "warn"
+    );
+    revalidatePath(backToRequest(requestId));
+    redirect(backToRequest(requestId));
+  }
+
+  await db.deliveryTask.updateMany({
+    where: { id: { in: failed.map((task) => task.id) } },
+    data: {
+      status: "changes",
+      validationNote: "Re-draft requested after an agent failure.",
+      validatedById: null,
+      validatedAt: null,
+    },
+  });
+  await logEvent(
+    requestId,
+    "team",
+    `${user.name ?? user.email} queued a re-draft of ${failed.length} failed handoff(s).`,
+    { keys: failed.map((task) => task.key) }
+  );
+
+  if (
+    request.status === "TEAM_PLANNING" ||
+    request.status === "AWAITING_TEAM_VALIDATION"
+  ) {
+    await enqueue("after_approval", requestId);
+  }
+
+  revalidatePath(backToRequest(requestId));
+  redirect(backToRequest(requestId));
+}
+
 /** Send one handoff back to its specialist with a required reason. */
 export async function requestDeliveryTaskChanges(formData: FormData): Promise<void> {
   const user = await requireUser();

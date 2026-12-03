@@ -54,6 +54,19 @@ async function main() {
   const malformed = providers.pickModel("ba", JSON.stringify({ ba: "deepseek:" }));
   check("malformed routing falls back safely", malformed.provider === "deepseek");
 
+  const budgets = text.tokenBudgets(1400);
+  check(
+    "a truncated answer gets more room on retry",
+    JSON.stringify(budgets) === JSON.stringify([1400, 2800, 4200]),
+    JSON.stringify(budgets)
+  );
+  check(
+    "token budgets are capped",
+    JSON.stringify(text.tokenBudgets(4000)) === JSON.stringify([4000, 8000]),
+    JSON.stringify(text.tokenBudgets(4000))
+  );
+  check("token budgets never shrink", text.tokenBudgets(9000).join(",") === "9000");
+
   console.log("");
   if (failures > 0) {
     console.error(`FAILED: ${failures} assertion(s) failed.`);

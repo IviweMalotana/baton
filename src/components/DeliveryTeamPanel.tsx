@@ -1,4 +1,5 @@
 import {
+  redraftFailedDeliveryTasks,
   requestDeliveryTaskChanges,
   startDeliveryBuild,
   validateAllDeliveryTasks,
@@ -106,6 +107,9 @@ export function DeliveryTeamPanel({
   const allValidated = TEAM_TASK_SPECS.every(
     (spec) => byKey.get(spec.key)?.status === "validated"
   );
+  const fallbackCount = tasks.filter(
+    (task) => task.model === "fallback" && task.status !== "validated"
+  ).length;
 
   const blockersFor = (task: DeliveryTaskView): string[] =>
     task.dependsOn
@@ -290,12 +294,22 @@ export function DeliveryTeamPanel({
       )}
 
       {canValidate && ordered.length > 0 && !allValidated && (
-        <form action={validateAllDeliveryTasks} style={{ marginTop: 10 }}>
-          <input type="hidden" name="requestId" value={requestId} />
-          <button className="btn secondary small" type="submit">
-            Validate all ready handoffs
-          </button>
-        </form>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <form action={validateAllDeliveryTasks}>
+            <input type="hidden" name="requestId" value={requestId} />
+            <button className="btn secondary small" type="submit">
+              Validate all ready handoffs
+            </button>
+          </form>
+          {fallbackCount > 0 && (
+            <form action={redraftFailedDeliveryTasks}>
+              <input type="hidden" name="requestId" value={requestId} />
+              <button className="btn secondary small" type="submit">
+                Re-draft failed agents ({fallbackCount})
+              </button>
+            </form>
+          )}
+        </div>
       )}
 
       {!canValidate && ordered.length > 0 && !allValidated && (
