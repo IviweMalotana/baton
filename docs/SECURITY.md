@@ -228,8 +228,8 @@ after seven days by the worker, with a cancellable grace period.
   after repeated failures.
 - Stateless JWT session, 7 days, HttpOnly/SameSite=Lax/Secure.
 - Roles with server-side enforcement; members can be invited and removed.
-- No MFA, no SSO, no session list, no self-serve password reset flow in-product
-  (support-assisted).
+- No SSO, no session list, no self-serve password reset flow in-product
+  (support-assisted). TOTP MFA and “sign out everywhere” are available.
 - Workspace export and deletion are self-serve for the owner; ownership transfer
   is not built.
 
