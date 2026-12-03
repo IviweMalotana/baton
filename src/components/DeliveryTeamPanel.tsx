@@ -4,8 +4,9 @@ import {
   validateAllDeliveryTasks,
   validateDeliveryTask,
 } from "@/app/actions/delivery-team";
+import { TEAM_TASK_SPECS } from "@/lib/agents/deliveryTeam";
 
-/** The eight specialist handoffs in the order a sprint picks them up. */
+/** The specialist roles in the order a sprint picks them up. */
 export const DELIVERY_TEAM_ROLES = [
   "ux",
   "copy",
@@ -31,11 +32,14 @@ export const DELIVERY_ROLE_LABELS: Record<string, string> = {
 
 export interface DeliveryTaskView {
   id: string;
+  key: string;
   role: string;
   title: string;
   brief: string;
   output: string;
   status: string;
+  sortOrder: number;
+  dependsOn: string[];
   validationNote: string | null;
   model: string | null;
   validatedAt: string | null;
@@ -45,9 +49,8 @@ function roleLabel(role: string): string {
   return DELIVERY_ROLE_LABELS[role] ?? role;
 }
 
-function roleOrder(role: string): number {
-  const index = (DELIVERY_TEAM_ROLES as readonly string[]).indexOf(role);
-  return index === -1 ? DELIVERY_TEAM_ROLES.length : index;
+function specTitle(key: string): string {
+  return TEAM_TASK_SPECS.find((spec) => spec.key === key)?.title ?? key;
 }
 
 function statusBadge(status: string): string {
@@ -72,9 +75,9 @@ function formatDate(value: string): string {
 }
 
 /**
- * The BA delivery-team review: every specialist's draft, the validation gate
- * and the Start build control. Server component — the forms post to the
- * delivery-team server actions.
+ * The BA delivery-team review: every specialist task, its dependencies, the
+ * validation gate and the Start build control. Server component — the forms
+ * post to the delivery-team server actions.
  */
 export function DeliveryTeamPanel({
   requestId,
@@ -92,19 +95,22 @@ export function DeliveryTeamPanel({
   teamValidatedAt: string | null;
 }) {
   const ordered = [...tasks].sort(
-    (a, b) => roleOrder(a.role) - roleOrder(b.role)
+    (a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key)
+  );
+  const byKey = new Map(
+    tasks.filter((task) => task.key).map((task) => [task.key, task])
   );
 
-  const validatedRoles = new Set(
-    tasks.filter((task) => task.status === "validated").map((task) => task.role)
+  const total = Math.max(TEAM_TASK_SPECS.length, tasks.length);
+  const validatedCount = tasks.filter((task) => task.status === "validated").length;
+  const allValidated = TEAM_TASK_SPECS.every(
+    (spec) => byKey.get(spec.key)?.status === "validated"
   );
-  const validatedCount = Math.min(
-    validatedRoles.size,
-    DELIVERY_TEAM_ROLES.length
-  );
-  const allValidated = DELIVERY_TEAM_ROLES.every((role) =>
-    validatedRoles.has(role)
-  );
+
+  const blockersFor = (task: DeliveryTaskView): string[] =>
+    task.dependsOn
+      .filter((key) => byKey.get(key)?.status !== "validated")
+      .map(specTitle);
 
   const decision = productDecision?.decision ?? null;
   const decisionValidated = Boolean(productDecision?.validatedAt);
@@ -114,12 +120,12 @@ export function DeliveryTeamPanel({
   if (tasks.length === 0) {
     blockers.push("No specialist handoffs have been drafted yet.");
   } else {
-    const missing = DELIVERY_TEAM_ROLES.filter(
-      (role) => !tasks.some((task) => task.role === role)
-    );
+    const missing = TEAM_TASK_SPECS.filter((spec) => !byKey.has(spec.key));
     if (missing.length > 0) {
       blockers.push(
-        `Waiting on ${missing.map((role) => roleLabel(role)).join(", ")}.`
+        `Waiting on ${missing.length} undrafted task(s): ${missing
+          .map((spec) => spec.title)
+          .join(", ")}.`
       );
     }
     const pending = ordered.filter((task) => task.status !== "validated");
@@ -127,9 +133,7 @@ export function DeliveryTeamPanel({
       blockers.push(
         `${pending.length} handoff${pending.length === 1 ? "" : "s"} still ${
           pending.length === 1 ? "needs" : "need"
-        } the BA's validation (${pending
-          .map((task) => roleLabel(task.role))
-          .join(", ")}).`
+        } the BA's validation.`
       );
     }
   }
@@ -152,13 +156,14 @@ export function DeliveryTeamPanel({
         <h3 style={{ margin: 0 }}>Delivery team</h3>
         <div className="spacer" />
         <span className="badge role">
-          {validatedCount}/{DELIVERY_TEAM_ROLES.length} validated
+          {validatedCount}/{total} validated
         </span>
       </div>
       <p className="small muted" style={{ marginTop: 4 }}>
-        UX, copy, engineering, DevOps, QA, release and docs draft their slice of
-        the sprint. The build starts only after the BA validates every handoff
-        and the product decision is a validated NOW.
+        UX, copy, engineering, DevOps, QA, release and docs own specialist tasks
+        with explicit dependencies. A task can only be validated after the work
+        it depends on, and the build starts only when every task is validated and
+        the product decision is a validated NOW.
       </p>
       {teamValidatedAt && (
         <p className="small muted" style={{ marginTop: 0 }}>
@@ -172,90 +177,115 @@ export function DeliveryTeamPanel({
         </p>
       ) : (
         <ul className="knowledge-list">
-          {ordered.map((task) => (
-            <li key={task.id}>
-              <div className="knowledge-title">
-                <span className="badge role">{roleLabel(task.role)}</span>
-                <span>{task.title}</span>
-                <span className={`badge ${statusBadge(task.status)}`}>
-                  {statusLabel(task.status)}
-                </span>
-              </div>
-
-              {task.brief && (
-                <p className="small muted" style={{ marginBottom: 4 }}>
-                  {task.brief}
-                </p>
-              )}
-
-              {task.output && (
-                <details style={{ marginBottom: 6 }}>
-                  <summary className="small" style={{ cursor: "pointer" }}>
-                    Draft output
-                    {task.model ? (
-                      <span className="muted"> · {task.model}</span>
-                    ) : null}
-                  </summary>
-                  <pre>{task.output}</pre>
-                </details>
-              )}
-
-              {task.validatedAt && (
-                <p className="small muted" style={{ marginBottom: 4 }}>
-                  Validated {formatDate(task.validatedAt)}.
-                </p>
-              )}
-
-              {task.validationNote && (
-                <p className="small" style={{ marginBottom: 4 }}>
-                  <strong>BA note:</strong> {task.validationNote}
-                </p>
-              )}
-
-              {canValidate && task.status !== "validated" && (
-                <div
-                  className="row"
-                  style={{ gap: 8, flexWrap: "wrap", marginTop: 6 }}
-                >
-                  <form
-                    action={validateDeliveryTask}
-                    className="row"
-                    style={{ gap: 6, flexWrap: "wrap" }}
-                  >
-                    <input type="hidden" name="taskId" value={task.id} />
-                    <input
-                      className="form-input"
-                      name="note"
-                      placeholder="Optional note"
-                      aria-label={`Validation note for ${roleLabel(task.role)}`}
-                      style={{ maxWidth: 200 }}
-                    />
-                    <button className="btn success small" type="submit">
-                      Validate
-                    </button>
-                  </form>
-                  <form
-                    action={requestDeliveryTaskChanges}
-                    className="row"
-                    style={{ gap: 6, flexWrap: "wrap" }}
-                  >
-                    <input type="hidden" name="taskId" value={task.id} />
-                    <input
-                      className="form-input"
-                      name="note"
-                      placeholder="What needs changing"
-                      aria-label={`Change request for ${roleLabel(task.role)}`}
-                      required
-                      style={{ maxWidth: 240 }}
-                    />
-                    <button className="btn danger small" type="submit">
-                      Request changes
-                    </button>
-                  </form>
+          {ordered.map((task) => {
+            const dependencies = task.dependsOn;
+            const blocking = blockersFor(task);
+            return (
+              <li key={task.id}>
+                <div className="knowledge-title">
+                  <span className="badge role">{roleLabel(task.role)}</span>
+                  <span>{task.title}</span>
+                  <span className={`badge ${statusBadge(task.status)}`}>
+                    {statusLabel(task.status)}
+                  </span>
                 </div>
-              )}
-            </li>
-          ))}
+
+                {dependencies.length > 0 && (
+                  <p className="small muted" style={{ marginBottom: 4 }}>
+                    Depends on {dependencies.map(specTitle).join(", ")}
+                    {task.status === "validated"
+                      ? ""
+                      : blocking.length > 0
+                        ? ` — waiting on ${blocking.join(", ")}`
+                        : " — satisfied"}
+                  </p>
+                )}
+
+                {task.brief && (
+                  <details style={{ marginBottom: 4 }}>
+                    <summary className="small" style={{ cursor: "pointer" }}>
+                      Assignment brief
+                    </summary>
+                    <pre>{task.brief}</pre>
+                  </details>
+                )}
+
+                {task.output && (
+                  <details style={{ marginBottom: 6 }}>
+                    <summary className="small" style={{ cursor: "pointer" }}>
+                      Draft output
+                      {task.model ? (
+                        <span className="muted"> · {task.model}</span>
+                      ) : null}
+                    </summary>
+                    <pre>{task.output}</pre>
+                  </details>
+                )}
+
+                {task.validatedAt && (
+                  <p className="small muted" style={{ marginBottom: 4 }}>
+                    Validated {formatDate(task.validatedAt)}.
+                  </p>
+                )}
+
+                {task.validationNote && (
+                  <p className="small" style={{ marginBottom: 4 }}>
+                    <strong>BA note:</strong> {task.validationNote}
+                  </p>
+                )}
+
+                {canValidate && task.status !== "validated" && (
+                  <div
+                    className="row"
+                    style={{ gap: 8, flexWrap: "wrap", marginTop: 6 }}
+                  >
+                    {blocking.length === 0 ? (
+                      <form
+                        action={validateDeliveryTask}
+                        className="row"
+                        style={{ gap: 6, flexWrap: "wrap" }}
+                      >
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <input
+                          className="form-input"
+                          name="note"
+                          placeholder="Optional note"
+                          aria-label={`Validation note for ${task.title}`}
+                          style={{ maxWidth: 200 }}
+                        />
+                        <button className="btn success small" type="submit">
+                          Validate
+                        </button>
+                      </form>
+                    ) : (
+                      <span className="small muted">
+                        Validate becomes available once {blocking.join(", ")}{" "}
+                        {blocking.length === 1 ? "is" : "are"} validated.
+                      </span>
+                    )}
+                    <form
+                      action={requestDeliveryTaskChanges}
+                      className="row"
+                      style={{ gap: 6, flexWrap: "wrap" }}
+                    >
+                      <input type="hidden" name="taskId" value={task.id} />
+                      <input
+                        className="form-input"
+                        name="note"
+                        placeholder="What needs changing"
+                        aria-label={`Change request for ${task.title}`}
+                        required
+                        style={{ maxWidth: 240 }}
+                      />
+                      <button className="btn danger small" type="submit">
+                        Request changes
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -263,7 +293,7 @@ export function DeliveryTeamPanel({
         <form action={validateAllDeliveryTasks} style={{ marginTop: 10 }}>
           <input type="hidden" name="requestId" value={requestId} />
           <button className="btn secondary small" type="submit">
-            Validate all handoffs
+            Validate all ready handoffs
           </button>
         </form>
       )}

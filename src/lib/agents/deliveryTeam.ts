@@ -167,6 +167,227 @@ export function roleLabel(role: string): string {
   return TEAM_ROLE_SPECS[role as DeliveryRole]?.label ?? role;
 }
 
+/**
+ * One specialist task. A role owns one or more of these, and each task names the
+ * sibling tasks it depends on. `TEAM_TASK_SPECS` is already in dependency order,
+ * so the team can run top to bottom and later tasks can read earlier handoffs.
+ */
+export interface TeamTaskSpec {
+  /** Stable key within a request; also the dependency reference. */
+  key: string;
+  role: DeliveryRole;
+  /** Human task title, shown with the request title and in dependency lists. */
+  title: string;
+  /** AgentRun step label for the live activity feed. */
+  step: string;
+  /** What this task's handoff must cover. */
+  focus: string[];
+  /** Sibling task keys that must be drafted and validated first. */
+  dependsOn: string[];
+}
+
+export const TEAM_TASK_SPECS: TeamTaskSpec[] = [
+  {
+    key: "ux-flow",
+    role: "ux",
+    title: "UX flow and states",
+    step: "Mapping the user flow and every screen state",
+    focus: [
+      "The end-to-end user flow from entry point to the success state",
+      "Screens and layout at desktop and mobile widths",
+      "Loading, empty, error and permission states",
+      "Accessibility notes (focus order, labels, contrast)",
+      "Open questions for the BA",
+    ],
+    dependsOn: [],
+  },
+  {
+    key: "ux-components",
+    role: "ux",
+    title: "Components and design-system assets",
+    step: "Selecting components and design-system assets to reuse",
+    focus: [
+      "Existing components and design-system assets to reuse, named exactly",
+      "Anatomy and variants for anything that must be added",
+      "Spacing, typography and colour usage from the company design rules",
+      "Prototype or screenshot references that anchor the design",
+      "Anything the design rules forbid",
+    ],
+    dependsOn: ["ux-flow"],
+  },
+  {
+    key: "copy-ui",
+    role: "copy",
+    title: "Interface copy",
+    step: "Writing interface labels and state copy",
+    focus: [
+      "Every new or changed label, heading, button and helper text per screen",
+      "Empty, loading, error, permission and success copy",
+      "Terminology and tone per the company copy rules",
+      "Character limits, truncation and localisation risks",
+      "Copy that the BRD implies but does not spell out",
+    ],
+    dependsOn: ["ux-flow"],
+  },
+  {
+    key: "copy-release-help",
+    role: "copy",
+    title: "Release and help-article language",
+    step: "Setting the release-note and help-article language",
+    focus: [
+      "Customer-facing language for the release note",
+      "Help-article voice, title style and terms of address",
+      "Preferred terms and banned words from the copy rules",
+      "Support macro wording for questions this change will create",
+      "Claims the team must not make",
+    ],
+    dependsOn: ["copy-ui"],
+  },
+  {
+    key: "backend-data",
+    role: "backend",
+    title: "Data model and migration",
+    step: "Drafting the data model and migration plan",
+    focus: [
+      "Schema changes, if any, with field types and defaults",
+      "Migration and backfill for existing rows",
+      "Constraints, indexes and integrity rules",
+      "How the migration rolls back safely",
+      "Data that must not be logged or exposed",
+    ],
+    dependsOn: [],
+  },
+  {
+    key: "backend-api",
+    role: "backend",
+    title: "API, permissions and failure modes",
+    step: "Drafting the API contract, permissions and failure modes",
+    focus: [
+      "Route/API contracts, request and response shapes",
+      "Validation and rejection rules",
+      "Permissions and company/tenant scoping",
+      "Idempotency, retries and error taxonomy",
+      "Backend test notes",
+    ],
+    dependsOn: ["backend-data"],
+  },
+  {
+    key: "frontend-ui",
+    role: "frontend",
+    title: "Frontend components and state",
+    step: "Drafting the frontend component and state plan",
+    focus: [
+      "Components to add or change, and the files they live in",
+      "Client and server state handling",
+      "Form validation, loading and disabled states",
+      "Responsive behaviour and breakpoints",
+      "Component/unit test notes",
+    ],
+    dependsOn: ["ux-components", "copy-ui"],
+  },
+  {
+    key: "frontend-integration",
+    role: "frontend",
+    title: "Frontend integration and error handling",
+    step: "Drafting the frontend integration and error handling",
+    focus: [
+      "How the UI calls the API and what it sends back",
+      "Retry, timeout and partial-failure behaviour",
+      "Optimistic or cached state, if used",
+      "Whether a feature flag or staged rollout is needed",
+      "End-to-end test notes for the wired flow",
+    ],
+    dependsOn: ["frontend-ui", "backend-api"],
+  },
+  {
+    key: "devops-release",
+    role: "devops",
+    title: "Deploy, observability and rollback",
+    step: "Drafting the deploy, observability and rollback plan",
+    focus: [
+      "Deploy path and environment variables",
+      "Secrets to add or rotate (names only, never values)",
+      "Observability: logs, metrics and alerts",
+      "Rollback plan and runbook steps",
+      "Work only a human or an MCP tool can action",
+    ],
+    dependsOn: ["backend-api"],
+  },
+  {
+    key: "qa-plan",
+    role: "qa",
+    title: "Test plan and traceability",
+    step: "Writing the test plan and acceptance traceability",
+    focus: [
+      "A test per acceptance criterion",
+      "A traceability table (criterion → test)",
+      "Test data and environment needs",
+      "Regression risk areas",
+      "Automation candidates",
+    ],
+    dependsOn: ["frontend-ui", "backend-api"],
+  },
+  {
+    key: "qa-edge",
+    role: "qa",
+    title: "Edge cases and exploratory charters",
+    step: "Exploring edge cases and automation candidates",
+    focus: [
+      "Boundary, empty, limit and concurrency cases",
+      "Permission and tenant-crossing attempts",
+      "Network failure and slow-response behaviour",
+      "Time zone, currency and localisation cases",
+      "Exploratory charters and automation candidates",
+    ],
+    dependsOn: ["qa-plan"],
+  },
+  {
+    key: "release-notes",
+    role: "release",
+    title: "Release notes",
+    step: "Drafting customer, technical and internal release notes",
+    focus: [
+      "A customer-facing release note",
+      "A technical note for engineers and support",
+      "An internal note covering rollout, risks and dependencies",
+      "Follow-ups the team still owes",
+    ],
+    dependsOn: ["qa-edge", "copy-release-help"],
+  },
+  {
+    key: "docs-help",
+    role: "docs",
+    title: "Help article",
+    step: "Drafting the help article",
+    focus: [
+      "Help-article title and audience",
+      "Step-by-step instructions",
+      "FAQs",
+      "Screenshots or assets needed",
+      "Where the article should live in the help centre",
+    ],
+    dependsOn: ["copy-release-help", "qa-plan"],
+  },
+];
+
+/** The task spec for a key, or undefined for a legacy/unknown key. */
+export function taskSpec(key: string | null | undefined): TeamTaskSpec | undefined {
+  return TEAM_TASK_SPECS.find((spec) => spec.key === key);
+}
+
+/** Parse a `dependsOn` JSON column, tolerating legacy empty values. */
+export function parseDependsOn(value: string | null | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.map((item) => String(item).trim()).filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export type AssetKind =
   | "prototype"
   | "screenshot"
@@ -278,9 +499,12 @@ export interface TaskBriefInput {
 }
 
 export interface TeamTaskDraft {
+  key: string;
   role: DeliveryRole;
   title: string;
   brief: string;
+  focus: string[];
+  dependsOn: string[];
   sortOrder: number;
   step: string;
 }
@@ -289,10 +513,10 @@ const MAX_BRIEF_DESCRIPTION = 1200;
 const MAX_BRIEF_NARRATIVE = 1800;
 
 /**
- * Build one deterministic assignment per specialist role from the approved BRD
+ * Build one deterministic assignment per specialist task from the approved BRD
  * and the implementation plan. The brief is what the BA reviews alongside the
  * agent's output, so it names the work explicitly instead of saying
- * "do the feature".
+ * "do the feature", and it names the sibling handoffs this task depends on.
  */
 export function buildTaskBriefs(
   request: TaskBriefInput,
@@ -321,15 +545,25 @@ export function buildTaskBriefs(
     "Reuse only approved company assets — do not invent a design system, component or brand voice.",
   ].filter(Boolean);
 
-  return TEAM_ROLES.map((role, index) => {
-    const spec = TEAM_ROLE_SPECS[role];
+  return TEAM_TASK_SPECS.map((spec, index) => {
+    const roleSpec = TEAM_ROLE_SPECS[spec.role];
+    const dependencyLines = spec.dependsOn.map((key) => {
+      const dependency = taskSpec(key);
+      return dependency
+        ? `- ${dependency.title} (${dependency.key}) — read that handoff before drafting`
+        : `- ${key}`;
+    });
+
     const brief = [
       "## Assignment",
-      `You are the ${spec.label}. Produce the ${spec.label.toLowerCase()} handoff for this request.`,
+      `You are the ${roleSpec.label}. Produce one handoff task: "${spec.title}".`,
       "",
       "## What this handoff must cover",
       ...spec.focus.map((f) => `- ${f}`),
       "",
+      ...(dependencyLines.length > 0
+        ? ["## Depends on", ...dependencyLines, ""]
+        : []),
       "## Request",
       `Title: ${request.title}`,
       description,
@@ -358,9 +592,12 @@ export function buildTaskBriefs(
     ].join("\n");
 
     return {
-      role,
-      title: `${spec.titlePrefix} — ${request.title}`,
+      key: spec.key,
+      role: spec.role,
+      title: `${spec.title} — ${request.title}`,
       brief,
+      focus: spec.focus,
+      dependsOn: spec.dependsOn,
       sortOrder: index,
       step: spec.step,
     };
@@ -389,6 +626,7 @@ export interface NormalizedTeamTask extends TeamTaskDraft {
 }
 
 export interface ExistingTeamTask {
+  key?: string | null;
   role: string;
   status: string;
   output: string;
@@ -408,7 +646,7 @@ export function buildFallbackOutput(draft: TeamTaskDraft, reason: string): strin
     `Task: ${draft.title}`,
     "",
     "Work this handoff still owes:",
-    ...spec.focus.map((f) => `- ${f}`),
+    ...draft.focus.map((f) => `- ${f}`),
     "",
     "This is a deterministic fallback, not agent output. The BA must review it, " +
       "request changes or re-run the team before the build starts. It is not validated.",
@@ -416,22 +654,41 @@ export function buildFallbackOutput(draft: TeamTaskDraft, reason: string): strin
 }
 
 /**
- * Merge the eight deterministic drafts with whatever each agent produced,
- * covering missing roles with a labelled fallback. Tasks the BA already
- * validated are kept — re-running the team never silently invalidates or
- * overwrites an approval.
+ * Merge the deterministic drafts with whatever each task's agent produced,
+ * covering missing tasks with a labelled fallback. Tasks the BA already
+ * validated are kept by key — re-running the team never silently invalidates or
+ * overwrites an approval. Legacy rows without a key are matched by role.
  */
 export function normalizeTeamTasks(
   drafts: TeamTaskDraft[],
-  outputs: Partial<Record<DeliveryRole, RoleOutput>>,
-  existing: ExistingTeamTask[] = []
+  outputs: Record<string, RoleOutput> = {},
+  existing: ExistingTeamTask[] = [],
+  /**
+   * Keys whose existing draft output should be kept as-is because this run was
+   * only re-drafting specific tasks (for example a BA change request).
+   */
+  preserve: Set<string> = new Set()
 ): NormalizedTeamTask[] {
-  const existingByRole = new Map(existing.map((t) => [t.role, t]));
+  const existingByKey = new Map(
+    existing.filter((task) => task.key).map((task) => [task.key as string, task])
+  );
+  const legacyByRole = new Map(
+    existing.filter((task) => !task.key).map((task) => [task.role, task])
+  );
+  // A keyless legacy row can only stand in for its role's first task.
+  const firstKeyByRole = new Map<string, string>();
+  for (const spec of TEAM_TASK_SPECS) {
+    if (!firstKeyByRole.has(spec.role)) firstKeyByRole.set(spec.role, spec.key);
+  }
 
   return [...drafts]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((draft) => {
-      const prior = existingByRole.get(draft.role);
+      const legacy =
+        firstKeyByRole.get(draft.role) === draft.key
+          ? legacyByRole.get(draft.role)
+          : undefined;
+      const prior = existingByKey.get(draft.key) ?? legacy;
       if (prior?.status === "validated" && prior.output.trim()) {
         return {
           ...draft,
@@ -440,13 +697,21 @@ export function normalizeTeamTasks(
           status: "validated" as const,
         };
       }
-      const produced = outputs[draft.role];
+      if (preserve.has(draft.key) && prior?.output.trim()) {
+        return {
+          ...draft,
+          output: prior.output,
+          model: prior.model ?? "unknown",
+          status: (prior.status === "changes" ? "changes" : "drafted") as DeliveryTaskStatus,
+        };
+      }
+      const produced = outputs[draft.key];
       const output = produced?.output?.trim();
       if (output) {
         return {
           ...draft,
           output,
-          model: produced?.model ?? "unknown",
+          model: produced.model ?? "unknown",
           status: "drafted" as const,
         };
       }
@@ -464,7 +729,9 @@ export function normalizeTeamTasks(
 // ---------------------------------------------------------------------------
 
 export interface TeamGateTask {
+  key?: string | null;
   role: string;
+  title?: string | null;
   status: string;
 }
 
@@ -475,47 +742,84 @@ export interface TeamGateDecision {
 
 export interface TeamGateResult {
   ready: boolean;
-  missingRoles: DeliveryRole[];
+  /** Spec keys with no task row at all. */
+  missingKeys: string[];
+  /** Spec keys whose task exists but is not validated. */
+  unvalidatedKeys: string[];
+  /** Role-level summary kept for logs: roles with unfinished work. */
   unvalidatedRoles: string[];
   reason: string;
 }
 
+function taskKeyForSpec(task: TeamGateTask): string {
+  if (task.key) return task.key;
+  // Legacy rows predate task keys: attribute them to the role's first task.
+  return TEAM_TASK_SPECS.find((spec) => spec.role === task.role)?.key ?? task.role;
+}
+
+function labelForKeys(keys: string[]): string {
+  return keys
+    .map((key) => TEAM_TASK_SPECS.find((spec) => spec.key === key)?.title ?? key)
+    .join(", ");
+}
+
 /**
- * The single source of truth for "may the builder run?". All eight roles must
- * exist and be validated, and the product owner decision must be accepted as
- * NOW. Anything else keeps the request at team review.
+ * The single source of truth for "may the builder run?". Every specialist task
+ * must exist and be validated, and the product owner decision must be accepted
+ * as NOW. Anything else keeps the request at team review.
  */
 export function teamGateStatus(
   tasks: TeamGateTask[],
   decision: TeamGateDecision | null | undefined
 ): TeamGateResult {
-  const present = new Set(tasks.map((t) => t.role));
-  const missingRoles = TEAM_ROLES.filter((r) => !present.has(r));
-  const unvalidatedRoles = TEAM_ROLES.filter((role) => {
-    if (!present.has(role)) return false;
-    return tasks.some((t) => t.role === role && t.status !== "validated");
-  });
+  const byKey = new Map<string, TeamGateTask>();
+  for (const task of tasks) {
+    const key = taskKeyForSpec(task);
+    if (!byKey.has(key)) byKey.set(key, task);
+  }
 
-  if (missingRoles.length > 0) {
+  const missingKeys = TEAM_TASK_SPECS.filter((spec) => !byKey.has(spec.key)).map(
+    (spec) => spec.key
+  );
+  const unvalidatedKeys = TEAM_TASK_SPECS.filter((spec) => {
+    const task = byKey.get(spec.key);
+    return Boolean(task) && task!.status !== "validated";
+  }).map((spec) => spec.key);
+  const unvalidatedRoles = Array.from(
+    new Set(
+      unvalidatedKeys
+        .map((key) => TEAM_TASK_SPECS.find((spec) => spec.key === key)?.role)
+        .filter((role): role is DeliveryRole => Boolean(role))
+    )
+  );
+
+  if (missingKeys.length > 0) {
     return {
       ready: false,
-      missingRoles,
+      missingKeys,
+      unvalidatedKeys,
       unvalidatedRoles,
-      reason: `The delivery team is incomplete — missing ${missingRoles.join(", ")}. Builds stay blocked until every role has a task.`,
+      reason: `The delivery team is incomplete — ${missingKeys.length} task(s) have not been drafted: ${labelForKeys(
+        missingKeys
+      )}. Builds stay blocked until every task exists.`,
     };
   }
-  if (unvalidatedRoles.length > 0) {
+  if (unvalidatedKeys.length > 0) {
     return {
       ready: false,
-      missingRoles,
+      missingKeys,
+      unvalidatedKeys,
       unvalidatedRoles,
-      reason: `${unvalidatedRoles.length} specialist handoff(s) still need BA validation: ${unvalidatedRoles.join(", ")}.`,
+      reason: `${unvalidatedKeys.length} handoff(s) still need BA validation: ${labelForKeys(
+        unvalidatedKeys
+      )}.`,
     };
   }
   if (!decision || !decision.validatedAt) {
     return {
       ready: false,
-      missingRoles,
+      missingKeys,
+      unvalidatedKeys,
       unvalidatedRoles,
       reason:
         "The product owner decision has not been accepted by the BA. Accept or override it before building.",
@@ -524,17 +828,40 @@ export function teamGateStatus(
   if (decision.decision !== "NOW") {
     return {
       ready: false,
-      missingRoles,
+      missingKeys,
+      unvalidatedKeys,
       unvalidatedRoles,
       reason: `The product owner decision is ${decision.decision}. Only a validated NOW decision can enter the build.`,
     };
   }
   return {
     ready: true,
-    missingRoles,
+    missingKeys,
+    unvalidatedKeys,
     unvalidatedRoles,
-    reason: "All eight handoffs are validated and the product owner decision is NOW.",
+    reason: `All ${TEAM_TASK_SPECS.length} handoffs are validated and the product owner decision is NOW.`,
   };
+}
+
+/**
+ * Which dependencies still block a task? Used by the BA actions and the review
+ * UI so a task is never validated before the work it builds on.
+ */
+export function blockingDependencies(
+  task: { key?: string | null; dependsOn?: string | null },
+  tasks: { key?: string | null; title: string; status: string }[]
+): { key: string; title: string }[] {
+  const byKey = new Map(
+    tasks.filter((row) => row.key).map((row) => [row.key as string, row])
+  );
+  return parseDependsOn(task.dependsOn).flatMap((key) => {
+    const dependency = byKey.get(key);
+    if (!dependency) {
+      return [{ key, title: taskSpec(key)?.title ?? key }];
+    }
+    if (dependency.status === "validated") return [];
+    return [{ key, title: dependency.title }];
+  });
 }
 
 const MAX_DELIVERY_NOTE_ONE = 1800;
@@ -824,7 +1151,8 @@ function buildRolePrompt(args: {
 export async function runDeliveryTeam(
   ctx: AgentContext,
   plan: PlanResult,
-  brd: BrdResult
+  brd: BrdResult,
+  options: { redoKeys?: string[] } = {}
 ): Promise<DeliveryTask[]> {
   const requestId = ctx.request.id;
 
@@ -837,17 +1165,38 @@ export async function runDeliveryTeam(
       requestId,
       role: "ba",
       status: "running",
-      step: "Assigning the sprint across UX, copy, engineering, DevOps, QA, release and docs",
+      step: `Assigning ${TEAM_TASK_SPECS.length} sprint tasks across UX, copy, engineering, DevOps, QA, release and docs`,
       model: pickModel("ba", ctx.modelRouting).model,
     },
   });
 
+  // Legacy rows predate task keys. Keep an approved handoff by mapping it onto
+  // the first task for its role; drop stale drafts so they cannot duplicate.
+  const legacy = await db.deliveryTask.findMany({
+    where: { requestId, key: "" },
+  });
+  for (const row of legacy) {
+    const target = TEAM_TASK_SPECS.find((spec) => spec.role === row.role);
+    if (row.status === "validated" && target) {
+      await db.deliveryTask
+        .update({
+          where: { id: row.id },
+          data: { key: target.key, dependsOn: JSON.stringify(target.dependsOn) },
+        })
+        .catch(() => undefined);
+    } else {
+      await db.deliveryTask.delete({ where: { id: row.id } });
+    }
+  }
+
   const [existing, assets] = await Promise.all([
-    db.deliveryTask.findMany({ where: { requestId } }),
+    db.deliveryTask.findMany({ where: { requestId }, orderBy: { sortOrder: "asc" } }),
     loadCompanyAssets(ctx.request.companyId),
   ]);
-  const validatedRoles = new Set(
-    existing.filter((t) => t.status === "validated" && t.output.trim()).map((t) => t.role)
+  const validatedKeys = new Set(
+    existing
+      .filter((task) => task.key && task.status === "validated" && task.output.trim())
+      .map((task) => task.key)
   );
 
   const drafts = buildTaskBriefs(
@@ -869,29 +1218,31 @@ export async function runDeliveryTeam(
     },
   });
   await ctx.log(
-    `BA assigned the sprint to ${TEAM_ROLES.length} specialists.`,
-    { roles: TEAM_ROLES }
+    `BA assigned ${drafts.length} sprint tasks across ${TEAM_ROLES.length} specialists.`,
+    { roles: TEAM_ROLES, tasks: drafts.map((draft) => draft.key) }
   );
 
-  // 3. Run each specialist sequentially so later roles can build on earlier
-  //    handoffs. Failures are contained per role.
-  const outputs: Partial<Record<DeliveryRole, RoleOutput>> = {};
-  const priorParts: string[] = [];
-  let priorChars = 0;
+  // 3. Run each task sequentially in dependency order so every handoff can read
+  //    the work it depends on. Failures are contained per task. A targeted
+  //    re-draft skips tasks that already have a draft.
+  const outputs: Record<string, RoleOutput> = {};
+  const redo = options.redoKeys ? new Set(options.redoKeys) : null;
 
   for (const draft of drafts) {
-    if (validatedRoles.has(draft.role)) {
-      const kept = existing.find((t) => t.role === draft.role);
-      if (kept) {
-        priorParts.push(
-          `### ${roleLabel(draft.role)}\n${truncate(kept.output.trim(), MAX_PRIOR_ONE)}`
-        );
-        priorChars += Math.min(kept.output.length, MAX_PRIOR_ONE);
-      }
-      await ctx.log(`Keeping the BA-validated ${roleLabel(draft.role)} handoff.`);
+    if (validatedKeys.has(draft.key)) {
+      await ctx.log(`Keeping the BA-validated ${draft.title} handoff.`, {
+        key: draft.key,
+      });
       continue;
     }
 
+    const priorRow = existing.find((task) => task.key === draft.key);
+    if (redo && !redo.has(draft.key) && priorRow?.output.trim()) {
+      await ctx.log(`Keeping the existing ${draft.title} draft.`, { key: draft.key });
+      continue;
+    }
+
+    const prior = dependencyContext(draft, outputs, existing);
     const model = pickModel(draft.role, ctx.modelRouting).model;
     const run = await db.agentRun.create({
       data: {
@@ -914,7 +1265,7 @@ export async function runDeliveryTeam(
         brd,
         plan,
         assetContext: buildAssetContext(draft.role, assets),
-        prior: priorChars > 0 ? priorParts.join("\n\n") : "",
+        prior,
       });
       const text = (
         await runAgentText({
@@ -924,12 +1275,12 @@ export async function runDeliveryTeam(
         })
       ).trim();
       if (!text) throw new Error("the model returned an empty handoff");
-      outputs[draft.role] = { output: text, model };
+      outputs[draft.key] = { output: text, model };
     } catch (err) {
       runError = (err as Error).message;
       await ctx.log(
-        `${roleLabel(draft.role)} agent failed (${runError}); deterministic fallback recorded — needs BA review.`,
-        { role: draft.role, error: runError }
+        `${draft.title} agent failed (${runError}); deterministic fallback recorded — needs BA review.`,
+        { key: draft.key, role: draft.role, error: runError }
       );
     }
 
@@ -937,30 +1288,37 @@ export async function runDeliveryTeam(
       where: { id: run.id },
       data: { status: runError ? "error" : "done", finishedAt: new Date(), error: runError },
     });
-
-    const produced = outputs[draft.role];
-    if (produced && priorChars < MAX_PRIOR_TOTAL) {
-      priorParts.push(
-        `### ${roleLabel(draft.role)}\n${truncate(produced.output, MAX_PRIOR_ONE)}`
-      );
-      priorChars += Math.min(produced.output.length, MAX_PRIOR_ONE);
-    }
   }
 
   // 4. Normalize (fill any gap with a labelled fallback) and persist one task
-  //    per role. Status is always "drafted" unless the BA already validated it.
-  const normalized = normalizeTeamTasks(drafts, outputs, existing);
+  //    per spec key. Status is always "drafted" unless the BA already validated it.
+  const preserved = new Set(
+    existing
+      .filter((task) => task.key && task.output.trim() && !outputs[task.key])
+      .map((task) => task.key as string)
+  );
+  const normalized = normalizeTeamTasks(drafts, outputs, existing, preserved);
+  const keepKeys = new Set(drafts.map((draft) => draft.key));
+
   for (const task of normalized) {
     await db.deliveryTask.upsert({
-      where: { requestId_role: { requestId, role: task.role } },
+      where: {
+        requestId_role_key: {
+          requestId,
+          role: task.role,
+          key: task.key,
+        },
+      },
       create: {
         requestId,
         role: task.role,
+        key: task.key,
         title: task.title,
         brief: task.brief,
         output: task.output,
         status: task.status,
         sortOrder: task.sortOrder,
+        dependsOn: JSON.stringify(task.dependsOn),
         model: task.model,
       },
       update: {
@@ -969,23 +1327,61 @@ export async function runDeliveryTeam(
         output: task.output,
         status: task.status,
         sortOrder: task.sortOrder,
+        dependsOn: JSON.stringify(task.dependsOn),
         model: task.model,
       },
     });
-    await ctx.log(`${roleLabel(task.role)} handoff ${task.status} (${task.model}).`, {
+    await ctx.log(`${task.title} handoff ${task.status} (${task.model}).`, {
+      key: task.key,
       role: task.role,
       model: task.model,
       fallback: task.model === "fallback",
     });
   }
 
+  // Stale drafts from an older task set are removed; validated rows are kept.
+  await db.deliveryTask.deleteMany({
+    where: {
+      requestId,
+      key: { notIn: [...keepKeys] },
+      status: { not: "validated" },
+    },
+  });
+
   const tasks = await db.deliveryTask.findMany({
     where: { requestId },
     orderBy: { sortOrder: "asc" },
   });
   await ctx.log(
-    `Delivery team finished: ${tasks.length} handoff(s) ready for BA validation.`,
-    { roles: tasks.map((t) => t.role) }
+    `Delivery team finished: ${tasks.length} handoff task(s) ready for BA validation.`,
+    { tasks: tasks.map((t) => t.key || t.role) }
   );
   return tasks;
+}
+
+/**
+ * The dependency handoffs for one task, preferring freshly produced output and
+ * falling back to already-validated rows. Capped so prompts stay bounded.
+ */
+function dependencyContext(
+  draft: TeamTaskDraft,
+  outputs: Record<string, RoleOutput>,
+  existing: { key: string; output: string; status: string }[]
+): string {
+  const parts: string[] = [];
+  let used = 0;
+
+  for (const key of draft.dependsOn) {
+    if (used >= MAX_PRIOR_TOTAL) break;
+    const fresh = outputs[key];
+    const kept = existing.find((task) => task.key === key && task.status === "validated");
+    const output = fresh?.output?.trim() || kept?.output?.trim();
+    if (!output) continue;
+    const dependency = taskSpec(key);
+    const block = `### ${dependency?.title ?? key} (${key})\n${truncate(output, MAX_PRIOR_ONE)}`;
+    parts.push(block);
+    used += Math.min(output.length, MAX_PRIOR_ONE);
+  }
+
+  return parts.join("\n\n");
 }

@@ -9,7 +9,8 @@ import { logEvent } from "@/lib/agents/orchestrator";
 import { enqueue } from "@/lib/queue";
 import {
   PRODUCT_DECISIONS,
-  TEAM_ROLES,
+  TEAM_TASK_SPECS,
+  blockingDependencies,
   roleLabel,
   teamGateStatus,
   type ProductDecisionValue,
@@ -40,6 +41,7 @@ async function loadTask(taskId: string, companyId: string) {
   if (!taskId) return null;
   return db.deliveryTask.findFirst({
     where: { id: taskId, request: { companyId } },
+    include: { request: { select: { status: true } } },
   });
 }
 
@@ -59,6 +61,27 @@ export async function validateDeliveryTask(formData: FormData): Promise<void> {
   const task = await loadTask(taskId, user.companyId);
   if (!task) redirect("/requests");
 
+  // A task cannot be approved before the work it depends on. This is the BA
+  // controlling movement through the sprint, not just a UI hint.
+  const siblings = await db.deliveryTask.findMany({
+    where: { requestId: task.requestId },
+    select: { key: true, title: true, status: true },
+  });
+  const blockers = blockingDependencies(task, siblings);
+  if (blockers.length > 0) {
+    await logEvent(
+      task.requestId,
+      "team",
+      `Cannot validate "${task.title}" yet — waiting on ${blockers
+        .map((blocker) => blocker.title)
+        .join(", ")}.`,
+      { key: task.key, blockedBy: blockers.map((blocker) => blocker.key) },
+      "warn"
+    );
+    revalidatePath(backToRequest(task.requestId));
+    redirect(backToRequest(task.requestId));
+  }
+
   await db.deliveryTask.update({
     where: { id: task.id },
     data: {
@@ -71,8 +94,8 @@ export async function validateDeliveryTask(formData: FormData): Promise<void> {
   await logEvent(
     task.requestId,
     "team",
-    `${user.name ?? user.email} validated the ${roleLabel(task.role)} handoff.`,
-    note ? { role: task.role, note } : { role: task.role }
+    `${user.name ?? user.email} validated "${task.title}" (${roleLabel(task.role)}).`,
+    note ? { key: task.key, role: task.role, note } : { key: task.key, role: task.role }
   );
 
   revalidatePath(backToRequest(task.requestId));
@@ -113,15 +136,28 @@ export async function requestDeliveryTaskChanges(formData: FormData): Promise<vo
   await logEvent(
     task.requestId,
     "team",
-    `${user.name ?? user.email} requested changes to the ${roleLabel(task.role)} handoff.`,
-    { role: task.role, note }
+    `${user.name ?? user.email} requested changes to "${task.title}" (${roleLabel(task.role)}).`,
+    { key: task.key, role: task.role, note }
   );
+
+  // The specialist re-drafts in the background through the normal pipeline.
+  if (
+    task.request.status === "TEAM_PLANNING" ||
+    task.request.status === "AWAITING_TEAM_VALIDATION"
+  ) {
+    await enqueue("after_approval", task.requestId);
+    await logEvent(task.requestId, "team", "Re-draft queued for the changed handoff.");
+  }
 
   revalidatePath(backToRequest(task.requestId));
   redirect(backToRequest(task.requestId));
 }
 
-/** Validate every handoff that is still a fresh draft for this request. */
+/**
+ * Validate every handoff that is still a fresh draft, in dependency order. A
+ * task whose dependency is still a draft waits for the next round, so this can
+ * never validate a task ahead of the work it builds on.
+ */
 export async function validateAllDeliveryTasks(formData: FormData): Promise<void> {
   const user = await requireUser();
   if (!can.runPipeline(user.role)) redirect("/requests");
@@ -130,23 +166,44 @@ export async function validateAllDeliveryTasks(formData: FormData): Promise<void
   const request = await loadRequest(requestId, user.companyId);
   if (!request) redirect("/requests");
 
-  const result = await db.deliveryTask.updateMany({
-    where: { requestId, status: "drafted" },
-    data: {
-      status: "validated",
-      validatedById: user.id,
-      validatedAt: new Date(),
-    },
-  });
+  let validated = 0;
+  let blocked = 0;
+
+  for (let round = 0; round < TEAM_TASK_SPECS.length; round++) {
+    const tasks = await db.deliveryTask.findMany({
+      where: { requestId },
+      select: { id: true, key: true, title: true, dependsOn: true, status: true },
+    });
+    const ready = tasks.filter(
+      (task) =>
+        task.status === "drafted" &&
+        blockingDependencies(task, tasks).length === 0
+    );
+    if (ready.length === 0) {
+      blocked = tasks.filter((task) => task.status === "drafted").length;
+      break;
+    }
+
+    const result = await db.deliveryTask.updateMany({
+      where: { id: { in: ready.map((task) => task.id) } },
+      data: {
+        status: "validated",
+        validatedById: user.id,
+        validatedAt: new Date(),
+      },
+    });
+    validated += result.count;
+  }
 
   await logEvent(
     requestId,
     "team",
-    result.count > 0
-      ? `${user.name ?? user.email} validated ${result.count} specialist handoff(s).`
-      : `${user.name ?? user.email} found no drafted handoffs to validate.`,
-    { validated: result.count },
-    result.count > 0 ? "info" : "warn"
+    validated > 0
+      ? `${user.name ?? user.email} validated ${validated} handoff(s) in dependency order.` +
+          (blocked > 0 ? ` ${blocked} still waiting on earlier work.` : "")
+      : `${user.name ?? user.email} found no drafted handoffs ready to validate.`,
+    { validated, blocked },
+    validated > 0 ? "info" : "warn"
   );
 
   revalidatePath(backToRequest(requestId));
@@ -251,7 +308,7 @@ export async function overrideProductDecision(formData: FormData): Promise<void>
 }
 
 /**
- * Release the sprint into the builder. Requires all eight handoffs validated
+ * Release the sprint into the builder. Requires every specialist task validated
  * and a validated NOW product decision — the same gate the orchestrator
  * enforces, so a stale page cannot start a partial team's build.
  */
@@ -273,7 +330,7 @@ export async function startDeliveryBuild(formData: FormData): Promise<void> {
       requestId,
       "team",
       `Build not started: ${gate.reason}`,
-      { missingRoles: gate.missingRoles, unvalidatedRoles: gate.unvalidatedRoles },
+      { missingKeys: gate.missingKeys, unvalidatedKeys: gate.unvalidatedKeys },
       "warn"
     );
     revalidatePath(backToRequest(requestId));
@@ -293,8 +350,8 @@ export async function startDeliveryBuild(formData: FormData): Promise<void> {
   await logEvent(
     requestId,
     "team",
-    `${user.name ?? user.email} validated all ${TEAM_ROLES.length} handoffs and started the build.`,
-    { roles: TEAM_ROLES, decision: decision?.decision }
+    `${user.name ?? user.email} validated all ${tasks.length} handoffs and started the build.`,
+    { tasks: tasks.map((task) => task.key || task.role), decision: decision?.decision }
   );
 
   await enqueue("after_approval", requestId);

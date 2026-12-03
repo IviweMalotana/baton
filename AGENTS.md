@@ -69,9 +69,10 @@ runs the agent pipeline.
   must never expose tokens or raw provider payloads.
 - After BRD approval the pipeline pauses at `AWAITING_TEAM_VALIDATION`. The
   product owner plus UX, copy, frontend, backend, DevOps, QA, release and docs
-  agents write `DeliveryTask` drafts; only BA validation and a validated `NOW`
-  product decision let `startDeliveryBuild` enqueue the build. `AgentRun` powers
-  live activity; `CompanyAsset` is the strict UX/copy/brand input library.
+  agents write thirteen `DeliveryTask` drafts with explicit dependencies; only
+  BA validation (dependencies first) and a validated `NOW` product decision let
+  `startDeliveryBuild` enqueue the build. `AgentRun` powers live activity;
+  `CompanyAsset` is the strict UX/copy/brand input library.
 - AI calls go through `src/lib/ai/providers.ts` / `text.ts`
   (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
   only configured provider for now and powers every stage, including the

@@ -301,18 +301,44 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       decision = await db.productDecision.findUnique({ where: { requestId } });
     }
     const gate = teamGateStatus(teamTasks, decision);
+
+    // Missing tasks (a schema upgrade, legacy rows) and tasks sent back with a
+    // change request are re-drafted here, then the request pauses for the BA
+    // again. Everything already validated is kept.
+    const changed = teamTasks.filter((task) => task.status === "changes");
+    if (gate.missingKeys.length > 0 || changed.length > 0) {
+      await logEvent(
+        requestId,
+        "team",
+        gate.missingKeys.length > 0
+          ? `${gate.missingKeys.length} sprint task(s) still need drafting — re-running the delivery team.`
+          : `Re-drafting ${changed.length} handoff(s) after a BA change request.`,
+        { missingKeys: gate.missingKeys, redoKeys: changed.map((task) => task.key) }
+      );
+      const tasks = await runDeliveryTeam(ctx, plan, brd, {
+        redoKeys: changed.map((task) => task.key),
+      });
+      await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
+      await logEvent(
+        requestId,
+        "team",
+        `${tasks.length} specialist handoff(s) ready — waiting for the BA to validate them before the build.`
+      );
+      return;
+    }
+
     if (!gate.ready) {
       await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
       await logEvent(requestId, "team", `${gate.reason} The build is blocked until then.`, {
-        missingRoles: gate.missingRoles,
-        unvalidatedRoles: gate.unvalidatedRoles,
+        missingKeys: gate.missingKeys,
+        unvalidatedKeys: gate.unvalidatedKeys,
       });
       return;
     }
 
     const deliveryNotes = deliveryNotesFromTasks(teamTasks);
     await logEvent(requestId, "team", "Delivery team validated — starting the build.", {
-      roles: teamTasks.map((t) => t.role),
+      tasks: teamTasks.map((task) => task.key || task.role),
     });
 
     // --- Builder ---

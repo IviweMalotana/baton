@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
+import { parseDependsOn } from "@/lib/agents/deliveryTeam";
 import {
   parseMethodologySelection,
   resolveMethodology,
@@ -154,11 +155,14 @@ export default async function RequestDetail({
   }));
   const deliveryTasks: DeliveryTaskView[] = request.deliveryTasks.map((task) => ({
     id: task.id,
+    key: task.key,
     role: task.role,
     title: task.title,
     brief: task.brief,
     output: task.output,
     status: task.status,
+    sortOrder: task.sortOrder,
+    dependsOn: parseDependsOn(task.dependsOn),
     validationNote: task.validationNote,
     model: task.model,
     validatedAt: task.validatedAt ? task.validatedAt.toISOString() : null,

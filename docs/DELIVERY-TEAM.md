@@ -24,20 +24,41 @@ Approved BRD
 The BA is the delivery lead. Agents draft; the BA validates and controls
 movement.
 
-## 2. Roles
+## 2. Roles and tasks
 
-| Role | Ordinary sprint job | Output Baton stores |
+Each role owns one or more tasks. A task is the unit the BA validates, and it
+names the sibling tasks it depends on.
+
+| Role | Ordinary sprint job | Tasks |
 | --- | --- | --- |
 | Product owner | decide if this is now, next, later or no; value, risk, confidence, dependencies | `ProductDecision` |
-| BA | shape the brief, assign work, validate handoffs, start the build | task assignments + validation |
-| UX designer | flow, screens, states, components to reuse, accessibility, open questions | `DeliveryTask` role `ux` |
-| Copywriter | UI labels, empty/error copy, release-note language, help-article voice | `DeliveryTask` role `copy` |
-| Frontend engineer | components, state, responsive behaviour, accessibility, test notes | `DeliveryTask` role `frontend` |
-| Backend engineer | data/API, permissions, migrations, failure modes, test notes | `DeliveryTask` role `backend` |
-| DevOps engineer | deploy path, env vars, secrets, observability, rollback, runbook | `DeliveryTask` role `devops` |
-| QA tester | test plan, edge cases, automation candidates, acceptance traceability | `DeliveryTask` role `qa` |
-| Release notes drafter | customer, technical and internal notes | `DeliveryTask` role `release` |
-| Help articles drafter | help article title, steps, FAQs, screenshots needed | `DeliveryTask` role `docs` |
+| BA | shape the brief, assign work, validate tasks, start the build | task assignments + validation |
+| UX designer | flow, screens, states, components to reuse, accessibility, open questions | `ux-flow`, `ux-components` |
+| Copywriter | UI labels, empty/error copy, release-note language, help-article voice | `copy-ui`, `copy-release-help` |
+| Backend engineer | data model, migration, API, permissions, failure modes | `backend-data`, `backend-api` |
+| Frontend engineer | components, state, integration, error handling, accessibility | `frontend-ui`, `frontend-integration` |
+| DevOps engineer | deploy path, env vars, secrets, observability, rollback, runbook | `devops-release` |
+| QA tester | test plan, traceability, edge cases, automation candidates | `qa-plan`, `qa-edge` |
+| Release notes drafter | customer, technical and internal notes | `release-notes` |
+| Help articles drafter | help article title, steps, FAQs, screenshots needed | `docs-help` |
+
+Thirteen tasks in dependency order:
+
+```text
+ux-flow
+  → ux-components → copy-ui → copy-release-help
+backend-data → backend-api
+ux-components + copy-ui → frontend-ui
+frontend-ui + backend-api → frontend-integration
+backend-api → devops-release
+frontend-ui + backend-api → qa-plan → qa-edge
+qa-edge + copy-release-help → release-notes
+copy-release-help + qa-plan → docs-help
+```
+
+A task cannot be validated until every task it depends on is validated. The
+server action enforces this, not just the UI. "Validate all ready handoffs"
+validates in rounds so a fresh team clears the whole graph in one action.
 
 The copywriter is deliberately shared: it informs UX copy, release notes and
 help articles, but each task has its own audience and acceptance standard.
@@ -98,10 +119,11 @@ Each specialist task starts as `drafted`.
 
 The BA can:
 
-- validate it;
-- request changes with a note;
-- validate all;
-- start the build only when all eight tasks are validated and the product
+- validate a task once its dependencies are validated;
+- request changes with a note — the task re-drafts in the background and comes
+  back as `drafted`;
+- validate all ready handoffs in dependency order;
+- start the build only when all thirteen tasks are validated and the product
   decision is accepted as `NOW`.
 
 The pipeline statuses:
@@ -170,16 +192,19 @@ labels, never hidden reasoning or secrets.
 
 1. ensures a product decision;
 2. loads company assets;
-3. creates deterministic task briefs for all eight roles;
-4. runs each role agent sequentially with the BRD, plan, methodology, writing
-   style and relevant assets;
-5. writes `DeliveryTask` + `AgentRun` rows;
-6. logs a `PipelineEvent` per handoff.
+3. creates deterministic briefs for all thirteen tasks, in dependency order;
+4. runs each task agent sequentially with the BRD, plan, methodology, writing
+   style, relevant assets and the outputs of the tasks it depends on;
+5. writes `DeliveryTask` + `AgentRun` rows keyed by task;
+6. logs a `PipelineEvent` per handoff;
+7. re-drafts only the tasks the BA sent back, keeping every validated handoff.
 
 `runAfterApproval`:
 
 - reuses an existing plan;
 - creates Jira tickets only on the first delivery-planning run;
+- drafts any missing task (legacy rows or a schema upgrade) and re-drafts
+  change-requested tasks, then pauses;
 - pauses at `AWAITING_TEAM_VALIDATION` until BA validation;
 - injects validated task outputs into the builder as `deliveryNotes`;
 - proceeds to build, CI, QA, release notes and PR.
@@ -221,8 +246,9 @@ Surfaces:
 - `/knowledge` asset library
 - request detail product-owner + delivery-team panels
 - live agent activity
-- BA validation actions
+- BA validation actions with dependency blocking
+- portfolio ranking on `/delivery`, plus a sprint board grouped by task status
 
-The first version is intentionally scoped to one task per specialist role. Later
-versions can add multiple tasks per role, dependencies, estimates, and a proper
-sprint board.
+Every request has one task set (thirteen tasks). Later versions can add
+estimates, per-task assignees and a drag-and-drop sprint board; the dependency
+field already supports deeper graphs.

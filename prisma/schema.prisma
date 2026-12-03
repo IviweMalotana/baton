@@ -629,18 +629,21 @@ model ProductDecision {
   updatedAt     DateTime  @updatedAt
 }
 
-// One specialist output per request role. The BA validates each task before the
-// build phase is allowed to start.
+// One specialist output per request task. A role can own several tasks (for
+// example UX flow plus UX components), each with explicit sibling dependencies.
+// The BA validates every task before the build phase is allowed to start.
 model DeliveryTask {
   id             String    @id @default(cuid())
   requestId      String
   request        Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
   role           String // ux | copy | frontend | backend | devops | qa | release | docs
+  key            String    @default("") // stable task key within the request, e.g. "ux-flow"
   title          String
   brief          String    @default("")
   output         String    @default("")
   status         String    @default("drafted") // drafted | changes | validated
   sortOrder      Int       @default(0)
+  dependsOn      String    @default("[]") // JSON array of sibling task keys
   model          String?
   validationNote String?
   validatedById  String?
@@ -648,7 +651,7 @@ model DeliveryTask {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  @@unique([requestId, role])
+  @@unique([requestId, role, key])
   @@index([requestId])
 }
 
