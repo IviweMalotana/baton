@@ -213,6 +213,10 @@ labels, never hidden reasoning or secrets.
 
 - If an agent call fails, its task stays unvalidated with an error/fallback
   output and the request stays at team review.
+- A truncated or empty answer (`finish: length`) is retried with a larger token
+  budget before a task is marked as a fallback.
+- Fallback tasks have a BA control: **Re-draft failed agents**. It re-queues only
+  the failed tasks, never the validated or successful ones.
 - A failed task never counts as validated.
 - Jira ticket creation is idempotent by `DeliveryTicket` kind so resuming does
   not file duplicates.
