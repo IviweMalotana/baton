@@ -90,8 +90,9 @@ invite the rest of the team.
 src/
   app/
     (auth)/             register + login
-    (app)/              dashboard, inbox, requests, projects, requirements,
-                        releases, knowledge, integrations, members, settings
+    (app)/              dashboard, inbox, requests, delivery, projects,
+                        requirements, releases, knowledge, integrations,
+                        members, settings
     onboarding/         first-run setup guide
     share/[token]/      login-free stakeholder brief and feedback
     pricing/ security/  public commercial and trust pages

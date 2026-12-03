@@ -326,6 +326,11 @@ export default async function SettingsPage({
               <Link href="/settings/security" className="btn secondary small">
                 Sessions
               </Link>
+              {manage && (
+                <Link href="/settings/audit" className="btn secondary small">
+                  Audit log
+                </Link>
+              )}
             </div>
           </div>
         </section>

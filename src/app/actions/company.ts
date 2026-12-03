@@ -27,6 +27,11 @@ import {
   resolveMethodology,
 } from "@/lib/methodology/catalog";
 import {
+  canUsePremiumPacks,
+  getEntitlements,
+  premiumPackCount,
+} from "@/lib/billing/entitlements";
+import {
   isValidWritingStyle,
   parseWritingStyle,
   resolveWritingStyle,
@@ -199,6 +204,24 @@ export async function saveMethodologySettings(
   }
 
   const selection = normalizeMethodologySelection(raw);
+  const resolved = resolveMethodology(selection);
+
+  // Premium packs are metered per plan; core packs stay available everywhere.
+  const company = await db.company.findUnique({
+    where: { id: user.companyId },
+    select: { plan: true },
+  });
+  const entitlements = getEntitlements(company?.plan);
+  const premiumPacks = premiumPackCount(resolved);
+  if (!canUsePremiumPacks(entitlements.plan, premiumPacks)) {
+    const allowed = entitlements.premiumPacks ?? 0;
+    return {
+      error:
+        `Your plan includes ${allowed} premium pack${allowed === 1 ? "" : "s"}; ` +
+        `this stack uses ${premiumPacks}. Upgrade in Billing.`,
+    };
+  }
+
   await db.company.update({
     where: { id: user.companyId },
     data: { methodologyConfig: JSON.stringify(selection) },
@@ -209,13 +232,16 @@ export async function saveMethodologySettings(
   revalidatePath("/requests");
   revalidatePath("/requests/new");
 
-  const resolved = resolveMethodology(selection);
+  const warning =
+    premiumPacks === 0
+      ? undefined
+      : entitlements.premiumPacks === null
+        ? `This stack uses ${premiumPacks} premium pack${premiumPacks === 1 ? "" : "s"}; your plan has no premium limit.`
+        : `This stack uses ${premiumPacks} of ${entitlements.premiumPacks} premium pack${entitlements.premiumPacks === 1 ? "" : "s"} included in your plan.`;
+
   return {
     ok: `Methodology saved: ${resolved.label}.`,
-    warning:
-      resolved.tier === "premium"
-        ? "This stack includes premium packs; check your plan before relying on them."
-        : undefined,
+    warning,
   };
 }
 

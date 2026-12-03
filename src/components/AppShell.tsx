@@ -9,6 +9,7 @@ import { APP_NAME } from "@/lib/brand";
 const NAV = [
   { href: "/inbox", label: "Inbox" },
   { href: "/requests", label: "Requests" },
+  { href: "/delivery", label: "Delivery" },
   { href: "/projects", label: "Projects" },
   { href: "/requirements", label: "Requirements" },
   { href: "/releases", label: "Releases" },

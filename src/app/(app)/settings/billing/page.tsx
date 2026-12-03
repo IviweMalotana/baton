@@ -4,6 +4,17 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/auth";
 import { features } from "@/lib/env";
 import { PLANS, getPlan, planCodeFor } from "@/lib/billing/plans";
+import {
+  formatLimit,
+  getEntitlements,
+  premiumPackCount,
+  usageForCompany,
+  type PlanLimit,
+} from "@/lib/billing/entitlements";
+import {
+  parseMethodologySelection,
+  resolveMethodology,
+} from "@/lib/methodology/catalog";
 import { startCheckout } from "@/app/actions/billing";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +26,28 @@ function formatDate(date: Date | null): string {
     month: "short",
     year: "numeric",
   });
+}
+
+function UsageRow({
+  label,
+  used,
+  limit,
+}: {
+  label: string;
+  used: number;
+  limit: PlanLimit;
+}) {
+  const over = limit !== null && used > limit;
+  return (
+    <div className="row" style={{ justifyContent: "space-between" }}>
+      <span>{label}</span>
+      <span className="small">
+        <strong>{used}</strong>
+        <span className="muted"> / {formatLimit(limit)}</span>
+        {over && <span className="badge"> over</span>}
+      </span>
+    </div>
+  );
 }
 
 export default async function BillingPage({
@@ -32,10 +65,18 @@ export default async function BillingPage({
       billingStatus: true,
       billingCurrentPeriodEnd: true,
       billingSubscriptionCode: true,
+      methodologyConfig: true,
     },
   });
 
   const current = getPlan(company?.plan ?? "explorer") ?? PLANS[0];
+  const entitlements = getEntitlements(company?.plan);
+  const usage = await usageForCompany(user.companyId);
+  const resolvedMethodology = resolveMethodology(
+    parseMethodologySelection(company?.methodologyConfig)
+  );
+  const premiumPacksUsed = premiumPackCount(resolvedMethodology);
+
   const error =
     typeof searchParams?.error === "string" ? searchParams.error : null;
 
@@ -47,9 +88,16 @@ export default async function BillingPage({
 
       <header className="page-head">
         <h1>Billing</h1>
-        <Link href="/pricing" className="btn secondary small">
-          Public pricing
-        </Link>
+        <div className="row" style={{ gap: 10 }}>
+          {entitlements.auditAccess && (
+            <Link href="/settings/audit" className="btn secondary small">
+              Audit log
+            </Link>
+          )}
+          <Link href="/pricing" className="btn secondary small">
+            Public pricing
+          </Link>
+        </div>
       </header>
 
       {error && <p className="error">{error}</p>}
@@ -65,15 +113,65 @@ export default async function BillingPage({
           <p style={{ fontSize: 24 }}>{current.name}</p>
           <p className="small muted">
             {current.priceLabel} · {current.cadence}
+          </p>
+          <p className="small muted">
             {company?.billingCurrentPeriodEnd
-              ? ` · renews ${formatDate(company.billingCurrentPeriodEnd)}`
-              : ""}
+              ? `Renews ${formatDate(company.billingCurrentPeriodEnd)}`
+              : "No renewal date on file"}
           </p>
           <p className="small muted">
             {company?.billingSubscriptionCode
               ? `Paystack subscription ${company.billingSubscriptionCode}`
               : "No active Paystack subscription."}
           </p>
+
+          <p className="small" style={{ marginTop: 18 }}>
+            Included
+          </p>
+          <ul className="small muted" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            {entitlements.included.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Usage</h2>
+          <span className="small muted">Requests reset on the 1st</span>
+        </div>
+        <div className="panel-body">
+          <div className="stack" style={{ gap: 10 }}>
+            <UsageRow label="Seats" used={usage.seats} limit={entitlements.maxSeats} />
+            <UsageRow
+              label="Requests this month"
+              used={usage.requestsThisMonth}
+              limit={entitlements.requestsPerMonth}
+            />
+            <UsageRow
+              label="Projects"
+              used={usage.projects}
+              limit={entitlements.maxProjects}
+            />
+            <UsageRow
+              label="Premium methodology packs"
+              used={premiumPacksUsed}
+              limit={entitlements.premiumPacks}
+            />
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <span>Connected repositories</span>
+              <span className="small">
+                <strong>{usage.repos}</strong>
+                <span className="muted"> connected</span>
+              </span>
+            </div>
+          </div>
+          {premiumPacksUsed > 0 && (
+            <p className="small muted" style={{ marginTop: 16 }}>
+              Current stack: {resolvedMethodology.label}.
+            </p>
+          )}
         </div>
       </section>
 

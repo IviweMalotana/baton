@@ -13,7 +13,7 @@ runs the agent pipeline.
   -> `npx next build`. `npm run build` is `prisma generate && next build`.
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
-  chains the twenty scripts listed in `package.json`. Add new tests to that chain.
+  chains the twenty-one scripts listed in `package.json`. Add new tests to that chain.
   Live GitHub/Jira checks: `npm run test:integrations` (skips without env vars).
 - External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
   `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
@@ -62,7 +62,11 @@ runs the agent pipeline.
   `/onboarding` is the first-run setup guide; registration redirects there.
 - Paystack billing lives in `src/lib/billing/`; checkout verifies server-side in
   `/billing/callback`, and `/api/webhooks/paystack` is idempotent in
-  `BillingEvent`. Never mark a company paid from the browser alone.
+  `BillingEvent`. Never mark a company paid from the browser alone. Plan limits
+  and premium-pack gating live in `src/lib/billing/entitlements.ts`.
+- `/delivery` is the cross-request build/QA/PR queue; `/settings/audit` and
+  `/api/audit/export` are owner/admin-only and company-scoped. These surfaces
+  must never expose tokens or raw provider payloads.
 - AI calls go through `src/lib/ai/providers.ts` / `text.ts`
   (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
   only configured provider for now and powers every stage, including the
