@@ -74,6 +74,24 @@ The BA can:
 `startDeliveryBuild` requires a validated `NOW` decision. This prevents the
 team from building a feature that the product owner explicitly deferred.
 
+### Portfolio triage
+
+One request at a time answers “should this be built?”. The delivery page adds a
+second question: “what should we build first?”.
+
+`RE-TRIAGE PORTFOLIO` sends every open, unaccepted request to the product
+owner in one pass and stores `ProductDecision.portfolioRank` (1 = first). Rules:
+
+- accepted decisions are excluded from the batch and re-checked at write time,
+  so a BA acceptance is never rewritten;
+- the ranking is a recommendation and stays unvalidated until the BA accepts
+  each decision;
+- the product queue groups by decision (`NOW → NEXT → LATER → NO → REVIEW`) and
+  uses the rank to order inside the group;
+- without an AI provider the BA still gets a deterministic order — existing
+  decisions first, then value, risk and confidence — labelled as such. Nothing
+  is invented or approved.
+
 ## 4. BA validation gate
 
 Each specialist task starts as `drafted`.

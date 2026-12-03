@@ -620,6 +620,9 @@ model ProductDecision {
   confidence    Int?
   dependencies  String    @default("[]")
   model         String?
+  // Ordering from the last portfolio-wide triage (1 = build first). Null until
+  // the BA has run a cross-request triage.
+  portfolioRank Int?
   validatedById String?
   validatedAt   DateTime?
   createdAt     DateTime  @default(now())

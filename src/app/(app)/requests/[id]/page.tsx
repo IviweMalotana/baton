@@ -332,6 +332,9 @@ export default async function RequestDetail({
             {productDecision.validatedAt
               ? `Validated ${formatDate(productDecision.validatedAt)}`
               : "Awaiting BA validation"}
+            {productDecision.portfolioRank
+              ? ` · portfolio rank #${productDecision.portfolioRank}`
+              : ""}
             {productDecision.model ? ` · ${productDecision.model}` : ""}
           </p>
 

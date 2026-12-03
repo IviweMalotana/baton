@@ -1,4 +1,8 @@
 import type { DeliveryTask, ProductDecision } from "@prisma/client";
+import {
+  PRODUCT_DECISIONS,
+  type ProductDecisionValue,
+} from "../domain";
 import { runAgentJson, runAgentText, aiReady, pickModel } from "../ai/providers";
 import { db } from "../db";
 import { features } from "../env";
@@ -557,8 +561,8 @@ export function deliveryNotesFromTasks(
 // Product owner agent
 // ---------------------------------------------------------------------------
 
-export const PRODUCT_DECISIONS = ["NOW", "NEXT", "LATER", "NO"] as const;
-export type ProductDecisionValue = (typeof PRODUCT_DECISIONS)[number];
+export { PRODUCT_DECISIONS };
+export type { ProductDecisionValue };
 
 const PRODUCT_SYSTEM = `You are the product owner of a small software team. Triage the request
 for the next sprint. Choose exactly one decision:

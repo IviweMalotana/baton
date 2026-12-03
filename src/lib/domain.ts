@@ -130,6 +130,20 @@ export const AGENT_ROLES: AgentRole[] = [
 
 export type ClarifyingQuestionState = "open" | "answered" | "dismissed";
 
+/** Product-owner triage outcomes. `REVIEW` means no decision has been made. */
+export type ProductDecisionValue = "NOW" | "NEXT" | "LATER" | "NO";
+
+export const PRODUCT_DECISIONS: ProductDecisionValue[] = ["NOW", "NEXT", "LATER", "NO"];
+
+/** Display order for the product queue; `REVIEW` sorts last. */
+export const PRODUCT_DECISION_ORDER: Record<string, number> = {
+  NOW: 0,
+  NEXT: 1,
+  LATER: 2,
+  NO: 3,
+  REVIEW: 4,
+};
+
 export type ReleaseAudience = "user" | "technical" | "internal";
 
 export type EvidenceConfidence =

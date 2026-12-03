@@ -3,7 +3,10 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { isActive, statusLabel } from "@/lib/pipeline-view";
 import { roleLabel } from "@/lib/agents/deliveryTeam";
+import { PRODUCT_DECISION_ORDER } from "@/lib/domain";
+import { can } from "@/lib/auth";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { runPortfolioTriageAction } from "@/app/actions/portfolio";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +21,6 @@ const DELIVERY_STATUSES = [
   "DONE",
   "FAILED",
 ] as const;
-
-const DECISION_ORDER: Record<string, number> = {
-  NOW: 0,
-  NEXT: 1,
-  LATER: 2,
-  NO: 3,
-  REVIEW: 4,
-};
 
 const TASK_STATUSES = ["drafted", "changes", "validated"] as const;
 
@@ -53,7 +48,11 @@ function decisionTone(decision: string): string {
   return "role";
 }
 
-export default async function DeliveryPage() {
+export default async function DeliveryPage({
+  searchParams,
+}: {
+  searchParams?: { triage?: string };
+}) {
   const user = await requireUser();
 
   const requests = await db.request.findMany({
@@ -76,12 +75,18 @@ export default async function DeliveryPage() {
 
   const productQueue = requests
     .filter((request) => request.productDecision)
-    .sort(
-      (a, b) =>
-        (DECISION_ORDER[a.productDecision?.decision ?? "REVIEW"] ?? 9) -
-          (DECISION_ORDER[b.productDecision?.decision ?? "REVIEW"] ?? 9) ||
-        b.updatedAt.getTime() - a.updatedAt.getTime()
-    )
+    .sort((a, b) => {
+      const byDecision =
+        (PRODUCT_DECISION_ORDER[a.productDecision?.decision ?? "REVIEW"] ?? 9) -
+        (PRODUCT_DECISION_ORDER[b.productDecision?.decision ?? "REVIEW"] ?? 9);
+      if (byDecision !== 0) return byDecision;
+      const aRank = a.productDecision?.portfolioRank ?? null;
+      const bRank = b.productDecision?.portfolioRank ?? null;
+      if (aRank !== null && bRank !== null && aRank !== bRank) return aRank - bRank;
+      if (aRank !== null && bRank === null) return -1;
+      if (aRank === null && bRank !== null) return 1;
+      return b.updatedAt.getTime() - a.updatedAt.getTime();
+    })
     .slice(0, 30);
 
   const sprintRequests = requests.filter((request) => request.deliveryTasks.length > 0);
@@ -116,20 +121,57 @@ export default async function DeliveryPage() {
       {anyActive && <AutoRefresh />}
 
       <header className="page-head">
-        <h1>Delivery</h1>
+        <div>
+          <h1>Delivery</h1>
+          <p className="lede">
+            What the product owner ranks first, what the team has drafted, and
+            what is being built and verified.
+          </p>
+        </div>
+        {can.runPipeline(user.role) && (
+          <form action={runPortfolioTriageAction}>
+            <button className="btn" type="submit">
+              RE-TRIAGE PORTFOLIO
+            </button>
+          </form>
+        )}
       </header>
+
+      {searchParams?.triage === "ranked" && (
+        <p className="muted small" style={{ marginTop: -40, marginBottom: 40 }}>
+          Portfolio re-ranked. Recommendations stay unvalidated until a BA
+          accepts them on the request.
+        </p>
+      )}
+      {searchParams?.triage === "fallback" && (
+        <p className="muted small" style={{ marginTop: -40, marginBottom: 40 }}>
+          Portfolio triage ran without an AI provider, so existing decisions were
+          ordered by value, risk and confidence. Nothing was approved.
+        </p>
+      )}
+      {searchParams?.triage === "denied" && (
+        <p className="muted small" style={{ marginTop: -40, marginBottom: 40 }}>
+          Your role cannot run portfolio triage.
+        </p>
+      )}
 
       <section>
         <div className="panel-head">
           <h2>Product queue</h2>
           <span className="badge">{productQueue.length}</span>
         </div>
+        <p className="muted small">
+          Ranked against each other. Re-triage considers every open request that
+          has not been accepted by a BA yet; accepted decisions are never
+          rewritten.
+        </p>
         {productQueue.length === 0 ? (
           <p className="muted small">No product decisions yet.</p>
         ) : (
           <table className="audit-table">
             <thead>
               <tr>
+                <th>Rank</th>
                 <th>Decision</th>
                 <th>Request</th>
                 <th>Value / risk / confidence</th>
@@ -141,6 +183,9 @@ export default async function DeliveryPage() {
                 const decision = request.productDecision!;
                 return (
                   <tr key={request.id}>
+                    <td className="small mono">
+                      {decision.portfolioRank ? `#${decision.portfolioRank}` : "—"}
+                    </td>
                     <td>
                       <span className={`badge ${decisionTone(decision.decision)}`}>
                         {decision.decision}
@@ -154,7 +199,11 @@ export default async function DeliveryPage() {
                       {decision.confidence ?? "—"}
                     </td>
                     <td className="small muted">
-                      {decision.validatedAt ? "Accepted" : "Awaiting BA"}
+                      {decision.validatedAt
+                        ? "Accepted"
+                        : decision.decision === "REVIEW"
+                          ? "Not triaged"
+                          : "Awaiting BA"}
                       {decision.rationale ? ` · ${shortMessage(decision.rationale)}` : ""}
                     </td>
                   </tr>
