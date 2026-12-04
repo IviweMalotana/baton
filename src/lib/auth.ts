@@ -4,6 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { env } from "./env";
 import { db } from "./db";
 import type { Role } from "./domain";
+import { isPlatformAdmin } from "./platform-admin";
 
 const SESSION_COOKIE = "baton_session";
 const secret = new TextEncoder().encode(env.AUTH_SECRET);
@@ -106,6 +107,7 @@ export interface CurrentUser {
   companyName: string;
   companySlug: string;
   role: Role;
+  isPlatformAdmin: boolean;
 }
 
 /**
@@ -134,6 +136,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     companyName: membership.company.name,
     companySlug: membership.company.slug,
     role: membership.role as Role,
+    isPlatformAdmin: isPlatformAdmin({
+      email: user.email,
+      isPlatformAdmin: user.isPlatformAdmin,
+    }),
   };
 }
 

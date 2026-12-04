@@ -30,6 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       }}
       companyName={company?.name ?? "Workspace"}
       attentionCount={attentionCount}
+      isAdmin={user.isPlatformAdmin}
       deletionScheduledFor={company?.deletionScheduledFor ?? null}
     >
       {children}

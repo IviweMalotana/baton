@@ -16,12 +16,14 @@ export function AppShell({
   user,
   companyName,
   attentionCount = 0,
+  isAdmin = false,
   deletionScheduledFor = null,
   children,
 }: {
   user: { name: string | null; email: string; initials: string };
   companyName: string;
   attentionCount?: number;
+  isAdmin?: boolean;
   deletionScheduledFor?: Date | null;
   children: ReactNode;
 }) {
@@ -63,6 +65,15 @@ export function AppShell({
                 ) : null}
               </Link>
             ))}
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className={isActive("/admin") ? "active" : undefined}
+                aria-current={isActive("/admin") ? "page" : undefined}
+              >
+                Admin
+              </Link>
+            )}
           </nav>
 
           <div className="appv2-user">

@@ -6,6 +6,8 @@
 export const env = {
   APP_URL: process.env.APP_URL ?? "http://localhost:3000",
   AUTH_SECRET: process.env.AUTH_SECRET ?? "dev-insecure-secret-change-me",
+  // Comma-separated emails that can access /admin without a DB flag.
+  PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
 
   GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID ?? "",
   GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET ?? "",

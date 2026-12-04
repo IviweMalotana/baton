@@ -1014,3 +1014,15 @@ pre {
 .agent-log .dot.on { width: 9px; height: 9px; margin-top: 4px; background: #111; }
 .agent-log .dot.off { width: 5px; height: 5px; margin-top: 6px; background: transparent; border: 1px solid #bbb; }
 .agent-log .dot.warn { width: 8px; height: 8px; margin-top: 4px; background: #e0a800; }
+
+/* Admin ------------------------------------------------------------------ */
+.admin-stats {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-top: 1px solid #e6e6e6; border-bottom: 1px solid #e6e6e6;
+}
+.admin-stat {
+  padding: 18px 16px 18px 0; display: flex; flex-direction: column; gap: 2px;
+}
+.admin-stat strong { font-size: 28px; font-weight: 500; letter-spacing: -0.04em; }
+@media (max-width: 900px) { .admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

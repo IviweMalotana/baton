@@ -75,8 +75,12 @@ runs the agent pipeline.
   `CompanyAsset` is the strict UX/copy/brand input library.
 - The dashboard is the agent room: a radial launcher over `AgentRun` and
   `DeliveryTask`, with deliverables and connection status underneath. The shell
-  is intentionally four items — Workspace, Requests, Connections, Settings. Keep
-  it bare; other surfaces stay reachable from request and settings links.
+  is Home, Activity, Settings (plus Admin for platform admins). Keep it bare;
+  other surfaces stay reachable from request and settings links.
+- `/admin` is the platform back office (users, sign-ups, core-loop counts, system
+  checks, security events). It is gated on `User.isPlatformAdmin` or an email in
+  `PLATFORM_ADMIN_EMAILS`; company roles never grant it. Bootstrap with
+  `npx tsx scripts/set-platform-admin.ts <email>`.
 - Diagrams and a clickable prototype are generated with the brief
   (`diagrams.ts`, `prototype.ts`). Prototype HTML is untrusted model output:
   serve it only through `/api/prototypes/[id]` (strict CSP) and embed it in a
