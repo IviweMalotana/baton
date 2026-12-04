@@ -979,3 +979,5 @@ pre {
 .record-core .small { font-size: 10px; }
 .record-dot { width: 12px; height: 12px; border-radius: 50%; background: #c0392b; margin-bottom: 4px; }
 .agent-node.busy { border-style: dashed; }
+.agent-node:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+.record-core:focus-visible { outline: 2px solid #111; outline-offset: 3px; }

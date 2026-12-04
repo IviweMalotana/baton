@@ -20,7 +20,8 @@ deliverable, approves it, and moves on.
    `NEW REQUEST` — *brief or session* — and opens the request form. It must not
    say RECORD while it cannot record.
 2. **Agents are named by output, not role.**
-   Requirements · Stories · UML · UX · Process · Technical · Testing · Release.
+   Requirements · User stories · UML · UX design · Process map · Tech spec ·
+   Testing · Release notes.
    Internal roles (BA, copy, frontend, backend, DevOps, docs) appear on a run
    and in the activity log, never as navigation.
 3. **Approvals live on the home screen.**

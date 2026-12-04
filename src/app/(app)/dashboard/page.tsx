@@ -25,56 +25,56 @@ const AGENTS: {
   {
     key: "requirements",
     label: "Requirements",
-    blurb: "Brief, BRD, functional and non-functional requirements.",
+    blurb: "Draft the brief, BRD and functional requirements.",
     roles: ["ba"],
     outputs: ["BRD", "business rules", "assumptions", "open questions"],
   },
   {
     key: "stories",
-    label: "Stories",
-    blurb: "Epics, stories, acceptance criteria and edge cases.",
+    label: "User stories",
+    blurb: "Turn requirements into stories and acceptance criteria.",
     roles: ["product", "copy"],
     outputs: ["epics", "user stories", "acceptance criteria", "DoD"],
   },
   {
     key: "uml",
     label: "UML",
-    blurb: "State, sequence, component and entity diagrams.",
+    blurb: "Draw state, sequence, component and ERD diagrams.",
     roles: ["ba"],
     outputs: ["state machine", "architecture", "sequence", "ERD"],
   },
   {
     key: "ux",
-    label: "UX",
-    blurb: "Flow, wireframes and a clickable prototype.",
+    label: "UX design",
+    blurb: "Map the journey, wireframe and clickable prototype.",
     roles: ["ux", "copy"],
     outputs: ["journey", "wireframe", "prototype", "copy"],
   },
   {
     key: "process",
-    label: "Process",
-    blurb: "AS-IS, TO-BE, BPMN lanes and impact across teams.",
+    label: "Process map",
+    blurb: "Draw AS-IS, TO-BE, BPMN and cross-team impact.",
     roles: ["ba", "devops"],
     outputs: ["process flow", "BPMN", "cross-org impact", "training"],
   },
   {
     key: "technical",
-    label: "Technical",
-    blurb: "Plan, API and data impact, codebase references.",
+    label: "Tech spec",
+    blurb: "Plan the build, API and data impact from the repo.",
     roles: ["backend", "frontend", "devops"],
     outputs: ["plan", "API impact", "data impact", "handover"],
   },
   {
     key: "testing",
     label: "Testing",
-    blurb: "Test plan, cases, regression and UAT evidence.",
+    blurb: "Write test cases, run them and capture evidence.",
     roles: ["qa"],
     outputs: ["test plan", "test cases", "negative cases", "UAT"],
   },
   {
     key: "release",
-    label: "Release",
-    blurb: "Release notes, changelog and help articles.",
+    label: "Release notes",
+    blurb: "Draft release notes, changelog and help articles.",
     roles: ["release", "docs"],
     outputs: ["release notes", "changelog", "known issues", "help article"],
   },
@@ -184,7 +184,8 @@ export default async function Workspace({
                 style={{
                   transform: `rotate(${angle}deg) translate(${radius}px) rotate(${-angle}deg)`,
                 }}
-                title={agent.blurb}
+                title={`${agent.label} — ${agent.blurb}`}
+                aria-label={`${agent.label}: ${agent.blurb}`}
               >
                 {agent.label}
               </Link>
@@ -195,7 +196,7 @@ export default async function Workspace({
 
       <p className="agent-blurb small muted">
         {selected
-          ? selected.blurb
+          ? `${selected.label} — ${selected.blurb} Produces: ${selected.outputs.join(", ")}.`
           : running
             ? `${running.step || running.role} · ${timeAgo(running.startedAt)}`
             : lastRun
