@@ -79,17 +79,20 @@ export default async function ActivityPage({
         <ul className="agent-log">
           {runs.map((run) => (
             <li key={run.id}>
-              <span className={`dot ${run.status}`} aria-hidden />
-              <div>
-                <div className="small">
-                  <Link href={`/requests/${run.request.id}`}>{run.request.title}</Link>
+              <Link href={`/activity/${run.id}`} className="agent-row">
+                <span className={`dot ${run.status}`} aria-hidden />
+                <div>
+                  <div className="small">{run.request.title}</div>
+                  <div className="small muted">
+                    {run.step || run.role} · {run.role} · {timeAgo(run.startedAt)}
+                    {run.model ? ` · ${run.model}` : ""}
+                    {run.error ? ` · ${run.error.slice(0, 80)}` : ""}
+                  </div>
                 </div>
-                <div className="small muted">
-                  {run.step || run.role} · {run.role} · {timeAgo(run.startedAt)}
-                  {run.model ? ` · ${run.model}` : ""}
-                  {run.error ? ` · ${run.error.slice(0, 80)}` : ""}
-                </div>
-              </div>
+                <span className="small muted" style={{ marginLeft: "auto" }}>
+                  view →
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

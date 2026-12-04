@@ -291,21 +291,21 @@ export default async function Workspace({
           </div>
           <ul className="agent-log">
             <li>
-              <span className={`dot ${company?.githubConnected ? "done" : "error"}`} aria-hidden />
+              <span className={`dot ${company?.githubConnected ? "on" : "off"}`} aria-hidden />
               <div className="small">
                 GitHub · {company?.githubConnected ? "connected" : "not connected"} ·{" "}
                 <Link href="/connections">manage</Link>
               </div>
             </li>
             <li>
-              <span className={`dot ${jira ? "done" : "error"}`} aria-hidden />
+              <span className={`dot ${jira ? "on" : "off"}`} aria-hidden />
               <div className="small">
                 Jira · {jira ? "connected" : "not connected"} ·{" "}
                 <Link href="/connections">manage</Link>
               </div>
             </li>
             <li>
-              <span className={`dot ${company?.billingStatus === "active" ? "done" : "running"}`} aria-hidden />
+              <span className={`dot ${company?.billingStatus === "active" ? "on" : "warn"}`} aria-hidden />
               <div className="small">
                 {company?.plan ?? "explorer"} · {company?.billingStatus ?? "inactive"} ·{" "}
                 <Link href="/settings/billing">billing</Link>
