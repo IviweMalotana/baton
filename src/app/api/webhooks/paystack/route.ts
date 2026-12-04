@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { activateCompanyPlan } from "@/lib/billing/apply";
 import {
+  forwardPaystackWebhook,
   parsePaystackMetadata,
   verifyPaystackSignature,
   type PaystackEvent,
@@ -29,9 +30,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const rawBody = Buffer.from(await req.arrayBuffer());
-  if (!verifyPaystackSignature(rawBody, req.headers.get(SIGNATURE_HEADER), secret)) {
+  const signature = req.headers.get(SIGNATURE_HEADER);
+  if (!verifyPaystackSignature(rawBody, signature, secret)) {
     return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
   }
+
+  // The Paystack account may be shared with another product that owns the
+  // configured webhook. Mirror the verified event before local handling.
+  await forwardPaystackWebhook(rawBody, signature);
 
   let event: PaystackEvent;
   try {

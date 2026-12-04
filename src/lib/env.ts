@@ -31,9 +31,13 @@ export const env = {
   PAYSTACK_PLAN_PRO: process.env.PAYSTACK_PLAN_PRO ?? "",
   PAYSTACK_PLAN_TEAM: process.env.PAYSTACK_PLAN_TEAM ?? "",
   PAYSTACK_PLAN_BUSINESS: process.env.PAYSTACK_PLAN_BUSINESS ?? "",
-  PAYSTACK_AMOUNT_PRO: process.env.PAYSTACK_AMOUNT_PRO ?? "9900",
+  PAYSTACK_AMOUNT_PRO: process.env.PAYSTACK_AMOUNT_PRO ?? "179900",
   PAYSTACK_AMOUNT_TEAM: process.env.PAYSTACK_AMOUNT_TEAM ?? "49900",
   PAYSTACK_AMOUNT_BUSINESS: process.env.PAYSTACK_AMOUNT_BUSINESS ?? "149900",
+  // Shared-account relay: when another product owns the Paystack webhook, Baton
+  // receives it, verifies the signature, mirrors it here and forwards the raw
+  // body so the other product keeps working.
+  PAYSTACK_FORWARD_WEBHOOK_URL: process.env.PAYSTACK_FORWARD_WEBHOOK_URL ?? "",
 };
 
 export const features = {

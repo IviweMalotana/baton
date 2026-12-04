@@ -141,6 +141,41 @@ export async function verifyPaystackKey(): Promise<"ok" | "invalid" | "unconfigu
 
 let keyStatusCache: { at: number; status: "ok" | "invalid" } | null = null;
 
+/**
+ * Mirror a verified Paystack webhook to another product on the same account.
+ *
+ * Signature verification already happened in the receiving route, so the exact
+ * raw body and the original `x-paystack-signature` are forwarded unchanged. A
+ * forwarding failure is logged, never surfaced: Paystack must still get a 2xx
+ * from Baton so it does not disable the endpoint.
+ */
+export async function forwardPaystackWebhook(
+  rawBody: Buffer,
+  signature: string | null
+): Promise<boolean> {
+  const target = env.PAYSTACK_FORWARD_WEBHOOK_URL;
+  if (!target) return false;
+  try {
+    const res = await fetch(target, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(signature ? { "x-paystack-signature": signature } : {}),
+      },
+      body: rawBody.toString("utf8"),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      console.error(`[paystack-webhook] forward failed: ${res.status}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[paystack-webhook] forward failed: ${(err as Error).message}`);
+    return false;
+  }
+}
+
 export async function verifyTransaction(reference: string): Promise<PaystackTransaction> {
   return request(`/transaction/verify/${encodeURIComponent(reference)}`, {
     method: "GET",
