@@ -38,9 +38,9 @@ export const PLANS: PlanDefinition[] = [
   {
     key: "pro",
     name: "Pro",
-    priceLabel: "$99",
-    cadence: "per user / month",
-    amountMinor: parseAmount(env.PAYSTACK_AMOUNT_PRO, 9900),
+    priceLabel: "R1,799",
+    cadence: "per BA / month",
+    amountMinor: parseAmount(env.PAYSTACK_AMOUNT_PRO, 179900),
     seats: "1 seat",
     requests: "30 requests / month",
     includes: ["Core packs + 1 premium pack", "Stakeholder link", "Inbox"],
