@@ -5,18 +5,80 @@ import { statusLabel } from "@/lib/pipeline-view";
 
 export const dynamic = "force-dynamic";
 
-const AGENTS = [
-  { role: "ba", label: "BA", blurb: "Shapes the brief, gates the work." },
-  { role: "product", label: "Product", blurb: "Decides now, next, later, no." },
-  { role: "ux", label: "UX", blurb: "Flow, states and components." },
-  { role: "copy", label: "Copy", blurb: "Every label and message." },
-  { role: "frontend", label: "Frontend", blurb: "Components, state, accessibility." },
-  { role: "backend", label: "Backend", blurb: "Data, API, permissions." },
-  { role: "devops", label: "DevOps", blurb: "Deploy, observe, roll back." },
-  { role: "qa", label: "QA", blurb: "Test plan and traceability." },
-  { role: "release", label: "Release", blurb: "Customer and technical notes." },
-  { role: "docs", label: "Docs", blurb: "Help articles and FAQs." },
-] as const;
+type AgentKey =
+  | "requirements"
+  | "stories"
+  | "uml"
+  | "ux"
+  | "process"
+  | "technical"
+  | "testing"
+  | "release";
+
+const AGENTS: {
+  key: AgentKey;
+  label: string;
+  blurb: string;
+  roles: string[];
+  outputs: string[];
+}[] = [
+  {
+    key: "requirements",
+    label: "Requirements",
+    blurb: "Brief, BRD, functional and non-functional requirements.",
+    roles: ["ba"],
+    outputs: ["BRD", "business rules", "assumptions", "open questions"],
+  },
+  {
+    key: "stories",
+    label: "Stories",
+    blurb: "Epics, stories, acceptance criteria and edge cases.",
+    roles: ["product", "copy"],
+    outputs: ["epics", "user stories", "acceptance criteria", "DoD"],
+  },
+  {
+    key: "uml",
+    label: "UML",
+    blurb: "State, sequence, component and entity diagrams.",
+    roles: ["ba"],
+    outputs: ["state machine", "architecture", "sequence", "ERD"],
+  },
+  {
+    key: "ux",
+    label: "UX",
+    blurb: "Flow, wireframes and a clickable prototype.",
+    roles: ["ux", "copy"],
+    outputs: ["journey", "wireframe", "prototype", "copy"],
+  },
+  {
+    key: "process",
+    label: "Process",
+    blurb: "AS-IS, TO-BE, BPMN lanes and impact across teams.",
+    roles: ["ba", "devops"],
+    outputs: ["process flow", "BPMN", "cross-org impact", "training"],
+  },
+  {
+    key: "technical",
+    label: "Technical",
+    blurb: "Plan, API and data impact, codebase references.",
+    roles: ["backend", "frontend", "devops"],
+    outputs: ["plan", "API impact", "data impact", "handover"],
+  },
+  {
+    key: "testing",
+    label: "Testing",
+    blurb: "Test plan, cases, regression and UAT evidence.",
+    roles: ["qa"],
+    outputs: ["test plan", "test cases", "negative cases", "UAT"],
+  },
+  {
+    key: "release",
+    label: "Release",
+    blurb: "Release notes, changelog and help articles.",
+    roles: ["release", "docs"],
+    outputs: ["release notes", "changelog", "known issues", "help article"],
+  },
+];
 
 function timeAgo(date: Date): string {
   const seconds = Math.max(1, Math.floor((Date.now() - date.getTime()) / 1000));
@@ -34,18 +96,18 @@ export default async function Workspace({
   searchParams?: { agent?: string };
 }) {
   const user = await requireUser();
-  const selected = AGENTS.find((agent) => agent.role === searchParams?.agent) ?? null;
+  const selected = AGENTS.find((agent) => agent.key === searchParams?.agent) ?? null;
 
-  const [company, jira, runs, tasks, requests] = await Promise.all([
+  const [company, jira, runs, requests, attention, projects] = await Promise.all([
     db.company.findUnique({
       where: { id: user.companyId },
-      select: { name: true, plan: true, billingStatus: true, githubConnected: true, githubLogin: true },
+      select: { name: true, plan: true, billingStatus: true, githubConnected: true },
     }),
     db.jiraConnection.findUnique({ where: { companyId: user.companyId }, select: { id: true } }),
     db.agentRun.findMany({
       where: { request: { companyId: user.companyId } },
       orderBy: { startedAt: "desc" },
-      take: 16,
+      take: 40,
       select: {
         id: true,
         role: true,
@@ -53,18 +115,6 @@ export default async function Workspace({
         step: true,
         model: true,
         startedAt: true,
-        request: { select: { id: true, title: true } },
-      },
-    }),
-    db.deliveryTask.findMany({
-      where: { request: { companyId: user.companyId } },
-      orderBy: { updatedAt: "desc" },
-      take: 8,
-      select: {
-        id: true,
-        role: true,
-        title: true,
-        status: true,
         request: { select: { id: true, title: true } },
       },
     }),
@@ -76,7 +126,6 @@ export default async function Workspace({
         id: true,
         title: true,
         status: true,
-        updatedAt: true,
         brd: { select: { id: true } },
         prototype: { select: { id: true } },
         diagrams: { select: { id: true } },
@@ -84,45 +133,58 @@ export default async function Workspace({
         deliveryTasks: { select: { status: true } },
       },
     }),
+    db.pipelineEvent.count({
+      where: {
+        request: { companyId: user.companyId },
+        level: { in: ["warn", "error"] },
+      },
+    }),
+    db.project.count({ where: { companyId: user.companyId } }),
   ]);
 
   const running = runs.find((run) => run.status === "running") ?? null;
-  const selectedRuns = selected ? runs.filter((run) => run.role === selected.role) : runs.slice(0, 6);
-  const selectedTasks = selected ? tasks.filter((task) => task.role === selected.role) : [];
+  const agentRuns = selected
+    ? runs.filter((run) => selected.roles.includes(run.role)).slice(0, 8)
+    : runs.slice(0, 6);
   const lastRun = runs[0] ?? null;
-
-  const radius = 134;
+  const radius = 140;
   const step = 360 / AGENTS.length;
 
   return (
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Workspace</p>
-          <h1>{user.name?.split(" ")[0] ?? "Baton"}</h1>
+          <p className="eyebrow">
+            {company?.name ?? "Workspace"} · {projects} project{projects === 1 ? "" : "s"}
+          </p>
+          <h1>Workspace</h1>
         </div>
-        <Link href="/requests/new" className="btn">
-          New request
-        </Link>
+        <div className="row" style={{ gap: 8 }}>
+          <Link href="/requests" className="btn secondary">
+            Requests
+          </Link>
+          <Link href="/requests/new" className="btn secondary">
+            New request
+          </Link>
+        </div>
       </header>
 
       <section className="agent-room" aria-label="Agents">
         <div className="agent-ring">
-          <div className="agent-core">
-            <span className="small muted">{running ? "Working" : "Ready"}</span>
-            <strong>{running ? (AGENTS.find((a) => a.role === running.role)?.label ?? running.role) : "Your BA"}</strong>
-            <span className="small muted">
-              {running ? running.step : lastRun ? `last: ${timeAgo(lastRun.startedAt)}` : "no runs yet"}
-            </span>
-          </div>
+          <Link href="/requests/new" className="record-core" aria-label="Record or start a session">
+            <span className="record-dot" aria-hidden />
+            <strong>RECORD</strong>
+            <span className="small muted">or choose a source</span>
+          </Link>
           {AGENTS.map((agent, index) => {
             const angle = index * step - 90;
-            const active = selected?.role === agent.role;
+            const active = selected?.key === agent.key;
+            const busy = running ? agent.roles.includes(running.role) : false;
             return (
               <Link
-                key={agent.role}
-                href={active ? "/dashboard" : `/dashboard?agent=${agent.role}`}
-                className={`agent-node${active ? " active" : ""}`}
+                key={agent.key}
+                href={active ? "/dashboard" : `/dashboard?agent=${agent.key}`}
+                className={`agent-node${active ? " active" : ""}${busy ? " busy" : ""}`}
                 style={{
                   transform: `rotate(${angle}deg) translate(${radius}px) rotate(${-angle}deg)`,
                 }}
@@ -136,20 +198,33 @@ export default async function Workspace({
       </section>
 
       <p className="agent-blurb small muted">
-        {selected ? selected.blurb : "Pick an agent. Each one keeps its own log and deliverables."}
+        {selected
+          ? selected.blurb
+          : running
+            ? `${running.step || running.role} · ${timeAgo(running.startedAt)}`
+            : lastRun
+              ? `Quiet. Last run ${timeAgo(lastRun.startedAt)}.`
+              : "Record a session, or pick the specialist you need."}
       </p>
+
+      {attention > 0 && (
+        <p className="small" style={{ textAlign: "center", marginBottom: 32 }}>
+          {attention} item{attention === 1 ? "" : "s"} need your attention ·{" "}
+          <Link href="/inbox">review</Link>
+        </p>
+      )}
 
       <div className="agent-columns">
         <section>
           <div className="panel-head">
-            <h2>{selected ? `${selected.label} runs` : "Recent runs"}</h2>
-            <span className="badge">{selectedRuns.length}</span>
+            <h2>{selected ? `${selected.label} work` : "Recent runs"}</h2>
+            <span className="badge">{agentRuns.length}</span>
           </div>
-          {selectedRuns.length === 0 ? (
-            <p className="small muted">Nothing yet.</p>
+          {agentRuns.length === 0 ? (
+            <p className="small muted">Nothing yet for this agent.</p>
           ) : (
             <ul className="agent-log">
-              {selectedRuns.map((run) => (
+              {agentRuns.map((run) => (
                 <li key={run.id}>
                   <span className={`dot ${run.status}`} aria-hidden />
                   <div>
@@ -165,27 +240,12 @@ export default async function Workspace({
             </ul>
           )}
 
-          {selectedTasks.length > 0 && (
+          {selected && (
             <>
               <div className="panel-head" style={{ marginTop: 24 }}>
-                <h2>Handoffs</h2>
-                <span className="badge">{selectedTasks.length}</span>
+                <h2>Produces</h2>
               </div>
-              <ul className="agent-log">
-                {selectedTasks.map((task) => (
-                  <li key={task.id}>
-                    <span className={`dot ${task.status === "validated" ? "done" : "running"}`} aria-hidden />
-                    <div>
-                      <div className="small">
-                        <Link href={`/requests/${task.request.id}`}>{task.title}</Link>
-                      </div>
-                      <div className="small muted">
-                        {task.status} · {task.request.title}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <p className="small muted">{selected.outputs.join(" · ")}</p>
             </>
           )}
         </section>
@@ -207,7 +267,12 @@ export default async function Workspace({
               ].filter(Boolean);
               return (
                 <li key={request.id}>
-                  <span className={`dot ${request.status === "DONE" ? "done" : request.status === "FAILED" ? "error" : "running"}`} aria-hidden />
+                  <span
+                    className={`dot ${
+                      request.status === "DONE" ? "done" : request.status === "FAILED" ? "error" : "running"
+                    }`}
+                    aria-hidden
+                  />
                   <div>
                     <div className="small">
                       <Link href={`/requests/${request.id}`}>{request.title}</Link>
@@ -228,15 +293,15 @@ export default async function Workspace({
             <li>
               <span className={`dot ${company?.githubConnected ? "done" : "error"}`} aria-hidden />
               <div className="small">
-                GitHub · {company?.githubConnected ? `connected${company.githubLogin ? ` as @${company.githubLogin}` : ""}` : "not connected"}
-                {" · "}
+                GitHub · {company?.githubConnected ? "connected" : "not connected"} ·{" "}
                 <Link href="/connections">manage</Link>
               </div>
             </li>
             <li>
               <span className={`dot ${jira ? "done" : "error"}`} aria-hidden />
               <div className="small">
-                Jira · {jira ? "connected" : "not connected"} · <Link href="/connections">manage</Link>
+                Jira · {jira ? "connected" : "not connected"} ·{" "}
+                <Link href="/connections">manage</Link>
               </div>
             </li>
             <li>
@@ -251,8 +316,12 @@ export default async function Workspace({
       </div>
 
       <footer className="agent-foot small muted">
-        <Link href="/settings">Account</Link> · <Link href="/settings/billing">Billing</Link> ·{" "}
-        <Link href="/terms">Terms</Link> · <Link href="/settings/security">Security</Link>
+        <Link href="/activity">Activity</Link>
+        <Link href="/requests">Requests</Link>
+        <Link href="/settings">Account</Link>
+        <Link href="/settings/billing">Billing</Link>
+        <Link href="/terms">Terms</Link>
+        <Link href="/security">Security</Link>
       </footer>
     </div>
   );

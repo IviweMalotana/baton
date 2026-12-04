@@ -7,9 +7,8 @@ import { logout } from "@/app/actions/auth";
 import { APP_NAME } from "@/lib/brand";
 
 const NAV = [
-  { href: "/dashboard", label: "Workspace" },
-  { href: "/requests", label: "Requests" },
-  { href: "/connections", label: "Connections" },
+  { href: "/dashboard", label: "Home" },
+  { href: "/activity", label: "Activity" },
   { href: "/settings", label: "Settings" },
 ] as const;
 
@@ -48,7 +47,7 @@ export function AppShell({
                 aria-current={isActive(item.href) ? "page" : undefined}
               >
                 {item.label}
-                {item.href === "/requests" && attentionCount > 0 ? (
+                {item.href === "/dashboard" && attentionCount > 0 ? (
                   <span
                     aria-label={`${attentionCount} waiting`}
                     style={{
@@ -59,7 +58,7 @@ export function AppShell({
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {attentionCount}
+                    {` (${attentionCount})`}
                   </span>
                 ) : null}
               </Link>

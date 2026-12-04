@@ -189,6 +189,8 @@ Vercel + Railway split.
   cross-org impact diagrams, generated with the brief and carried into the PR.
 - [Prototypes](./docs/PROTOTYPES.md) — a sandboxed, clickable HTML prototype per
   request, generated from the brief and design baseline.
+- [Workspace design](./docs/WORKSPACE-DESIGN.md) — the locked record-first home,
+  output-agent taxonomy and the execution/output design still to ship.
 - [Security and compliance](./docs/SECURITY.md) — published guarantees, data
   inventory, subprocessors, retention and deletion protocol, GDPR/POPIA mapping,
   account management and the roadmap to SOC 2.
