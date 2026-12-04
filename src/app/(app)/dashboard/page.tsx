@@ -19,6 +19,7 @@ const AGENTS: {
   key: AgentKey;
   label: string;
   blurb: string;
+  tip: string;
   roles: string[];
   outputs: string[];
 }[] = [
@@ -26,6 +27,7 @@ const AGENTS: {
     key: "requirements",
     label: "Requirements",
     blurb: "Draft the brief, BRD and functional requirements.",
+    tip: "turns the rambling into a proper brief",
     roles: ["ba"],
     outputs: ["BRD", "business rules", "assumptions", "open questions"],
   },
@@ -33,6 +35,7 @@ const AGENTS: {
     key: "stories",
     label: "User stories",
     blurb: "Turn requirements into stories and acceptance criteria.",
+    tip: "makes tickets developers do not argue with",
     roles: ["product", "copy"],
     outputs: ["epics", "user stories", "acceptance criteria", "DoD"],
   },
@@ -40,6 +43,7 @@ const AGENTS: {
     key: "uml",
     label: "UML",
     blurb: "Draw state, sequence, component and ERD diagrams.",
+    tip: "draws the boxes and arrows so nobody guesses",
     roles: ["ba"],
     outputs: ["state machine", "architecture", "sequence", "ERD"],
   },
@@ -47,6 +51,7 @@ const AGENTS: {
     key: "ux",
     label: "UX design",
     blurb: "Map the journey, wireframe and clickable prototype.",
+    tip: "sketches it before anyone builds it",
     roles: ["ux", "copy"],
     outputs: ["journey", "wireframe", "prototype", "copy"],
   },
@@ -54,6 +59,7 @@ const AGENTS: {
     key: "process",
     label: "Process map",
     blurb: "Draw AS-IS, TO-BE, BPMN and cross-team impact.",
+    tip: "shows how work happens, and how it should",
     roles: ["ba", "devops"],
     outputs: ["process flow", "BPMN", "cross-org impact", "training"],
   },
@@ -61,6 +67,7 @@ const AGENTS: {
     key: "technical",
     label: "Tech spec",
     blurb: "Plan the build, API and data impact from the repo.",
+    tip: "tells the build what it is walking into",
     roles: ["backend", "frontend", "devops"],
     outputs: ["plan", "API impact", "data impact", "handover"],
   },
@@ -68,6 +75,7 @@ const AGENTS: {
     key: "testing",
     label: "Testing",
     blurb: "Write test cases, run them and capture evidence.",
+    tip: "tries to break it before your users do",
     roles: ["qa"],
     outputs: ["test plan", "test cases", "negative cases", "UAT"],
   },
@@ -75,6 +83,7 @@ const AGENTS: {
     key: "release",
     label: "Release notes",
     blurb: "Draft release notes, changelog and help articles.",
+    tip: "writes the bit nobody wants to write",
     roles: ["release", "docs"],
     outputs: ["release notes", "changelog", "known issues", "help article"],
   },
@@ -184,10 +193,12 @@ export default async function Workspace({
                 style={{
                   transform: `rotate(${angle}deg) translate(${radius}px) rotate(${-angle}deg)`,
                 }}
-                title={`${agent.label} — ${agent.blurb}`}
                 aria-label={`${agent.label}: ${agent.blurb}`}
               >
                 {agent.label}
+                <span className="agent-tip" aria-hidden="true">
+                  {agent.tip}
+                </span>
               </Link>
             );
           })}
@@ -196,7 +207,7 @@ export default async function Workspace({
 
       <p className="agent-blurb small muted">
         {selected
-          ? `${selected.label} — ${selected.blurb} Produces: ${selected.outputs.join(", ")}.`
+          ? `${selected.label} — ${selected.tip}. Produces: ${selected.outputs.join(", ")}.`
           : running
             ? `${running.step || running.role} · ${timeAgo(running.startedAt)}`
             : lastRun

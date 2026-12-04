@@ -933,7 +933,7 @@ pre {
 }
 
 /* Agent room ------------------------------------------------------------- */
-.agent-room { display: flex; justify-content: center; padding: 36px 0 4px; }
+.agent-room { display: flex; justify-content: center; padding: 36px 0 72px; }
 .agent-ring { position: relative; width: 360px; height: 360px; }
 .agent-core {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -981,3 +981,28 @@ pre {
 .agent-node.busy { border-style: dashed; }
 .agent-node:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 .record-core:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+/* Cute agent tooltips ----------------------------------------------------- */
+.agent-tip {
+  position: absolute; left: 50%; bottom: calc(100% + 12px);
+  transform: translateX(-50%) translateY(4px) scale(0.97);
+  width: max-content; max-width: 210px;
+  padding: 8px 12px;
+  background: #111; color: #fff;
+  border-radius: 999px;
+  font-size: 10.5px; line-height: 1.35; letter-spacing: 0;
+  text-transform: none; text-align: center; white-space: normal;
+  opacity: 0; pointer-events: none; z-index: 30;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.agent-tip::after {
+  content: ""; position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: #111;
+}
+.agent-node:hover .agent-tip,
+.agent-node:focus-visible .agent-tip {
+  opacity: 1; transform: translateX(-50%) translateY(0) scale(1);
+}
+.agent-node:hover, .agent-node:focus-visible { z-index: 40; }
