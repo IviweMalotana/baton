@@ -19,71 +19,63 @@ const AGENTS: {
   key: AgentKey;
   label: string;
   blurb: string;
-  tip: string;
+
   roles: string[];
   outputs: string[];
 }[] = [
   {
     key: "requirements",
     label: "Requirements",
-    blurb: "Draft the brief, BRD and functional requirements.",
-    tip: "turns the rambling into a proper brief",
+    blurb: "Turns a brief or transcript into a BRD, functional and non-functional requirements.",
     roles: ["ba"],
     outputs: ["BRD", "business rules", "assumptions", "open questions"],
   },
   {
     key: "stories",
     label: "User stories",
-    blurb: "Turn requirements into stories and acceptance criteria.",
-    tip: "makes tickets developers do not argue with",
+    blurb: "Breaks requirements into epics, user stories and acceptance criteria.",
     roles: ["product", "copy"],
     outputs: ["epics", "user stories", "acceptance criteria", "DoD"],
   },
   {
     key: "uml",
     label: "UML",
-    blurb: "Draw state, sequence, component and ERD diagrams.",
-    tip: "draws the boxes and arrows so nobody guesses",
+    blurb: "Draws state, sequence, component and entity diagrams.",
     roles: ["ba"],
     outputs: ["state machine", "architecture", "sequence", "ERD"],
   },
   {
     key: "ux",
     label: "UX design",
-    blurb: "Map the journey, wireframe and clickable prototype.",
-    tip: "sketches it before anyone builds it",
+    blurb: "Maps the flow, then produces wireframes and a clickable prototype.",
     roles: ["ux", "copy"],
     outputs: ["journey", "wireframe", "prototype", "copy"],
   },
   {
     key: "process",
     label: "Process map",
-    blurb: "Draw AS-IS, TO-BE, BPMN and cross-team impact.",
-    tip: "shows how work happens, and how it should",
+    blurb: "Draws AS-IS and TO-BE processes, BPMN lanes and cross-team impact.",
     roles: ["ba", "devops"],
     outputs: ["process flow", "BPMN", "cross-org impact", "training"],
   },
   {
     key: "technical",
     label: "Tech spec",
-    blurb: "Plan the build, API and data impact from the repo.",
-    tip: "tells the build what it is walking into",
+    blurb: "Turns requirements into a build plan with API, data and repo impact.",
     roles: ["backend", "frontend", "devops"],
     outputs: ["plan", "API impact", "data impact", "handover"],
   },
   {
     key: "testing",
     label: "Testing",
-    blurb: "Write test cases, run them and capture evidence.",
-    tip: "tries to break it before your users do",
+    blurb: "Writes test cases, runs them and captures evidence.",
     roles: ["qa"],
     outputs: ["test plan", "test cases", "negative cases", "UAT"],
   },
   {
     key: "release",
     label: "Release notes",
-    blurb: "Draft release notes, changelog and help articles.",
-    tip: "writes the bit nobody wants to write",
+    blurb: "Drafts release notes, a changelog and help articles.",
     roles: ["release", "docs"],
     outputs: ["release notes", "changelog", "known issues", "help article"],
   },
@@ -197,7 +189,7 @@ export default async function Workspace({
               >
                 {agent.label}
                 <span className="agent-tip" aria-hidden="true">
-                  {agent.tip}
+                  {agent.blurb}
                 </span>
               </Link>
             );
@@ -207,7 +199,7 @@ export default async function Workspace({
 
       <p className="agent-blurb small muted">
         {selected
-          ? `${selected.label} — ${selected.tip}. Produces: ${selected.outputs.join(", ")}.`
+          ? `${selected.label} — ${selected.blurb} Produces: ${selected.outputs.join(", ")}.`
           : running
             ? `${running.step || running.role} · ${timeAgo(running.startedAt)}`
             : lastRun

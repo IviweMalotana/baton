@@ -982,11 +982,11 @@ pre {
 .agent-node:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 .record-core:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 
-/* Cute agent tooltips ----------------------------------------------------- */
+/* Agent tooltips --------------------------------------------------------- */
 .agent-tip {
   position: absolute; left: 50%; bottom: calc(100% + 12px);
   transform: translateX(-50%) translateY(4px) scale(0.97);
-  width: max-content; max-width: 210px;
+  width: max-content; max-width: 250px;
   padding: 8px 12px;
   background: #111; color: #fff;
   border-radius: 999px;
