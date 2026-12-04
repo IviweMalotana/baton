@@ -112,7 +112,11 @@ async function realBuild(
   // The BA approved these specialist handoffs before the build was allowed to
   // start — they are instructions, not suggestions.
   const teamBlock = ctx.deliveryNotes?.trim()
-    ? `\n\nValidated delivery-team handoffs (approved by the BA — implement them):\n${ctx.deliveryNotes.trim()}`
+    ? `\n\nValidated delivery-team handoffs (approved by the BA - implement them):\n${ctx.deliveryNotes.trim()}`
+    : "";
+
+  const diagramBlock = ctx.diagramNotes?.trim()
+    ? `\n\nDiagrams for the approved brief (keep the code consistent with these; Mermaid):\n${ctx.diagramNotes.trim()}`
     : "";
 
   const requestBlock = `Request: ${ctx.request.title}
@@ -122,7 +126,7 @@ Acceptance criteria:
 ${brd.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 
 Plan:
-${plan.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}${teamBlock}`;
+${plan.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}${teamBlock}${diagramBlock}`;
 
   // Step 1: pick the real files to read (planner guesses are only a hint).
   const pick = await completeJson({

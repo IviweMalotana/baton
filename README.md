@@ -185,6 +185,10 @@ Vercel + Railway split.
 - [Delivery team](./docs/DELIVERY-TEAM.md) — product owner, UX, copy, frontend,
   backend, DevOps, QA, release notes and help-article agents, with BA validation
   and live agent activity.
+- [Diagrams](./docs/DIAGRAMS.md) — process, BPMN, state, architecture and
+  cross-org impact diagrams, generated with the brief and carried into the PR.
+- [Prototypes](./docs/PROTOTYPES.md) — a sandboxed, clickable HTML prototype per
+  request, generated from the brief and design baseline.
 - [Security and compliance](./docs/SECURITY.md) — published guarantees, data
   inventory, subprocessors, retention and deletion protocol, GDPR/POPIA mapping,
   account management and the roadmap to SOC 2.

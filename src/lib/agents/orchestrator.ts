@@ -24,6 +24,8 @@ import {
   teamGateStatus,
 } from "./deliveryTeam";
 import { runBuilder } from "./builder";
+import { diagramNotes, runDiagramSuite } from "./diagrams";
+import { runPrototype } from "./prototype";
 import { waitForBranchChecks } from "./ci";
 import { runAcceptance, runBugFix, runRegression } from "./tester";
 import { resolveTestTarget } from "./preview";
@@ -281,11 +283,13 @@ export async function runAfterApproval(requestId: string): Promise<void> {
         "Product owner triage and specialist drafting started."
       );
       const tasks = await runDeliveryTeam(ctx, plan, brd);
+      const diagrams = await runDiagramSuite(ctx, plan, brd);
+      await runPrototype(ctx, plan, brd);
       await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
       await logEvent(
         requestId,
         "team",
-        `${tasks.length} specialist handoff(s) ready — waiting for the BA to validate them before the build.`,
+        `${tasks.length} specialist handoff(s) and ${diagrams.length} diagram(s) ready — waiting for the BA to validate the team before the build.`,
         { roles: tasks.map((t) => t.role) }
       );
       return;
@@ -318,11 +322,13 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       const tasks = await runDeliveryTeam(ctx, plan, brd, {
         redoKeys: changed.map((task) => task.key),
       });
+      const diagrams = await runDiagramSuite(ctx, plan, brd);
+      await runPrototype(ctx, plan, brd);
       await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
       await logEvent(
         requestId,
         "team",
-        `${tasks.length} specialist handoff(s) ready — waiting for the BA to validate them before the build.`
+        `${tasks.length} specialist handoff(s) and ${diagrams.length} diagram(s) ready — waiting for the BA to validate them before the build.`
       );
       return;
     }
@@ -336,7 +342,19 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       return;
     }
 
+    // Diagrams belong to the brief; regenerate a missing suite before building.
+    let diagrams = await db.diagram.findMany({
+      where: { requestId },
+      orderBy: { kind: "asc" },
+    });
+    if (diagrams.length === 0) {
+      diagrams = await runDiagramSuite(ctx, plan, brd);
+    }
+    const prototype = await db.prototype.findUnique({ where: { requestId } });
+    if (!prototype) await runPrototype(ctx, plan, brd);
+
     const deliveryNotes = deliveryNotesFromTasks(teamTasks);
+    ctx.diagramNotes = diagramNotes(diagrams);
     await logEvent(requestId, "team", "Delivery team validated — starting the build.", {
       tasks: teamTasks.map((task) => task.key || task.role),
     });

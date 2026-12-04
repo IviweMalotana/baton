@@ -95,6 +95,10 @@ function prBody(ctx: AgentContext, brd: BrdResult, build: BuildResult): string {
     ? `### Changes\n${build.filesChanged.map((f) => `- \`${f}\``).join("\n")}\n\n${build.summary}\n\n> Auto-implemented by ${APP_NAME}'s builder agent from the approved requirements. Review before merging.`
     : `> This PR carries the approved requirements. Connect a repo + API key so the builder agent can implement them as real code.`;
 
+  const diagrams = ctx.diagramNotes?.trim()
+    ? `\n\n### Diagrams\n${ctx.diagramNotes.trim()}`
+    : "";
+
   return `Opened by **${APP_NAME}** from an approved stakeholder request.
 
 **Request:** ${ctx.request.title}
@@ -103,6 +107,7 @@ ${brd.narrative}
 
 ### Acceptance criteria
 ${brd.acceptanceCriteria.map((c) => `- [ ] ${c}`).join("\n")}
+${diagrams}
 
 ${footer}`;
 }

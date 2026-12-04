@@ -931,3 +931,37 @@ pre {
     display: none;
   }
 }
+
+/* Agent room ------------------------------------------------------------- */
+.agent-room { display: flex; justify-content: center; padding: 36px 0 4px; }
+.agent-ring { position: relative; width: 360px; height: 360px; }
+.agent-core {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 148px; height: 148px; border: 1px solid #e6e6e6; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; text-align: center; padding: 0 14px; background: #fff;
+}
+.agent-core strong { font-size: 15px; font-weight: 500; letter-spacing: -0.02em; }
+.agent-core .small { font-size: 10px; line-height: 1.3; }
+.agent-node {
+  position: absolute; top: 50%; left: 50%; margin: -27px 0 0 -27px;
+  width: 54px; height: 54px; border: 1px solid #111; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  background: #fff; color: #111; text-decoration: none;
+}
+.agent-node:hover { background: #f4f4f4; }
+.agent-node.active { background: #111; color: #fff; }
+.agent-blurb { text-align: center; margin: 10px 0 44px; }
+.agent-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.agent-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.agent-log li { display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid #f0f0f0; padding-bottom: 10px; }
+.agent-log .dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; flex: none; background: #bbb; }
+.agent-log .dot.done { background: #111; }
+.agent-log .dot.running { background: #e0a800; }
+.agent-log .dot.error { background: #c0392b; }
+.agent-foot { margin-top: 56px; padding-top: 20px; border-top: 1px solid #e6e6e6; display: flex; gap: 16px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .agent-columns { grid-template-columns: 1fr; gap: 36px; }
+  .agent-ring { transform: scale(0.82); margin: -18px 0; }
+}

@@ -82,6 +82,8 @@ model Company {
 
   members          Membership[]
   auditEvents      AuditEvent[]
+  diagrams         Diagram[]
+  prototypes       Prototype[]
   requests         Request[]
   knowledge        KnowledgeItem[]
   requirements     RequirementDoc[]
@@ -458,6 +460,8 @@ model Request {
   impact              RequirementImpact?
   productDecision     ProductDecision?
   deliveryTasks       DeliveryTask[]
+  diagrams            Diagram[]
+  prototype           Prototype?
   agentRuns           AgentRun[]
   checks              VerificationCheck[]
   pullReq             PullRequestRef?
@@ -844,4 +848,43 @@ model AuditEvent {
 
   @@index([companyId, createdAt])
   @@index([createdAt])
+}
+
+// Diagrams generated with the brief: process, BPMN-style lanes, state machine,
+// architecture and cross-organisation impact. Stored as Mermaid source so they
+// render in GitHub, Jira and Confluence and can be edited by hand.
+model Diagram {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId String
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind      String // process | bpmn | state | architecture | cross-org
+  title     String
+  format    String   @default("mermaid")
+  source    String
+  notes     String   @default("")
+  model     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([requestId, kind])
+  @@index([companyId, kind])
+}
+
+// A clickable, single-file HTML prototype generated from the brief. Rendered in
+// a sandboxed iframe with a strict CSP: no network, no same-origin access.
+model Prototype {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId String   @unique
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  title     String
+  html      String
+  model     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
 }

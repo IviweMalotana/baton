@@ -13,7 +13,7 @@ runs the agent pipeline.
   -> `npx next build`. `npm run build` is `prisma generate && next build`.
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
-  chains the twenty-five scripts listed in `package.json`. Add new tests to that chain.
+  chains the twenty-seven scripts listed in `package.json`. Add new tests to that chain.
   Live GitHub/Jira checks: `npm run test:integrations` (skips without env vars).
 - External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
   `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
@@ -73,6 +73,14 @@ runs the agent pipeline.
   BA validation (dependencies first) and a validated `NOW` product decision let
   `startDeliveryBuild` enqueue the build. `AgentRun` powers live activity;
   `CompanyAsset` is the strict UX/copy/brand input library.
+- The dashboard is the agent room: a radial launcher over `AgentRun` and
+  `DeliveryTask`, with deliverables and connection status underneath. The shell
+  is intentionally four items — Workspace, Requests, Connections, Settings. Keep
+  it bare; other surfaces stay reachable from request and settings links.
+- Diagrams and a clickable prototype are generated with the brief
+  (`diagrams.ts`, `prototype.ts`). Prototype HTML is untrusted model output:
+  serve it only through `/api/prototypes/[id]` (strict CSP) and embed it in a
+  sandboxed iframe without `allow-same-origin`.
 - AI calls go through `src/lib/ai/providers.ts` / `text.ts`
   (`runAgentJson` / `runAgentText`, with per-role routing). DeepSeek is the
   only configured provider for now and powers every stage, including the

@@ -93,8 +93,9 @@ writes, and end-user analytics beyond what the model prompt needs.
   expiring (default 14 days), revocable, never logged, and scoped to one request.
 - **Worker isolation.** Jobs carry a request id; the worker loads the company
   from that request and scopes all writes to it.
-- **Gap to close:** share tokens are currently stored in plaintext. Hash them at
-  rest (SHA-256 with a prefix for lookup) and show the token once. Roadmap P1.
+- Share tokens are stored as a SHA-256 hash for lookup plus an AES-GCM
+  ciphertext for the workspace to re-display. Plaintext is never stored; legacy
+  rows upgrade on first use.
 
 ---
 

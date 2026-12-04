@@ -1,5 +1,11 @@
 # Baton Phase 2 Roadmap — Demo to Paid Product
 
+> **
+Historical roadmap.
+** 
+Shipping moved faster than this plan: Paystack billing, security export/erasure, MFA, retention and the diagram/prototype suite are live. Use AGENTS.md and the current docs for status.
+
+
 **Status:** execution plan  
 **Date:** 2026-12-01  
 **Related:** [Methodology engine](./METHODOLOGY-ENGINE.md) · [Pricing](./PRICING.md) · [Learning platform](./LEARNING-PLATFORM.md) · [Curriculum](./learning/CURRICULUM.md)

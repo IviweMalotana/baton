@@ -7,12 +7,9 @@ import { logout } from "@/app/actions/auth";
 import { APP_NAME } from "@/lib/brand";
 
 const NAV = [
-  { href: "/inbox", label: "Inbox" },
+  { href: "/dashboard", label: "Workspace" },
   { href: "/requests", label: "Requests" },
-  { href: "/delivery", label: "Delivery" },
-  { href: "/projects", label: "Projects" },
-  { href: "/requirements", label: "Requirements" },
-  { href: "/releases", label: "Releases" },
+  { href: "/connections", label: "Connections" },
   { href: "/settings", label: "Settings" },
 ] as const;
 
@@ -51,7 +48,7 @@ export function AppShell({
                 aria-current={isActive(item.href) ? "page" : undefined}
               >
                 {item.label}
-                {item.href === "/inbox" && attentionCount > 0 ? (
+                {item.href === "/requests" && attentionCount > 0 ? (
                   <span
                     aria-label={`${attentionCount} waiting`}
                     style={{

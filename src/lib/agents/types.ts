@@ -48,6 +48,8 @@ export interface AgentContext {
    * once the delivery-team gate has passed.
    */
   deliveryNotes?: string;
+  /** Mermaid diagrams for the approved brief (process, BPMN, state, arch, impact). */
+  diagramNotes?: string;
   log: (message: string, data?: unknown) => Promise<void>;
 }
 

@@ -4,7 +4,22 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Prototype HTML is model output served in a sandboxed iframe, so it is
+        // the one path that may be framed by this app and carries its own CSP.
+        source: "/api/prototypes/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; form-action 'none'; base-uri 'none';",
+          },
+        ],
+      },
+      {
+        source: "/:path((?!api/prototypes).*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },

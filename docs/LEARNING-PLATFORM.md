@@ -1,5 +1,11 @@
 # Baton Learning & Competency Platform — Deep Plan
 
+> **
+Future direction.
+** 
+Not built. Courses and certification are not part of the current product.
+
+
 **Status:** strategy and architecture plan  
 **Date:** 2026-12-01  
 **Owner:** product / BA / learning  

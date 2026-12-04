@@ -463,6 +463,22 @@ export default async function SettingsPage({
             </button>
           </form>
         </div>
+        <div className="panel-body">
+          <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
+            <Link href="/connections" className="btn secondary small">
+              Connections
+            </Link>
+            <Link href="/settings/billing" className="btn secondary small">
+              Billing
+            </Link>
+            <Link href="/terms" className="btn secondary small">
+              Terms
+            </Link>
+            <Link href="/security" className="btn secondary small">
+              Security page
+            </Link>
+          </div>
+        </div>
       </section>
     </div>
   );

@@ -1,46 +1,49 @@
-# Paystack Billing
+# Paystack billing
 
-Baton uses Paystack for checkout and subscriptions.
+Baton uses Paystack for checkout and subscriptions. One account — **Victor The
+Label** — holds every app under the label; the currency is **ZAR**.
+
+## Current account
+
+| Item | Value |
+| --- | --- |
+| Paystack business | Victor The Label (`Propcompile` dashboard) |
+| Currency | ZAR |
+| Pro plan | `Baton Pro`, R1,799 / month (`PLN_akk153n051lwsye`) |
+| Sold plans | Explorer (free), Pro |
+| Hidden plans | Team / Business / Enterprise (in the entitlement engine, not offered) |
 
 ## Flow
 
 1. Owner/admin opens `/settings/billing`.
-2. Chooses a paid plan.
-3. `startCheckout` calls Paystack `/transaction/initialize` with:
-   - customer email
-   - amount in minor units
-   - currency
-   - Paystack plan code
-   - callback `${APP_URL}/billing/callback`
-   - metadata `{ companyId, plan, userId }`
+2. Chooses Pro.
+3. `startCheckout` calls Paystack `/transaction/initialize` with customer email,
+   amount in minor units, `PAYSTACK_CURRENCY`, the plan code, callback
+   `${APP_URL}/billing/callback` and metadata `{ companyId, plan, userId }`.
 4. Browser goes to Paystack's hosted checkout.
 5. Paystack returns to `/billing/callback?reference=...`.
 6. The server calls `/transaction/verify/:reference`, checks metadata/company,
    and only then updates `Company.plan` and `billingStatus`.
-7. Paystack webhooks keep subscriptions in sync.
+7. Webhooks keep subscriptions in sync (see below).
 
 Nothing is marked paid from the browser alone.
+
+The billing page **verifies the secret key** against `GET /balance` (cached five
+minutes) and shows `Paystack connected`, `Paystack key rejected` or
+`Paystack off`. Presence of a key is not treated as proof.
 
 ## Environment
 
 ```env
-PAYSTACK_SECRET_KEY=""
-PAYSTACK_PUBLIC_KEY=""
-PAYSTACK_CURRENCY="USD"
-
-# Plan codes from the Paystack dashboard:
-PAYSTACK_PLAN_PRO=""
-PAYSTACK_PLAN_TEAM=""
-PAYSTACK_PLAN_BUSINESS=""
-
-# Amounts in minor units, matching the plan/currency:
-PAYSTACK_AMOUNT_PRO="9900"
-PAYSTACK_AMOUNT_TEAM="49900"
-PAYSTACK_AMOUNT_BUSINESS="149900"
+PAYSTACK_SECRET_KEY=""          # sk_live_…
+PAYSTACK_PUBLIC_KEY=""          # pk_live_…
+PAYSTACK_CURRENCY="ZAR"
+PAYSTACK_PLAN_PRO=""            # PLN_… for Baton Pro
+PAYSTACK_AMOUNT_PRO="179900"    # R1,799.00 in minor units
 ```
 
-Create the plans in Paystack first. The plan code is what drives recurring
-billing; the amount here is used for initialization and should match.
+Team/Business amounts remain in `env.ts` for existing workspaces but no longer
+have a public plan.
 
 ## Webhook
 
@@ -50,39 +53,43 @@ URL:
 ${APP_URL}/api/webhooks/paystack
 ```
 
-Enable at least:
-
-- `charge.success`
-- `subscription.create`
-- `subscription.disable`
-- `subscription.not_renew`
-- `invoice.payment_failed`
-
 The route verifies `x-paystack-signature` with HMAC-SHA512 over the raw body
 using `PAYSTACK_SECRET_KEY`. Events are idempotent by event id in
 `BillingEvent`.
 
+### Shared-account relay
+
+The Paystack account is shared by Victor The Label's apps, so the webhook URL
+can only point at one of them. Baton is the owner and **mirrors every verified
+event** to the other product:
+
+```text
+Paystack → Baton /api/webhooks/paystack (verify, store, activate)
+        → PAYSTACK_FORWARD_WEBHOOK_URL (raw body + original signature)
+```
+
+Set `PAYSTACK_FORWARD_WEBHOOK_URL` to the other product's webhook
+(`https://bdp-api-production.up.railway.app/api/webhooks/paystack` for BDP).
+Forwarding is best-effort with a 5-second timeout: a failure is logged but Baton
+still returns 2xx so Paystack does not disable the endpoint.
+
+A dedicated Paystack account per app removes the relay entirely and is the
+cleaner long-term shape.
+
 ## Database state
 
-`Company` stores:
-
-- `plan`: explorer | pro | team | business | enterprise
-- `billingStatus`: inactive | active | past_due | cancelled
-- `billingCustomerCode`
-- `billingSubscriptionCode`
-- `billingPlanCode`
-- `billingCurrentPeriodEnd`
+`Company` stores `plan`, `billingStatus`, `billingCustomerCode`,
+`billingSubscriptionCode`, `billingPlanCode` and `billingCurrentPeriodEnd`.
 
 ## Tests
-
-Offline signature/plan/checkout test:
 
 ```bash
 npx tsx scripts/test-paystack.ts
 ```
 
-This does not hit Paystack. For a live checkout, use a Paystack test key and a
-test plan, then confirm the callback and webhook in the Paystack dashboard.
+Offline: signatures, plan mapping, checkout payload and verification shape. For
+a live check, initialize a transaction with the live key (a real email is
+required — Paystack rejects reserved domains like `acme.test`).
 
 ## Not built yet
 
@@ -91,4 +98,3 @@ test plan, then confirm the callback and webhook in the Paystack dashboard.
 - invoices/receipts in-app
 - tax/VAT handling
 - dunning emails
-- plan-based feature enforcement

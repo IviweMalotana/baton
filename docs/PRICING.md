@@ -1,26 +1,29 @@
-# Baton Pricing — Grand Slam Offer
+# Pricing — the BA assistant
 
-**Status:** commercial model  
-**Date:** 2026-12-01  
-**Related:** [Methodology engine](./METHODOLOGY-ENGINE.md) · [Phase 2 roadmap](./PHASE-2-ROADMAP.md)
+**Status:** current commercial model  
+**Date:** 2026-12-03  
+**Related:** [Methodology engine](./METHODOLOGY-ENGINE.md) · [Delivery team](./DELIVERY-TEAM.md) · [Diagrams](./DIAGRAMS.md)
 
 ## 1. What we are selling
 
-Not “an AI BA”.
+Not “an AI BA platform”.
 
-Sell the outcome:
+Sell the assistant:
 
-> **Turn stakeholder requests into approved, auditable, delivery-ready work —
-> using the methodology your organisation already trusts.**
+> **Your BA work, drafted. You stay the analyst.**
 
-The buyer is not paying for tokens. They are paying for:
+The buyer is one business analyst — independent, consulting or inside a software
+company — paying to remove the documentation and coordination tax from their
+week. They are paying for:
 
-- faster discovery and requirements;
-- fewer clarification loops;
-- fewer rework cycles;
+- discovery notes and a confirmed brief;
+- a BRD, stories and acceptance criteria;
+- process, state, architecture and cross-org diagrams;
+- a clickable prototype stakeholders can react to;
+- Jira-ready tickets, test cases and a UAT pack;
+- release notes and a help article;
 - a traceable decision trail;
-- methodology compliance without hiring a process consultant;
-- a BA team that looks consistent to executives, auditors and clients.
+- a methodology that already matches how they work.
 
 ## 2. Hormozi value equation
 
@@ -100,98 +103,46 @@ bottom.
 
 ## 4. Pricing architecture
 
-Use a **platform fee + active BA seats + request credits + methodology packs**.
+One product, two plans, no seats. The assistant is priced per BA, because the
+value is one person's week, not a platform rollout.
 
-Why not pure per-seat:
+- **Explorer (free)** � try it on real work: 3 requests a month, BABOK + Scrum +
+  BDD, core templates.
+- **Pro (R1,799 / month)** � 30 requests, one premium methodology pack,
+  stakeholder link, inbox, exports, deletion.
+- Team, Business and Enterprise exist in the entitlement engine for existing
+  workspaces but are **not sold or shown** while the product is single-owner.
 
-- AI usage varies wildly;
-- value is delivery output, not logins;
-- enterprise needs predictability;
-- agencies need client/project flexibility.
+Requests are the unit: one request is one full run � discovery, brief, BRD,
+diagrams, prototype, delivery team, build, CI and QA where connected.
 
-Why not pure usage:
+## 5. Why not per seat
 
-- buyers hate unpredictable bills;
-- token pricing is impossible to forecast;
-- it commoditises the product.
+- The buyer is one BA; seats punish exactly the person we serve.
+- Seats make the product look like enterprise software, which it is not yet.
+- Request credits are visible and predictable; token pricing is not.
 
-Recommended model:
+Extra requests are sold in small packs. Annual billing is two months free.
 
-```text
-Annual platform fee
-+ active BA seats
-+ included request credits
-+ premium methodology packs
-+ onboarding / custom work
-```
+## 6. Methodology packs
 
-## 5. Tier design
+BABOK, Scrum, BDD and Lean UX are included on every plan.
 
-Prices are hypotheses for a design-partner launch, not permanent public prices.
-Anchor high, discount with value, never discount the core promise.
-
-| Tier | Price | Seats | Included requests | Methodology packs | Who |
-| --- | --- | --- | --- | --- | --- |
-| **Explorer** | $0 | 1 | 3 / month | BABOK + Scrum + BDD | individual trial |
-| **Pro** | R1,799 / month or R17,990 / year | 1 | 30 / month | core + 1 premium | individual BA |
-| **Team** | $499 / month | up to 5 | 100 / month | core + 3 premium | BA/product team |
-| **Business** | $1,499 / month | up to 15 | 300 / month | all standard packs | scale-up / regulated |
-| **Enterprise** | from $25,000 / year | custom | custom | custom + private | enterprise |
-| **Agency** | $299 / month + client workspaces | 3 | 60 / month | core + agency pack | consultancies |
-
-### Annual pricing
-- 2 months free on annual.
-- 10–15% partner/agency discount only for committed volume.
-- No permanent “lifetime” deals.
-
-### Request credits
-A “request” is a full pipeline run: discovery, BRD, impact, plan, tickets,
-build/QA where configured.
-
-- extra credits: $10–$20 per request depending on tier;
-- unused credits roll over one month, not forever;
-- abuse controls and fair-use limits.
-
-### Seats
-A seat is a named human who can create/approve/run work. Viewers are free up to
-a limit, because adoption depends on stakeholders seeing the work.
-
-## 6. Methodology pack pricing
-
-| Pack | Price | Included in |
-| --- | --- | --- |
-| BABOK | included | all |
-| Scrum | included | all |
-| BDD | included | all |
-| Lean UX | included | all |
-| IREB CPRE | $49 / month or $399 / year | Pro+ |
-| BCS BA | $49 / month or $399 / year | Pro+ |
-| IQBBA | $49 / month or $399 / year | Pro+ |
-| SAFe | $99 / month or $799 / year | Team+ |
-| PMBOK | $99 / month or $799 / year | Team+ |
-| PRINCE2 | $99 / month or $799 / year | Team+ |
-| TOGAF | $99 / month or $799 / year | Business+ |
-| ISTQB | $49 / month or $399 / year | Pro+ |
-| Regulated / audit pack | $199 / month or $1,499 / year | Business+ |
-| Custom methodology | from $7,500 one-time | Enterprise |
-
-Bundle:
-
-- **Methodology Pro Bundle** — all standard packs, $249/month.
-- **Regulated Bundle** — PMBOK + PRINCE2 + ISTQB + audit, $399/month.
+Premium packs (IREB, BCS, IQBBA, ISTQB, SAFe, PMBOK, PRINCE2, TOGAF, regulated)
+are add-ons on Pro. They add artefacts, gates and stage notes to the pipeline.
+They are **not billed self-serve yet**; the plan catalogue carries them so the
+product can sell them without a schema change.
 
 ## 7. Services and add-ons
 
+Keep services small and optional. The product must be usable without them.
+
 | Offer | Price | Why |
 | --- | --- | --- |
-| Done-with-you onboarding | $2,500 one-time | first value fast |
-| Team enablement workshop | $1,500 / session | adoption |
-| Custom methodology pack | from $7,500 | enterprise fit |
-| Audit readiness pack | $3,500 one-time | regulated buyers |
-| Extra request credits | $10–$20 / request | usage alignment |
-| Private deployment | from $15,000 setup | security |
-| Quarterly value review | included in Business+ | retention |
-
+| Done-with-you first request | quoted | first value fast |
+| Custom methodology pack | quoted | enterprise fit |
+| Private deployment | quoted | security / regulated |
+| Extra request credits | small pack | usage alignment |
 ## 8. Guarantees and risk reversal
 
 Use guarantees that are real and measurable:

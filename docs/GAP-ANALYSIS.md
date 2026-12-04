@@ -1,5 +1,11 @@
 # Gap analysis — spec vs current Baton
 
+> **
+Historical snapshot.
+** 
+The gaps recorded here were true when written; most have since been closed (delivery team, assets, audit, billing, MFA, export/deletion, retention, diagrams, prototypes). Current truth: AGENTS.md.
+
+
 **Date:** 2026-10-06. **Repo:** baton.
 
 The grid below maps each spec section to what the repo already does and what

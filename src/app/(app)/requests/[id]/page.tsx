@@ -6,6 +6,7 @@ import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
 import { parseDependsOn } from "@/lib/agents/deliveryTeam";
+import { loadDesignContext } from "@/lib/agents/diagrams";
 import { revealShareToken } from "@/lib/share-token";
 import {
   parseMethodologySelection,
@@ -81,6 +82,14 @@ const DECISION_CLASS: Record<string, string> = {
   REVIEW: "note",
 };
 
+const DIAGRAM_LABELS: Record<string, string> = {
+  process: "Process flow",
+  bpmn: "BPMN lanes",
+  state: "State machine",
+  architecture: "Architecture",
+  "cross-org": "Cross-org impact",
+};
+
 export default async function RequestDetail({
   params,
   searchParams,
@@ -111,6 +120,8 @@ export default async function RequestDetail({
       stakeholderFeedback: { orderBy: { createdAt: "desc" } },
       productDecision: true,
       deliveryTasks: { orderBy: { sortOrder: "asc" } },
+      diagrams: { orderBy: { kind: "asc" } },
+      prototype: true,
       agentRuns: { orderBy: { startedAt: "desc" }, take: 20 },
     },
   });
@@ -154,6 +165,7 @@ export default async function RequestDetail({
     finishedAt: run.finishedAt ? run.finishedAt.toISOString() : null,
     error: run.error,
   }));
+  const designContext = await loadDesignContext(user.companyId);
   const deliveryTasks: DeliveryTaskView[] = request.deliveryTasks.map((task) => ({
     id: task.id,
     key: task.key,
@@ -972,6 +984,88 @@ export default async function RequestDetail({
               <li key={i}>{s}</li>
             ))}
           </ol>
+        </div>
+      )}
+
+      {(designContext.components.length > 0 || designContext.screens.length > 0) && (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>Design context</h3>
+          <p className="small muted">
+            Reusable pieces the UX, copy and frontend agents work from.
+          </p>
+          {designContext.components.length > 0 && (
+            <p className="small">
+              <strong>Components and assets:</strong>{" "}
+              {designContext.components.join(" · ")}
+            </p>
+          )}
+          {designContext.screens.length > 0 && (
+            <p className="small">
+              <strong>Screens:</strong> {designContext.screens.join(" · ")}
+            </p>
+          )}
+        </div>
+      )}
+
+      {request.prototype && (
+        <div className="card">
+          <div className="row">
+            <h3 style={{ marginTop: 0, marginBottom: 0 }}>Prototype</h3>
+            <div className="spacer" />
+            <a
+              href={`/api/prototypes/${request.prototype.id}`}
+              target="_blank"
+              rel="noreferrer"
+              className="small"
+            >
+              Open full screen ↗
+            </a>
+          </div>
+          <p className="small muted">
+            A clickable draft of the change, generated from the brief. It runs
+            sandboxed and cannot reach this workspace.
+            {request.prototype.model ? ` · ${request.prototype.model}` : ""}
+          </p>
+          <iframe
+            title="Clickable prototype"
+            src={`/api/prototypes/${request.prototype.id}`}
+            sandbox="allow-scripts allow-forms"
+            style={{
+              width: "100%",
+              height: 560,
+              border: "1px solid #e6e6e6",
+              background: "#fff",
+            }}
+          />
+        </div>
+      )}
+
+      {request.diagrams.length > 0 && (
+        <div className="card">
+          <div className="row">
+            <h3 style={{ marginTop: 0, marginBottom: 0 }}>Diagrams</h3>
+            <div className="spacer" />
+            <span className="small muted">Mermaid · renders in Jira, GitHub and Confluence</span>
+          </div>
+          <p className="small muted">
+            Process, BPMN lanes, state, architecture and the cross-organisation
+            impact map. They travel with the brief and into the pull request.
+          </p>
+          {request.diagrams.map((diagram) => (
+            <details key={diagram.id} style={{ marginBottom: 8 }}>
+              <summary className="small" style={{ cursor: "pointer" }}>
+                <strong>{DIAGRAM_LABELS[diagram.kind] ?? diagram.kind}</strong>
+                {" — "}
+                {diagram.title}
+              </summary>
+              {diagram.notes && (
+                <p className="small muted" style={{ marginBottom: 4 }}>
+                  {diagram.notes}
+                </p>
+              )}
+              <pre style={{ whiteSpace: "pre-wrap" }}>{diagram.source}</pre>
+            </details>
+          ))}
         </div>
       )}
 
