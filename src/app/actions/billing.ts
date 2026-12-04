@@ -51,10 +51,11 @@ export async function startCheckout(formData: FormData): Promise<void> {
     });
     authorizationUrl = result.authorization_url;
   } catch (err) {
-    const message = encodeURIComponent(
-      String(err instanceof Error ? err.message : err).slice(0, 200)
-    );
-    redirect(`/settings/billing?error=${message}`);
+    const raw = String(err instanceof Error ? err.message : err);
+    const friendly = /valid email/i.test(raw)
+      ? "Paystack rejected your account email. Use a real email address on your profile, then try again."
+      : raw.slice(0, 200);
+    redirect(`/settings/billing?error=${encodeURIComponent(friendly)}`);
   }
 
   redirect(authorizationUrl);

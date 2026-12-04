@@ -133,7 +133,7 @@ Anchor high, discount with value, never discount the core promise.
 | Tier | Price | Seats | Included requests | Methodology packs | Who |
 | --- | --- | --- | --- | --- | --- |
 | **Explorer** | $0 | 1 | 3 / month | BABOK + Scrum + BDD | individual trial |
-| **Pro** | $99 / user / month or $990 / year | 1 | 30 / month | core + 1 premium | individual BA |
+| **Pro** | R1,799 / month or R17,990 / year | 1 | 30 / month | core + 1 premium | individual BA |
 | **Team** | $499 / month | up to 5 | 100 / month | core + 3 premium | BA/product team |
 | **Business** | $1,499 / month | up to 15 | 300 / month | all standard packs | scale-up / regulated |
 | **Enterprise** | from $25,000 / year | custom | custom | custom + private | enterprise |
