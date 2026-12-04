@@ -218,7 +218,7 @@ export default async function BillingPage({
                           ? "Plan code missing"
                           : paystackStatus !== "ok"
                             ? "Payments unavailable"
-                            : "Choose"}
+                            : `Choose ${plan.name}`}
                       </button>
                     </form>
                   ) : plan.contactOnly ? (

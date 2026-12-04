@@ -15,6 +15,10 @@ deliverable, approves it, and moves on.
    Idle: `RECORD`. After a recording the centre becomes the source
    ("Customer onboarding workshop · 42 min · transcript ready") with one action:
    *use this source*. The source object is reusable across agents.
+
+   **Interim (shipped):** until the source object exists, the centre is
+   `NEW REQUEST` — *brief or session* — and opens the request form. It must not
+   say RECORD while it cannot record.
 2. **Agents are named by output, not role.**
    Requirements · Stories · UML · UX · Process · Technical · Testing · Release.
    Internal roles (BA, copy, frontend, backend, DevOps, docs) appear on a run

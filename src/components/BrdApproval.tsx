@@ -22,8 +22,9 @@ export function BrdApproval({
     <div className="card" style={{ borderColor: "var(--accent)" }}>
       <h3 style={{ marginTop: 0 }}>Your decision</h3>
       <p className="small muted">
-        Nothing gets built until you approve. Accept to send it to the planner,
-        alter the wording first, or reject to stop here.
+        Approving sends the BRD to the planner and the delivery team. Nothing is
+        written to your repository until you validate the team and start the
+        build. You can alter the wording first, or reject to stop here.
       </p>
 
       {mode === "idle" && (
@@ -32,7 +33,7 @@ export function BrdApproval({
             <input type="hidden" name="requestId" value={requestId} />
             <input type="hidden" name="decision" value="ACCEPTED" />
             <button className="btn success" type="submit">
-              Accept & build
+              Approve BRD
             </button>
           </form>
           <button className="btn secondary" onClick={() => setMode("alter")}>
@@ -62,7 +63,7 @@ export function BrdApproval({
           <input id="note" name="note" placeholder="What you changed and why" />
           <div className="row" style={{ marginTop: 12, gap: 10 }}>
             <button className="btn success" type="submit">
-              Save changes & build
+              Save & approve
             </button>
             <button
               type="button"

@@ -63,7 +63,7 @@ export default async function ConnectionsPage() {
                 {manage && (
                   <form action={disconnectGithub}>
                     <button className="btn secondary small" type="submit">
-                      Disconnect
+                      Disconnect GitHub
                     </button>
                   </form>
                 )}

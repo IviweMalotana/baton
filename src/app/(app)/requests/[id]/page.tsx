@@ -388,7 +388,7 @@ export default async function RequestDetail({
                 <form action={acceptProductDecision} style={{ marginTop: 8 }}>
                   <input type="hidden" name="requestId" value={request.id} />
                   <button className="btn success small" type="submit">
-                    Accept decision
+                    Accept product decision
                   </button>
                 </form>
               )}
@@ -634,12 +634,6 @@ export default async function RequestDetail({
             </p>
             {canManageStakeholder ? (
               <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-                <form action={createStakeholderLink}>
-                  <input type="hidden" name="requestId" value={request.id} />
-                  <button className="btn secondary small" type="submit">
-                    Refresh link
-                  </button>
-                </form>
                 <form action={revokeStakeholderLink}>
                   <input type="hidden" name="requestId" value={request.id} />
                   <input
@@ -648,7 +642,7 @@ export default async function RequestDetail({
                     value={activeStakeholderLink.id}
                   />
                   <button className="btn secondary small" type="submit">
-                    Revoke
+                    Revoke link
                   </button>
                 </form>
               </div>

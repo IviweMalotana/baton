@@ -163,18 +163,14 @@ export default async function Workspace({
           <Link href="/requests" className="btn secondary">
             Requests
           </Link>
-          <Link href="/requests/new" className="btn secondary">
-            New request
-          </Link>
         </div>
       </header>
 
       <section className="agent-room" aria-label="Agents">
         <div className="agent-ring">
-          <Link href="/requests/new" className="record-core" aria-label="Record or start a session">
-            <span className="record-dot" aria-hidden />
-            <strong>RECORD</strong>
-            <span className="small muted">or choose a source</span>
+          <Link href="/requests/new" className="record-core" aria-label="Start a new request">
+            <strong>NEW REQUEST</strong>
+            <span className="small muted">brief or session</span>
           </Link>
           {AGENTS.map((agent, index) => {
             const angle = index * step - 90;
@@ -204,7 +200,7 @@ export default async function Workspace({
             ? `${running.step || running.role} · ${timeAgo(running.startedAt)}`
             : lastRun
               ? `Quiet. Last run ${timeAgo(lastRun.startedAt)}.`
-              : "Record a session, or pick the specialist you need."}
+              : "Start a request, or pick the specialist you need."}
       </p>
 
       {attention > 0 && (
