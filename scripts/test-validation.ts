@@ -4,7 +4,7 @@
  * Run: npx tsx scripts/test-validation.ts
  */
 
-import { buildValidationScenario } from "../src/lib/agents/validation";
+import { buildValidationScenario, validationVerdict } from "../src/lib/agents/validation";
 
 let failures = 0;
 function check(name: string, cond: boolean, detail?: string) {
@@ -31,6 +31,15 @@ check("demands observed behaviour", /actually shows the described behaviour/i.te
 const bare = buildValidationScenario({ title: "Export works", acceptance: [] });
 check("works with no criteria", bare.includes("Export works"));
 check("does not emit empty acceptance", !bare.includes("Acceptance: ."));
+
+console.log("");
+console.log("verdict");
+check("failed before + passed after is validated", validationVerdict("failed", "passed").verdict === "validated");
+check("passed before + passed after means no change", validationVerdict("passed", "passed").verdict === "no-change");
+check("a failed after-run fails the change", validationVerdict("failed", "failed").verdict === "failed");
+check("no after-run is not run", validationVerdict("failed", null).verdict === "not-run");
+check("a running after-run is pending", validationVerdict(null, "running").verdict === "pending");
+check("passed after with no baseline still validates", validationVerdict(null, "passed").verdict === "validated");
 
 console.log("");
 if (failures > 0) {

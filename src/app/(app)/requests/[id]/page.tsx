@@ -24,6 +24,7 @@ import {
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
 import { runValidation } from "@/app/actions/validation";
+import { validationVerdict } from "@/lib/agents/validation";
 import {
   acceptProductDecision,
   overrideProductDecision,
@@ -188,6 +189,28 @@ export default async function RequestDetail({
     Boolean(productDecision) ||
     request.status === "TEAM_PLANNING" ||
     request.status === "AWAITING_TEAM_VALIDATION";
+
+  const validationGroups = new Map<
+    string,
+    { label: string; before: string | null; after: string | null }
+  >();
+  for (const story of request.stories) {
+    validationGroups.set(story.id, {
+      label: `${story.key} · ${story.title.slice(0, 50)}`,
+      before: null,
+      after: null,
+    });
+  }
+  validationGroups.set("", { label: "Whole request", before: null, after: null });
+  for (const run of request.validationRuns) {
+    const group = validationGroups.get(run.storyId ?? "");
+    if (!group) continue;
+    if (run.phase === "before" && !group.before) group.before = run.status;
+    if (run.phase === "after" && !group.after) group.after = run.status;
+  }
+  const validationSummary = [...validationGroups.entries()]
+    .filter(([, group]) => group.before || group.after)
+    .map(([id, group]) => ({ id, ...group }));
   const activeStakeholderLink =
     request.stakeholderLinks.find(
       (link) => !link.revokedAt && link.expiresAt.getTime() > Date.now()
@@ -296,7 +319,9 @@ export default async function RequestDetail({
       </p>
 
       {/* Live-refresh while the background worker advances the pipeline */}
-      {isActive(request.status) && <AutoRefresh />}
+      {isActive(request.status) || request.validationRuns.some((run) => run.status === "queued" || run.status === "running") ? (
+        <AutoRefresh />
+      ) : null}
 
       {/* Pipeline progress */}
       <div className="card">
@@ -1152,6 +1177,33 @@ export default async function RequestDetail({
               Run validation
             </button>
           </form>
+        )}
+
+        {validationSummary.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            <p className="small muted" style={{ marginBottom: 6 }}>Verdict</p>
+            <ul className="agent-log">
+              {validationSummary.map((group) => {
+                const verdict = validationVerdict(group.before, group.after);
+                return (
+                  <li key={group.id}>
+                    <span
+                      className={`dot ${
+                        verdict.tone === "ok" ? "done" : verdict.tone === "bug" ? "error" : "running"
+                      }`}
+                      aria-hidden
+                    />
+                    <div className="small">
+                      <strong>{group.label}</strong> · {verdict.text}{" "}
+                      <span className="muted">
+                        (before {group.before ?? "—"} / after {group.after ?? "—"})
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
 
         {request.validationRuns.length === 0 ? (

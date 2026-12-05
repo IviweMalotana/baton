@@ -32,6 +32,28 @@ export function buildValidationScenario(input: {
   return parts.filter(Boolean).join(" ");
 }
 
+export type ValidationVerdict = "validated" | "no-change" | "failed" | "pending" | "not-run";
+
+export function validationVerdict(
+  before: string | null | undefined,
+  after: string | null | undefined
+): { verdict: ValidationVerdict; text: string; tone: "ok" | "bug" | "role" } {
+  if (!after) return { verdict: "not-run", text: "No after-run yet", tone: "role" };
+  if (after === "queued" || after === "running") {
+    return { verdict: "pending", text: "After-run in progress", tone: "role" };
+  }
+  if (after !== "passed") {
+    return { verdict: "failed", text: "After-run did not pass", tone: "bug" };
+  }
+  if (before === "failed") {
+    return { verdict: "validated", text: "Change validated — failed before, passes after", tone: "ok" };
+  }
+  if (before === "passed") {
+    return { verdict: "no-change", text: "Passed before too — this run proves no change", tone: "bug" };
+  }
+  return { verdict: "validated", text: "After-run passes; no baseline was captured", tone: "ok" };
+}
+
 export async function runValidationRun(runId: string): Promise<string> {
   const run = await db.validationRun.findUnique({
     where: { id: runId },
