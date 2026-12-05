@@ -122,6 +122,7 @@ export default async function AdminPage() {
             "AWAITING_APPROVAL",
             "TEAM_PLANNING",
             "AWAITING_TEAM_VALIDATION",
+            "READY_FOR_DEV",
             "BUILDING",
             "TESTING",
             "PR_CREATED",

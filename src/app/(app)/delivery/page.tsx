@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 const DELIVERY_STATUSES = [
   "TEAM_PLANNING",
   "AWAITING_TEAM_VALIDATION",
+  "READY_FOR_DEV",
   "BUILDING",
   "TESTING",
   "BUGFIX_REVIEW",

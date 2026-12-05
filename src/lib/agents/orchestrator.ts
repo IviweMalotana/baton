@@ -36,11 +36,11 @@ import type { BrdResult, PlanResult, VerificationResult } from "./types";
 /**
  * The pipeline runs in two halves with a human-approval gate between them:
  *
- *   Phase 1 (runToApproval):  INTAKE → UX_CHECK → BRD_DRAFTING → AWAITING_APPROVAL
+ *   Phase 1 (runToApproval):  INTAKE â†’ UX_CHECK â†’ BRD_DRAFTING â†’ AWAITING_APPROVAL
  *   [human accepts / alters the BRD]
- *   Phase 2 (runAfterApproval): PLANNING → TEAM_PLANNING → AWAITING_TEAM_VALIDATION
+ *   Phase 2 (runAfterApproval): PLANNING â†’ TEAM_PLANNING â†’ AWAITING_TEAM_VALIDATION
  *   [human validates the eight specialist handoffs + a NOW product decision]
- *   → BUILDING → TESTING → PR_CREATED → DONE
+ *   â†’ BUILDING â†’ TESTING â†’ PR_CREATED â†’ DONE
  *
  * Stages are awaited sequentially and each persists its artifact + an audit
  * event. Any thrown error moves the request to FAILED and is recorded.
@@ -118,7 +118,7 @@ async function setStatus(requestId: string, status: RequestStatus): Promise<Requ
   return db.request.update({ where: { id: requestId }, data: { status } });
 }
 
-/** Phase 1: intake → UX check → BRD, then pause for human approval. */
+/** Phase 1: intake â†’ UX check â†’ BRD, then pause for human approval. */
 export async function runToApproval(requestId: string): Promise<void> {
   let request = await db.request.findUniqueOrThrow({ where: { id: requestId } });
 
@@ -194,13 +194,13 @@ export async function runToApproval(requestId: string): Promise<void> {
     }
 
     await setStatus(requestId, "AWAITING_APPROVAL");
-    await logEvent(requestId, "approval", "BRD ready — awaiting human decision.");
+    await logEvent(requestId, "approval", "BRD ready â€” awaiting human decision.");
   } catch (err) {
     await failRequest(requestId, err);
   }
 }
 
-/** Phase 2: after approval → plan → team sprint → BA validation → build → test → PR. */
+/** Phase 2: after approval â†’ plan â†’ team sprint â†’ BA validation â†’ build â†’ test â†’ PR. */
 export async function runAfterApproval(requestId: string): Promise<void> {
   let request = await db.request.findUniqueOrThrow({ where: { id: requestId } });
   const brdRow = await db.brd.findUnique({ where: { requestId } });
@@ -291,7 +291,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       await logEvent(
         requestId,
         "team",
-        `${tasks.length} specialist handoff(s) and ${diagrams.length} diagram(s) ready — waiting for the BA to validate the team before the build.`,
+        `${tasks.length} specialist handoff(s) and ${diagrams.length} diagram(s) ready â€” waiting for the BA to validate the team before the build.`,
         { roles: tasks.map((t) => t.role) }
       );
       return;
@@ -317,7 +317,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
         requestId,
         "team",
         gate.missingKeys.length > 0
-          ? `${gate.missingKeys.length} sprint task(s) still need drafting — re-running the delivery team.`
+          ? `${gate.missingKeys.length} sprint task(s) still need drafting â€” re-running the delivery team.`
           : `Re-drafting ${changed.length} handoff(s) after a BA change request.`,
         { missingKeys: gate.missingKeys, redoKeys: changed.map((task) => task.key) }
       );
@@ -331,7 +331,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       await logEvent(
         requestId,
         "team",
-        `${tasks.length} specialist handoff(s) and ${diagrams.length} diagram(s) ready — waiting for the BA to validate them before the build.`
+        `${tasks.length} specialist handoff(s) and ${diagrams.length} diagram(s) ready â€” waiting for the BA to validate them before the build.`
       );
       return;
     }
@@ -360,165 +360,15 @@ export async function runAfterApproval(requestId: string): Promise<void> {
 
     const deliveryNotes = deliveryNotesFromTasks(teamTasks);
     ctx.diagramNotes = diagramNotes(diagrams);
-    await logEvent(requestId, "team", "Delivery team validated — starting the build.", {
-      tasks: teamTasks.map((task) => task.key || task.role),
-    });
-
-    // --- Builder ---
-    request = await setStatus(requestId, "BUILDING");
-    ctx = await buildContext(request);
     ctx.deliveryNotes = deliveryNotes;
-    await logEvent(requestId, "builder", "Builder agent started.");
-    const build = await runBuilder(ctx, plan, brd);
-    await db.build.upsert({
-      where: { requestId },
-      create: { requestId, branch: build.branch, summary: build.summary, diff: build.diff },
-      update: { branch: build.branch, summary: build.summary, diff: build.diff },
-    });
-
-    // A stub is not a build. Do not continue to acceptance or synthesise a PR:
-    // that would report "done" for work that never reached a repository.
-    if (build.stubbed) {
-      const why = !ctx.repo
-        ? "no target repository is configured for this request"
-        : !ctx.githubToken
-          ? "GitHub is not connected, so no branch or commit can be pushed"
-          : "the builder could not produce a real code change";
-      return stopFailed(
-        requestId,
-        "builder",
-        `Build blocked: ${why}. No code was written and no pull request exists. ` +
-          "Connect GitHub in Integrations and set the repository, then retry."
-      );
-    }
-
-    // --- Commit approved requirement changes onto the SAME branch, so the PR
-    //     carries code + updated Gherkin together (Phase 3). ---
-    if (ctx.githubToken && ctx.repo && build.committed) {
-      await commitRequirementDrafts(request, ctx, build.branch);
-    }
-
-    // --- UI conformance vs. the design system (Phase 4b, non-blocking). Flags
-    //     violations into the build summary/PR body; never fails the run. ---
-    try {
-      const conf = await checkUiConformance(ctx, build);
-      if (conf && conf.violations.length > 0) {
-        const note = `⚠️ UI conformance: ${formatConformanceWarnings(conf.violations).join("; ")}`;
-        build.summary = `${build.summary}\n\n${note}`;
-        build.diff = `${build.diff}\n\n${note}`;
-        await db.build.update({
-          where: { requestId },
-          data: { summary: build.summary, diff: build.diff },
-        });
-      }
-    } catch (err) {
-      await logEvent(requestId, "ui", `UI conformance check skipped: ${(err as Error).message}`, undefined, "warn");
-    }
-
-    // --- Target repo CI: use the branch's own check-runs as executable proof
-    //     that the change builds/tests. Repos without CI are not blocked, but
-    //     the gap is logged explicitly. ---
-    if (ctx.githubToken && ctx.repo && build.committed) {
-      try {
-        const ci = await waitForBranchChecks({
-          client: { token: ctx.githubToken, repo: ctx.repo },
-          branch: build.branch,
-          log: (message) => logEvent(requestId, "ci", message),
-        });
-        if (ci.ran) {
-          await logEvent(requestId, "ci", ci.summary, { checks: ci.checks }, ci.ok ? "info" : "error");
-          if (!ci.ok) return stopFailed(requestId, "ci", ci.summary);
-        } else {
-          await logEvent(requestId, "ci", ci.summary, undefined, "warn");
-        }
-      } catch (err) {
-        await logEvent(
-          requestId,
-          "ci",
-          `Could not read branch CI checks: ${(err as Error).message}`,
-          undefined,
-          "warn"
-        );
-      }
-    }
-
-    // --- Verification: acceptance → bug-fix review → regression ---
-    // Each is its own stage. Any failing check stops before the PR.
-    // Resolve the URL to test against once — a live per-branch preview only,
-    // because an unmerged branch is never verified against the production app.
-    // With requireBrowserVerification, "no preview" fails closed before the PR.
-    const target = await resolveTestTarget(ctx, build.branch, (m) =>
-      logEvent(requestId, "verify", m)
+    await setStatus(requestId, "READY_FOR_DEV");
+    await logEvent(
+      requestId,
+      "team",
+      "Development-ready. Stories, diagrams, prototype, handoffs and QA rules are prepared. No code was written and no branch was pushed.",
+      { tasks: teamTasks.map((task) => task.key || task.role) }
     );
-    if (target.source !== "none") {
-      await logEvent(requestId, "verify", `Verifying against ${target.source}: ${target.url}`);
-    } else if (ctx.requireBrowserVerification) {
-      // Fail closed BEFORE the PR. An unmerged branch has no preview to drive,
-      // and code review is not an acceptable substitute when the company
-      // requires browser verification.
-      const why = target.reason ?? "no per-branch preview URL is available for this change";
-      const failure: VerificationResult = {
-        kind: "acceptance",
-        passed: false,
-        summary:
-          `Browser verification is required, but ${why}. ` +
-          `Fix the preview setup (or turn off "Require browser verification") and re-run.`,
-        output: [
-          `FAIL  Browser verification required — ${why}.`,
-          "NOTE  Code review cannot substitute while browser verification is required.",
-          "NOTE  The production app URL is intentionally not used for an unmerged branch.",
-        ],
-        screenshots: [],
-      };
-      await persistCheck(requestId, failure);
-      return stopFailed(requestId, "verify", failure.summary);
-    } else if (target.reason) {
-      // Explicit rather than silent: the run continues on code review only.
-      await logEvent(
-        requestId,
-        "verify",
-        `Browser verification unavailable — continuing with code review only (NOT browser-verified). ${target.reason}`,
-        undefined,
-        "warn"
-      );
-    }
-
-    request = await setStatus(requestId, "TESTING");
-    ctx = await buildContext(request);
-    await logEvent(requestId, "acceptance", "Acceptance testing started.");
-    const acceptance = await runAcceptance(ctx, build, brd, target.url);
-    await persistCheck(requestId, acceptance);
-    if (!acceptance.passed) return stopFailed(requestId, "acceptance", acceptance.summary);
-
-    request = await setStatus(requestId, "BUGFIX_REVIEW");
-    ctx = await buildContext(request);
-    const bugfix = await runBugFix(ctx, target.url);
-    if (bugfix) {
-      await persistCheck(requestId, bugfix);
-      if (!bugfix.passed) return stopFailed(requestId, "bugfix", bugfix.summary);
-    }
-
-    request = await setStatus(requestId, "REGRESSION");
-    ctx = await buildContext(request);
-    const regression = await runRegression(ctx, brd, target.url);
-    if (regression) {
-      await persistCheck(requestId, regression);
-      if (!regression.passed) return stopFailed(requestId, "regression", regression.summary);
-    }
-
-    // --- PR ---
-    request = await setStatus(requestId, "PR_CREATED");
-    ctx = await buildContext(request);
-    await logEvent(requestId, "pr", "PR agent started.");
-    const pr = await runPr(ctx, build, brd);
-    await db.pullRequestRef.upsert({
-      where: { requestId },
-      create: { requestId, number: pr.number, url: pr.url, title: pr.title },
-      update: { number: pr.number, url: pr.url, title: pr.title },
-    });
-
-    await setStatus(requestId, "DONE");
-    await logEvent(requestId, "pr", "Pull request created — pipeline complete.", { url: pr.url });
+    return;
   } catch (err) {
     await failRequest(requestId, err);
   }
@@ -527,7 +377,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
 /**
  * Materialize the request's approved requirement drafts as `.feature` files and
  * commit them onto the build branch, then re-sync the index from that branch so
- * search/impact see the updated corpus. Best-effort — a failure here logs but
+ * search/impact see the updated corpus. Best-effort â€” a failure here logs but
  * doesn't sink the pipeline (the code change still ships).
  */
 async function commitRequirementDrafts(

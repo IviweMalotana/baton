@@ -42,9 +42,9 @@ than taken on trust.
 | **Secrets encrypted at rest** | GitHub tokens, Jira API tokens and QA test passwords are AES-256-GCM encrypted before storage (`src/lib/crypto.ts`). They are decrypted only at the point of use in the worker and never written to pipeline events. |
 | **Encrypted in transit** | The app is served over TLS only (Railway terminates HTTPS). Outbound calls to DeepSeek, GitHub, Jira and Paystack use HTTPS. |
 | **No training on customer data** | Baton does not use customer content to train or fine-tune models. Prompts are sent to the model provider for inference only under that provider's API terms. |
-| **Human approval before code** | The pipeline stops at `AWAITING_APPROVAL` after the BRD, and at `AWAITING_TEAM_VALIDATION` after the delivery sprint. No branch, commit or pull request exists before a person approves. |
+| **Human approval before development** | The pipeline stops at `AWAITING_APPROVAL` after the BRD, and at `AWAITING_TEAM_VALIDATION` after the delivery sprint. It ends at `READY_FOR_DEV`: Baton writes no code, pushes no branch and opens no pull request. |
 | **BA validation of specialist work** | Thirteen delivery tasks with explicit dependencies; a task cannot be validated before the work it depends on, and the build cannot start from a partial team. |
-| **Stubbed work is never reported as done** | If GitHub is not connected, the builder stops the run as `FAILED` with an explicit reason instead of synthesising a pull request. |
+| **Preparation, not code** | Baton stops at development-ready stories, diagrams, prototypes, handoffs and QA rules. GitHub is read-only for indexing; the builder/CI/PR stages are disabled. |
 | **Preview-only browser QA** | Browser checks run against a per-branch preview and sign in with the workspace's encrypted test account. Production is never used to verify an unmerged branch. Workspaces that require browser verification fail closed when no preview exists. |
 | **Audit trail** | Pipeline events record every stage, decision, validation, build and verification with timestamps. Owners and admins can export pipeline and billing events as CSV. |
 | **Access control** | Role-based access (`OWNER`, `ADMIN`, `BA`, `PRODUCT`, `DEVELOPER`, `QA`) enforced server-side with `requireUser()` and `can.*` helpers. Public stakeholder links are read-only, expiring and revocable. |

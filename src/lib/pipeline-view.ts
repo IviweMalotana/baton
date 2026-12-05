@@ -8,11 +8,7 @@ export const PIPELINE_STEPS: { key: string; label: string; status: RequestStatus
   { key: "approval", label: "Approval", status: "AWAITING_APPROVAL" },
   { key: "plan", label: "Plan", status: "PLANNING" },
   { key: "team", label: "Team", status: "TEAM_PLANNING" },
-  { key: "build", label: "Build", status: "BUILDING" },
-  { key: "acceptance", label: "Acceptance", status: "TESTING" },
-  { key: "bugfix", label: "Bug fix", status: "BUGFIX_REVIEW" },
-  { key: "regression", label: "Regression", status: "REGRESSION" },
-  { key: "pr", label: "PR", status: "PR_CREATED" },
+  { key: "ready", label: "Ready for dev", status: "READY_FOR_DEV" },
 ];
 
 const ORDER: RequestStatus[] = [
@@ -24,6 +20,7 @@ const ORDER: RequestStatus[] = [
   "PLANNING",
   "TEAM_PLANNING",
   "AWAITING_TEAM_VALIDATION",
+  "READY_FOR_DEV",
   "BUILDING",
   "TESTING",
   "BUGFIX_REVIEW",
@@ -89,6 +86,7 @@ export function statusExplainer(status: string): string {
     PLANNING: "Planning the implementation.",
     TEAM_PLANNING: "Product, UX, copy, engineering, DevOps and QA are preparing their sprint work.",
     AWAITING_TEAM_VALIDATION: "Waiting for the BA to validate the specialist handoffs.",
+    READY_FOR_DEV: "Development-ready specs, QA rules and Playwright drafts are prepared. No code was written and no branch was pushed.",
     BUILDING: "Writing the code change on a branch.",
     TESTING: "Verifying the change against the acceptance criteria.",
     QA: "Running acceptance checks against the real app.",
@@ -132,6 +130,7 @@ export function statusLabel(status: string): string {
     PLANNING: "Planning",
     TEAM_PLANNING: "Team planning",
     AWAITING_TEAM_VALIDATION: "Team review",
+    READY_FOR_DEV: "Ready for dev",
     BUILDING: "Building",
     TESTING: "Acceptance testing",
     QA: "QA",

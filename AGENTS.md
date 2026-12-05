@@ -28,7 +28,9 @@ runs the agent pipeline.
 
 - Pipeline: `src/lib/agents/orchestrator.ts`. `runToApproval` does UX check ->
   BRD -> impact -> `AWAITING_APPROVAL`. `runAfterApproval` does plan -> Jira
-  tickets -> build -> requirement commit -> acceptance/bugfix/regression -> PR.
+  tickets -> team sprint -> `AWAITING_TEAM_VALIDATION` -> `READY_FOR_DEV`.
+  Baton is preparation-only: it does not write code, push branches or open pull
+  requests. The legacy builder/CI/PR block below that return is unreachable.
   Stages persist artifacts + `PipelineEvent`; they catch errors and set
   `FAILED` rather than throwing.
 - New requests start in `DISCOVERY`; discovery must be confirmed
@@ -42,13 +44,11 @@ runs the agent pipeline.
 - `src/instrumentation.ts` starts the in-process worker on boot unless
   `EXTERNAL_WORKER=true`; `scripts/worker.ts` is the long-lived external worker.
   Never run both — duplicate jobs mean duplicate LLM spend.
-- Code changes go through the GitHub REST API (`src/lib/github.ts` +
-  `src/lib/agents/builder.ts`), not a local checkout. Builds force-reset branch
-  `baton/<request-id-prefix>` to the default branch; requirement `.feature`
-  drafts are committed to that same branch.
-- After a real build, the orchestrator waits for the target repo's GitHub
-  check-runs/commit statuses (`src/lib/agents/ci.ts`). CI failures stop before
-  the PR; repos with no CI are logged as a gap, not silently treated as tested.
+- Legacy (disabled): code writing went through the GitHub REST API
+  (`src/lib/github.ts` + `src/lib/agents/builder.ts`) on `baton/<id>` branches.
+  The builder, CI wait, browser verification and PR stages are no longer
+  reachable; GitHub is read-only for codebase indexing. Do not re-enable them
+  without an explicit product decision.
 - Methodology selection lives in `Company.methodologyConfig` and resolves through
   `src/lib/methodology/catalog.ts` into artefacts, gates, stage notes and a
   prompt block. It is injected into discovery, BRD and planner prompts; settings
@@ -71,8 +71,9 @@ runs the agent pipeline.
   product owner plus UX, copy, frontend, backend, DevOps, QA, release and docs
   agents write thirteen `DeliveryTask` drafts with explicit dependencies; only
   BA validation (dependencies first) and a validated `NOW` product decision let
-  `startDeliveryBuild` enqueue the build. `AgentRun` powers live activity;
-  `CompanyAsset` is the strict UX/copy/brand input library.
+  `startDeliveryBuild` mark the spec `READY_FOR_DEV` (no build, no push).
+  `AgentRun` powers live activity; `CompanyAsset` is the strict UX/copy/brand
+  input library.
 - The dashboard is the agent room: a radial launcher over `AgentRun` and
   `DeliveryTask`, with deliverables and connection status underneath. The shell
   is Home, Activity, Settings (plus Admin for platform admins). Keep it bare;
@@ -90,15 +91,12 @@ runs the agent pipeline.
   only configured provider for now and powers every stage, including the
   builder/planner/code reviewer. `text.ts` intentionally uses `node:https`
   instead of fetch — don't "simplify" it.
-- Missing integrations have deterministic fallbacks for most stages, but a
-  stubbed build is not a success: the builder stops the run as `FAILED` with the
-  reason and never synthesises a pull request. Browser QA that cannot run is
-  logged as a gap, not silently treated as tested. Check `PipelineEvent`.
-- Browser verification is auth-aware (`src/lib/agents/browser.ts` /
-  `browserAgent.ts`): it signs in with the company's encrypted test account,
-  tests only a per-branch preview, and fails closed when
-  `requireBrowserVerification` is on. Without a preview it may fall back to a
-  labelled code-review-only acceptance result; that is not browser QA.
+- Missing integrations have deterministic fallbacks for most stages. With no AI
+  provider, stories/diagrams/prototypes are deterministic fallbacks and labelled
+  as such; nothing is presented as validated. Check `PipelineEvent`.
+- Legacy (disabled): browser verification is auth-aware
+  (`src/lib/agents/browser.ts` / `browserAgent.ts`) and only ever ran against a
+  per-branch preview. It is not part of the preparation-only pipeline.
 - Company-scoped jobs (`seed_requirements`, `extract_design`) run against
   `Company.githubDefaultRepo` and stamp matching `Project.baselineAt`. They are
   triggered from `/projects` and `/requirements`.

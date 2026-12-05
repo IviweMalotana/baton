@@ -58,6 +58,7 @@ export type RequestStatus =
   | "DESIGN_UX"
   | "TEAM_PLANNING"
   | "AWAITING_TEAM_VALIDATION"
+  | "READY_FOR_DEV"
   | "BUILDING"
   | "QA"
   | "REGRESSION"
@@ -86,6 +87,7 @@ export const LIFECYCLE_ORDER: RequestStatus[] = [
   "DESIGN_UX",
   "TEAM_PLANNING",
   "AWAITING_TEAM_VALIDATION",
+  "READY_FOR_DEV",
   "BUILDING",
   "QA",
   "REGRESSION",

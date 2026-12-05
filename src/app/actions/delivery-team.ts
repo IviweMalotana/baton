@@ -413,7 +413,7 @@ export async function startDeliveryBuild(formData: FormData): Promise<void> {
   await logEvent(
     requestId,
     "team",
-    `${user.name ?? user.email} validated all ${tasks.length} handoffs and started the build.`,
+    `${user.name ?? user.email} validated all ${tasks.length} handoffs and marked the spec ready for development.`,
     { tasks: tasks.map((task) => task.key || task.role), decision: decision?.decision }
   );
 

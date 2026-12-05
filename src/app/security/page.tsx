@@ -30,14 +30,14 @@ const PROMISES: Fact[] = [
       "Your briefs, documents and code are sent to the model provider for inference only, under API terms that exclude training. Baton itself never uses customer content to train or fine-tune a model.",
   },
   {
-    term: "A person approves before any code",
+    term: "A person approves before development",
     detail:
-      "The pipeline stops for BRD approval, then again for BA validation of every specialist handoff. No branch, commit or pull request exists until you start the build yourself.",
+      "The pipeline stops for BRD approval, then again for BA validation of every specialist handoff. It ends at a development-ready specification: no branch, commit or pull request is ever created from Baton.",
   },
   {
-    term: "Nothing is reported done that did not happen",
+    term: "Specifications, not code",
     detail:
-      "If GitHub is not connected, the build stops as FAILED with the reason. Browser QA runs only against a per-branch preview. A stub is never presented as a pull request.",
+      "Baton prepares stories, diagrams, prototypes and QA rules for developers. It does not write code, push branches or open pull requests, so it cannot change your repository.",
   },
   {
     term: "Exit stays easy",
@@ -61,8 +61,8 @@ const SUBPROCESSORS: { name: string; purpose: string; data: string; where: strin
   },
   {
     name: "GitHub",
-    purpose: "Branches, commits, pull requests, CI status",
-    data: "Code and requirement files you ask Baton to change",
+    purpose: "Repository read access for codebase indexing",
+    data: "Repository structure and code excerpts used to size stories and specs",
     where: "United States",
   },
   {

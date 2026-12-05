@@ -166,7 +166,7 @@ export function DeliveryTeamPanel({
       <p className="small muted" style={{ marginTop: 4 }}>
         UX, copy, engineering, DevOps, QA, release and docs own specialist tasks
         with explicit dependencies. A task can only be validated after the work
-        it depends on, and the build starts only when every task is validated and
+        it depends on, and the spec is released to development only when every task is validated and
         the product decision is a validated NOW.
       </p>
       {teamValidatedAt && (
@@ -325,15 +325,22 @@ export function DeliveryTeamPanel({
         >
           <p className="small" style={{ marginTop: 0 }}>
             Every specialist handoff is validated and the product decision is a
-            validated NOW.
+            validated NOW. Marking it ready produces the development spec only —
+            no code is written.
           </p>
           {canValidate ? (
-            <form action={startDeliveryBuild}>
-              <input type="hidden" name="requestId" value={requestId} />
-              <button className="btn success" type="submit">
-                Start build
-              </button>
-            </form>
+            teamValidatedAt ? (
+              <p className="small" style={{ marginBottom: 0 }}>
+                Marked ready for development on {formatDate(teamValidatedAt)}.
+              </p>
+            ) : (
+              <form action={startDeliveryBuild}>
+                <input type="hidden" name="requestId" value={requestId} />
+                <button className="btn success" type="submit">
+                  Mark ready for development
+                </button>
+              </form>
+            )
           ) : (
             <p className="small muted" style={{ marginBottom: 0 }}>
               Your role can see this is ready, but a delivery role must start
@@ -344,7 +351,7 @@ export function DeliveryTeamPanel({
       ) : (
         <div className="notice" style={{ marginTop: 12 }}>
           <p className="small" style={{ marginTop: 0, marginBottom: 4 }}>
-            The build is blocked until the team is validated.
+            Development-ready is blocked until the team is validated.
           </p>
           {blockers.length > 0 && (
             <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
