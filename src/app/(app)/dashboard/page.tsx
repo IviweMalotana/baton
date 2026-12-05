@@ -50,7 +50,7 @@ const AGENTS: {
     label: "UML",
     blurb: "Draws state, sequence, component and entity diagrams.",
     roles: ["ba"],
-    outputs: ["state machine", "architecture", "sequence", "ERD"],
+    outputs: ["state machine", "sequence", "ERD", "class model", "org chart"],
     prompt:
       "Model this as the diagrams the change needs — class, sequence, state, entity relationship, component and org chart — with valid Mermaid source for each.",
   },
@@ -68,7 +68,7 @@ const AGENTS: {
     label: "Process map",
     blurb: "Draws AS-IS and TO-BE processes, BPMN lanes and cross-team impact.",
     roles: ["ba", "devops"],
-    outputs: ["process flow", "BPMN", "cross-org impact", "training"],
+    outputs: ["process flow", "BPMN", "journey", "capability map", "cross-org impact"],
     prompt:
       "Map the as-is and to-be process: BPMN swimlanes, decision points, handoffs, exception paths, a capability map and the cross-org impact.",
   },
@@ -285,6 +285,10 @@ export default async function Workspace({
               <div className="panel-head" style={{ marginTop: 24 }}>
                 <h2>Ask {selected.label}</h2>
               </div>
+              <p className="small muted" style={{ marginTop: -4 }}>
+                This is the task for the {selected.label} agent. Edit it, attach a
+                request if it needs context, then run.
+              </p>
               {can.runPipeline(user.role) ? (
                 <form action={runAgentPrompt} className="stack">
                   <input type="hidden" name="role" value={selected.roles[0]} />
