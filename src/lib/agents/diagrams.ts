@@ -480,7 +480,7 @@ Keep each diagram under 40 nodes, use clear human labels, and do not invent comp
 
 Reply with one JSON object only:
 { "diagrams": [ { "kind": "process" | "journey" | "bpmn" | "state" | "sequence" | "erd" | "class" | "architecture" | "org" | "capability" | "mindmap" | "cross-org", "title": string, "source": string, "notes": string } ] }
-Include all twelve kinds exactly once.`;
+Include each requested kind exactly once.`;
 
 export async function loadDesignContext(companyId: string): Promise<{
   components: string[];
@@ -559,35 +559,63 @@ export async function runDiagramSuite(
 
   try {
     if (!features.ai || !aiReady()) throw new Error("no AI provider is configured");
-    const json = await runAgentJson<unknown>({
-      role: "ba",
-      routing: ctx.modelRouting ?? null,
-      req: {
-        system: DIAGRAM_SYSTEM,
-        user: [
-          `Request: ${input.title}`,
-          `Description: ${input.description}`,
-          "",
-          "Acceptance criteria:",
-          ...input.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`),
-          "",
-          "Implementation steps:",
-          ...input.steps.map((s, i) => `${i + 1}. ${s}`),
-          "",
-          "Design-system components and assets:",
-          input.components.length ? input.components.map((c) => `- ${c}`).join("\n") : "(none recorded)",
-          "",
-          "Screens:",
-          input.screens.length ? input.screens.map((s) => `- ${s}`).join("\n") : "(none recorded)",
-          "",
-          `Integrations: ${integrations.join(", ")}`,
-          "",
-          "Draw all twelve diagrams.",
-        ].join("\n"),
-        maxTokens: 4600,
-      },
-    });
-    drafts = normalizeDiagramDrafts(json, input);
+
+    // Two batches keep each completion inside the model's output budget; the
+    // full suite is too large for one JSON reply.
+    const batchSize = 6;
+    const batches: DiagramSpec[][] = [];
+    for (let index = 0; index < DIAGRAM_SPECS.length; index += batchSize) {
+      batches.push(DIAGRAM_SPECS.slice(index, index + batchSize));
+    }
+
+    const collected: unknown[] = [];
+    let failure: string | null = null;
+
+    for (const batch of batches) {
+      try {
+        const json = await runAgentJson<unknown>({
+          role: "ba",
+          routing: ctx.modelRouting ?? null,
+          req: {
+            system: DIAGRAM_SYSTEM,
+            user: [
+              `Request: ${input.title}`,
+              `Description: ${input.description}`,
+              "",
+              "Acceptance criteria:",
+              ...input.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`),
+              "",
+              "Implementation steps:",
+              ...input.steps.map((s, i) => `${i + 1}. ${s}`),
+              "",
+              "Design-system components and assets:",
+              input.components.length ? input.components.map((c) => `- ${c}`).join("\n") : "(none recorded)",
+              "",
+              "Screens:",
+              input.screens.length ? input.screens.map((s) => `- ${s}`).join("\n") : "(none recorded)",
+              "",
+              `Integrations: ${integrations.join(", ")}`,
+              "",
+              `Draw these kinds: ${batch.map((spec) => spec.kind).join(", ")}.`,
+            ].join("\n"),
+            maxTokens: 3200,
+          },
+        });
+        const raw = (json as { diagrams?: unknown } | null)?.diagrams;
+        if (Array.isArray(raw)) collected.push(...raw);
+      } catch (err) {
+        failure = (err as Error).message;
+      }
+    }
+
+    if (collected.length === 0) throw new Error(failure ?? "the model returned no diagrams");
+    if (failure) {
+      await ctx.log(
+        `One diagram batch failed (${failure}); missing kinds were filled with deterministic drafts.`,
+        { error: failure }
+      );
+    }
+    drafts = normalizeDiagramDrafts({ diagrams: collected }, input);
   } catch (err) {
     runError = (err as Error).message;
     drafts = fallbackDiagrams(input);

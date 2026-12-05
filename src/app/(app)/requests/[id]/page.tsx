@@ -6,7 +6,7 @@ import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
 import { parseDependsOn } from "@/lib/agents/deliveryTeam";
-import { diagramLabel, loadDesignContext } from "@/lib/agents/diagrams";
+import { DIAGRAM_SPECS, diagramLabel, loadDesignContext } from "@/lib/agents/diagrams";
 import { revealShareToken } from "@/lib/share-token";
 import {
   parseMethodologySelection,
@@ -1529,11 +1529,11 @@ export default async function RequestDetail({
           <h3 style={{ marginTop: 0, marginBottom: 0 }}>Diagrams</h3>
           <div className="spacer" />
           <span className="small muted">Mermaid · renders in Jira, GitHub and Confluence</span>
-          {canValidateDelivery && (
+          {canValidateDelivery && request.diagrams.length < DIAGRAM_SPECS.length && (
             <form action={generateMissingDiagrams} style={{ display: "inline" }}>
               <input type="hidden" name="requestId" value={request.id} />
               <button className="btn secondary small" type="submit">
-                {request.diagrams.length >= 12 ? "Regenerate" : "Generate missing"}
+                Generate missing
               </button>
             </form>
           )}
