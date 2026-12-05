@@ -172,7 +172,55 @@ export async function runValidationRun(runId: string): Promise<string> {
     },
   });
 
+  await sealPairIfReady(run.pairId);
+
   return status;
+}
+
+/**
+ * A paired before/after run seals itself once both have finished and the after
+ * run passed. Single (unpaired) runs never auto-seal.
+ */
+export async function sealPairIfReady(pairId: string | null): Promise<void> {
+  if (!pairId) return;
+
+  const runs = await db.validationRun.findMany({ where: { pairId } });
+  const after = runs.find((run) => run.phase === "after");
+  if (!after || after.status !== "passed") return;
+
+  const before = runs.find((run) => run.phase === "before");
+  if (before && (before.status === "queued" || before.status === "running")) return;
+
+  const existing = await db.validationEvidence.findFirst({
+    where: { afterRunId: after.id },
+    select: { id: true },
+  });
+  if (existing) return;
+
+  const verdict = validationVerdict(before?.status ?? null, after.status);
+  const evidence = await db.validationEvidence.create({
+    data: {
+      companyId: after.companyId,
+      requestId: after.requestId,
+      storyId: after.storyId,
+      beforeRunId: before?.id ?? null,
+      afterRunId: after.id,
+      verdict: verdict.verdict,
+      note: after.pairNote ?? "",
+      approvedById: after.requestedById ?? null,
+      approvedAt: new Date(),
+    },
+  });
+
+  await db.pipelineEvent.create({
+    data: {
+      requestId: after.requestId,
+      stage: "validation",
+      level: verdict.verdict === "validated" ? "info" : "warn",
+      message: `Before/after validation sealed: ${verdict.text}.`,
+      data: JSON.stringify({ evidenceId: evidence.id, verdict: verdict.verdict }),
+    },
+  });
 }
 
 async function finish(

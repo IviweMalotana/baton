@@ -943,6 +943,9 @@ model ValidationRun {
   requestId     String
   request       Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
   storyId       String?
+  pairId        String?
+  pairNote      String?
+  requestedById String?
   phase         String    @default("after") // before | after
   url           String
   scenario      String
@@ -957,23 +960,27 @@ model ValidationRun {
   createdAt     DateTime  @default(now())
 
   @@index([requestId, createdAt])
+  @@index([pairId])
 }
 
 // A sealed before/after pair the BA approved as the evidence for a change.
 model ValidationEvidence {
-  id           String    @id @default(cuid())
-  companyId    String
-  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  requestId    String
-  request      Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  storyId      String?
-  beforeRunId  String?
-  afterRunId   String
-  verdict      String
-  note         String    @default("")
-  approvedById String?
-  approvedAt   DateTime?
-  createdAt    DateTime  @default(now())
+  id            String    @id @default(cuid())
+  companyId     String
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId     String
+  request       Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storyId       String?
+  pairId        String? // groups a before/after run created together
+  pairNote      String? // BA note carried onto the sealed evidence
+  requestedById String?
+  beforeRunId   String?
+  afterRunId    String
+  verdict       String
+  note          String    @default("")
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
 
   @@index([requestId, createdAt])
 }

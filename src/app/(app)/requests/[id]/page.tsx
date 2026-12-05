@@ -23,7 +23,7 @@ import {
   type DeliveryTaskView,
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
-import { runValidation, sealValidationEvidence } from "@/app/actions/validation";
+import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
 import { validationVerdict } from "@/lib/agents/validation";
 import {
   acceptProductDecision,
@@ -1159,7 +1159,7 @@ export default async function RequestDetail({
 
         {canValidateDelivery && (
           <form
-            action={runValidation}
+            action={validateChange}
             className="row"
             style={{ gap: 10, flexWrap: "wrap", alignItems: "end", marginBottom: 14 }}
           >
@@ -1175,27 +1175,39 @@ export default async function RequestDetail({
                 ))}
               </select>
             </div>
-            <div>
-              <label className="small" htmlFor="validation-phase">Phase</label>
-              <select id="validation-phase" name="phase" className="form-input" defaultValue="after">
-                <option value="before">Before</option>
-                <option value="after">After</option>
-              </select>
-            </div>
-            <div style={{ flex: 1, minWidth: 240 }}>
-              <label className="small" htmlFor="validation-url">URL</label>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <label className="small" htmlFor="validation-before">Before URL</label>
               <input
-                id="validation-url"
-                name="url"
+                id="validation-before"
+                name="beforeUrl"
+                className="form-input"
+                type="url"
+                placeholder="https://app.example.com"
+                defaultValue={appUrl ?? ""}
+              />
+            </div>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <label className="small" htmlFor="validation-after">After URL</label>
+              <input
+                id="validation-after"
+                name="afterUrl"
                 className="form-input"
                 type="url"
                 placeholder="https://staging.example.com"
-                defaultValue={appUrl ?? ""}
                 required
               />
             </div>
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <label className="small" htmlFor="validation-note">Note</label>
+              <input
+                id="validation-note"
+                name="note"
+                className="form-input"
+                placeholder="What this change should prove"
+              />
+            </div>
             <button className="btn small" type="submit">
-              Run validation
+              Validate change
             </button>
           </form>
         )}

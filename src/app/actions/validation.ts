@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
 import { enqueueValidation } from "@/lib/queue";
 import { logEvent } from "@/lib/agents/orchestrator";
+import { randomUUID } from "node:crypto";
 import { buildValidationScenario, validationVerdict } from "@/lib/agents/validation";
 
 /**
@@ -141,4 +142,104 @@ export async function sealValidationEvidence(formData: FormData): Promise<void> 
 
   revalidatePath(`/requests/${requestId}`);
   redirect(`/requests/${requestId}?evidence=sealed`);
+}
+/**
+ * One-click before/after validation: queue both runs as a pair, then let the
+ * worker seal the evidence automatically when the after-run passes.
+ */
+export async function validateChange(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!can.runVerification(user.role)) redirect("/requests");
+
+  const requestId = String(formData.get("requestId") ?? "");
+  const storyId = String(formData.get("storyId") ?? "") || null;
+  const beforeUrl = String(formData.get("beforeUrl") ?? "").trim();
+  const afterUrl = String(formData.get("afterUrl") ?? "").trim();
+  const note = (formData.get("note") as string | null)?.trim() ?? "";
+
+  const request = await db.request.findFirst({
+    where: { id: requestId, companyId: user.companyId },
+    select: { id: true, title: true },
+  });
+  if (!request) redirect("/requests");
+
+  const parseUrl = (raw: string): string | null => {
+    if (!raw) return null;
+    try {
+      const url = new URL(raw);
+      return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const before = parseUrl(beforeUrl);
+  const after = parseUrl(afterUrl);
+  if (!after || (beforeUrl && !before)) {
+    redirect(`/requests/${requestId}?validation=url`);
+  }
+
+  const [story, brd] = await Promise.all([
+    storyId ? db.story.findFirst({ where: { id: storyId, requestId } }) : Promise.resolve(null),
+    db.brd.findUnique({ where: { requestId }, select: { acceptanceCriteria: true } }),
+  ]);
+  const acceptance = story
+    ? (JSON.parse(story.acceptance || "[]") as string[])
+    : brd
+      ? (JSON.parse(brd.acceptanceCriteria || "[]") as string[])
+      : [];
+  const rules = story
+    ? (JSON.parse(story.qaRules || "[]") as { given?: string; when?: string; then?: string }[])
+    : [];
+  const scenario = buildValidationScenario({
+    title: story?.title ?? request.title,
+    acceptance,
+    rules,
+  });
+
+  const pairId = randomUUID();
+  const beforeRun = before
+    ? await db.validationRun.create({
+        data: {
+          companyId: user.companyId,
+          requestId,
+          storyId: story?.id ?? null,
+          pairId,
+          pairNote: note,
+          requestedById: user.id,
+          phase: "before",
+          url: before,
+          scenario,
+          status: "queued",
+        },
+      })
+    : null;
+  const afterRun = await db.validationRun.create({
+    data: {
+      companyId: user.companyId,
+      requestId,
+      storyId: story?.id ?? null,
+      pairId,
+      pairNote: note,
+      requestedById: user.id,
+      phase: "after",
+      url: after,
+      scenario,
+      status: "queued",
+    },
+  });
+
+  // Queue in order: the worker handles the baseline first.
+  if (beforeRun) await enqueueValidation(beforeRun.id, requestId);
+  await enqueueValidation(afterRun.id, requestId);
+
+  await logEvent(
+    requestId,
+    "validation",
+    `Before/after validation queued for ${story?.title ?? request.title}${before ? ` (${before} ? ${after})` : ` (${after})`}.`,
+    { pairId, beforeRunId: beforeRun?.id ?? null, afterRunId: afterRun.id }
+  );
+
+  revalidatePath(`/requests/${requestId}`);
+  redirect(`/requests/${requestId}?validation=pair`);
 }
