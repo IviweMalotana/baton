@@ -863,19 +863,23 @@ model AuditEvent {
 // architecture and cross-organisation impact. Stored as Mermaid source so they
 // render in GitHub, Jira and Confluence and can be edited by hand.
 model Diagram {
-  id        String   @id @default(cuid())
-  companyId String
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  requestId String
-  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  kind      String // process | bpmn | state | architecture | cross-org
-  title     String
-  format    String   @default("mermaid")
-  source    String
-  notes     String   @default("")
-  model     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String           @id @default(cuid())
+  companyId  String
+  company    Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId  String
+  request    Request          @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind       String // process | bpmn | state | architecture | cross-org
+  title      String
+  format     String           @default("mermaid")
+  source     String
+  notes      String           @default("")
+  model      String?
+  version    Int              @default(1)
+  editedById String?
+  editedAt   DateTime?
+  versions   DiagramVersion[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 
   @@unique([requestId, kind])
   @@index([companyId, kind])
@@ -983,4 +987,18 @@ model ValidationEvidence {
   createdAt     DateTime  @default(now())
 
   @@index([requestId, createdAt])
+}
+
+// Prior versions of an edited diagram, so a BA can restore the old process.
+model DiagramVersion {
+  id          String   @id @default(cuid())
+  diagramId   String
+  diagram     Diagram  @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+  version     Int
+  title       String
+  source      String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([diagramId, createdAt])
 }

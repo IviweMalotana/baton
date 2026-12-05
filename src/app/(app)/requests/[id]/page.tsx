@@ -24,6 +24,7 @@ import {
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
 import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
+import { restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
 import { validationVerdict } from "@/lib/agents/validation";
 import {
   acceptProductDecision,
@@ -122,7 +123,10 @@ export default async function RequestDetail({
       stakeholderFeedback: { orderBy: { createdAt: "desc" } },
       productDecision: true,
       deliveryTasks: { orderBy: { sortOrder: "asc" } },
-      diagrams: { orderBy: { kind: "asc" } },
+      diagrams: {
+        orderBy: { kind: "asc" },
+        include: { versions: { orderBy: { createdAt: "desc" }, take: 6 } },
+      },
       stories: { orderBy: { sortOrder: "asc" } },
       validationRuns: { orderBy: { createdAt: "desc" }, take: 12 },
       validationEvidence: { orderBy: { createdAt: "desc" }, take: 10 },
@@ -1416,6 +1420,69 @@ export default async function RequestDetail({
                 </p>
               )}
               <pre style={{ whiteSpace: "pre-wrap" }}>{diagram.source}</pre>
+              <p className="small muted" style={{ marginTop: 6 }}>
+                v{diagram.version}
+                {diagram.editedAt ? ` · edited ${formatDate(diagram.editedAt)}` : ""}
+                {diagram.model ? ` · ${diagram.model}` : ""}
+              </p>
+
+              {canValidateDelivery && (
+                <details style={{ marginTop: 6 }}>
+                  <summary className="small" style={{ cursor: "pointer" }}>
+                    Edit this diagram
+                  </summary>
+                  <form action={updateDiagram} className="stack" style={{ marginTop: 8 }}>
+                    <input type="hidden" name="diagramId" value={diagram.id} />
+                    <label className="small" htmlFor={`diagram-title-${diagram.id}`}>
+                      Title
+                    </label>
+                    <input
+                      id={`diagram-title-${diagram.id}`}
+                      name="title"
+                      className="form-input"
+                      defaultValue={diagram.title}
+                    />
+                    <label className="small" htmlFor={`diagram-source-${diagram.id}`}>
+                      Mermaid source
+                    </label>
+                    <textarea
+                      id={`diagram-source-${diagram.id}`}
+                      name="source"
+                      className="mono"
+                      defaultValue={diagram.source}
+                      style={{ minHeight: 220 }}
+                    />
+                    <div>
+                      <button className="btn small" type="submit">
+                        Save as v{diagram.version + 1}
+                      </button>
+                    </div>
+                  </form>
+                </details>
+              )}
+
+              {diagram.versions.length > 0 && (
+                <details style={{ marginTop: 6 }}>
+                  <summary className="small" style={{ cursor: "pointer" }}>
+                    History ({diagram.versions.length})
+                  </summary>
+                  <ul className="small" style={{ marginTop: 6 }}>
+                    {diagram.versions.map((version) => (
+                      <li key={version.id}>
+                        v{version.version} · {formatDate(version.createdAt)}{" "}
+                        {canValidateDelivery && (
+                          <form action={restoreDiagramVersion} style={{ display: "inline" }}>
+                            <input type="hidden" name="versionId" value={version.id} />
+                            <button className="link-button" type="submit">
+                              Restore
+                            </button>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </details>
           ))}
         </div>
