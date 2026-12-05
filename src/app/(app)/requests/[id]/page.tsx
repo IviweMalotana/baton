@@ -25,6 +25,7 @@ import {
 import { retryRequest } from "@/app/actions/requests";
 import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
 import { restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
+import { restoreStoryVersion, updateStory } from "@/app/actions/stories";
 import { validationVerdict } from "@/lib/agents/validation";
 import {
   acceptProductDecision,
@@ -127,7 +128,10 @@ export default async function RequestDetail({
         orderBy: { kind: "asc" },
         include: { versions: { orderBy: { createdAt: "desc" }, take: 6 } },
       },
-      stories: { orderBy: { sortOrder: "asc" } },
+      stories: {
+        orderBy: { sortOrder: "asc" },
+        include: { versions: { orderBy: { createdAt: "desc" }, take: 6 } },
+      },
       validationRuns: { orderBy: { createdAt: "desc" }, take: 12 },
       validationEvidence: { orderBy: { createdAt: "desc" }, take: 10 },
       prototype: true,
@@ -1140,6 +1144,114 @@ export default async function RequestDetail({
                         Playwright test
                       </summary>
                       <pre style={{ whiteSpace: "pre-wrap" }}>{story.playwright}</pre>
+                    </details>
+                  )}
+
+                  <p className="small muted" style={{ marginTop: 6 }}>
+                    v{story.version}
+                    {story.editedAt ? ` · edited ${formatDate(story.editedAt)}` : ""}
+                    {story.model ? ` · ${story.model}` : ""}
+                  </p>
+
+                  {canValidateDelivery && (
+                    <details style={{ marginBottom: 6 }}>
+                      <summary className="small" style={{ cursor: "pointer" }}>
+                        Edit this story
+                      </summary>
+                      <form action={updateStory} className="stack" style={{ marginTop: 8 }}>
+                        <input type="hidden" name="storyId" value={story.id} />
+                        <label className="small" htmlFor={`story-title-${story.id}`}>Title</label>
+                        <input
+                          id={`story-title-${story.id}`}
+                          name="title"
+                          className="form-input"
+                          defaultValue={story.title}
+                          required
+                        />
+                        <label className="small" htmlFor={`story-epic-${story.id}`}>Epic</label>
+                        <input
+                          id={`story-epic-${story.id}`}
+                          name="epic"
+                          className="form-input"
+                          defaultValue={story.epic}
+                        />
+                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                          <input name="asA" className="form-input" placeholder="As a…" defaultValue={story.asA} style={{ flex: 1, minWidth: 140 }} />
+                          <input name="iWant" className="form-input" placeholder="I want…" defaultValue={story.iWant} style={{ flex: 2, minWidth: 200 }} />
+                          <input name="soThat" className="form-input" placeholder="So that…" defaultValue={story.soThat} style={{ flex: 1, minWidth: 160 }} />
+                        </div>
+                        <label className="small" htmlFor={`story-acceptance-${story.id}`}>
+                          Acceptance criteria (one per line)
+                        </label>
+                        <textarea
+                          id={`story-acceptance-${story.id}`}
+                          name="acceptance"
+                          defaultValue={acceptance.join("\n")}
+                          style={{ minHeight: 100 }}
+                        />
+                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                          <label className="small">
+                            Size
+                            <select name="size" className="form-input" defaultValue={story.size}>
+                              {["XS", "S", "M", "L", "XL"].map((size) => (
+                                <option key={size} value={size}>{size}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="small">
+                            Points
+                            <input name="points" type="number" min={1} max={21} className="form-input" defaultValue={story.points ?? 3} />
+                          </label>
+                          <label className="small">
+                            Confidence
+                            <select name="confidence" className="form-input" defaultValue={story.confidence}>
+                              <option value="low">low</option>
+                              <option value="medium">medium</option>
+                              <option value="high">high</option>
+                            </select>
+                          </label>
+                        </div>
+                        <label className="small">Frontend</label>
+                        <textarea name="frontend" defaultValue={story.frontend} style={{ minHeight: 70 }} />
+                        <label className="small">Backend</label>
+                        <textarea name="backend" defaultValue={story.backend} style={{ minHeight: 70 }} />
+                        <label className="small">UX</label>
+                        <textarea name="ux" defaultValue={story.ux} style={{ minHeight: 70 }} />
+                        <label className="small">Testing</label>
+                        <textarea name="testing" defaultValue={story.testing} style={{ minHeight: 70 }} />
+                        <label className="small">Files (one per line)</label>
+                        <textarea name="files" className="mono" defaultValue={files.join("\n")} style={{ minHeight: 70 }} />
+                        <label className="small">Playwright draft</label>
+                        <textarea name="playwright" className="mono" defaultValue={story.playwright} style={{ minHeight: 140 }} />
+                        <div>
+                          <button className="btn small" type="submit">
+                            Save as v{story.version + 1}
+                          </button>
+                        </div>
+                      </form>
+                    </details>
+                  )}
+
+                  {story.versions.length > 0 && (
+                    <details>
+                      <summary className="small" style={{ cursor: "pointer" }}>
+                        History ({story.versions.length})
+                      </summary>
+                      <ul className="small" style={{ marginTop: 6 }}>
+                        {story.versions.map((version) => (
+                          <li key={version.id}>
+                            v{version.version} · {formatDate(version.createdAt)}{" "}
+                            {canValidateDelivery && (
+                              <form action={restoreStoryVersion} style={{ display: "inline" }}>
+                                <input type="hidden" name="versionId" value={version.id} />
+                                <button className="link-button" type="submit">
+                                  Restore
+                                </button>
+                              </form>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     </details>
                   )}
                 </li>

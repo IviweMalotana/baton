@@ -905,33 +905,37 @@ model Prototype {
 // Code-aware user stories: sized against the indexed codebase, with the exact
 // frontend, backend, UX and testing changes each one implies.
 model Story {
-  id         String   @id @default(cuid())
+  id         String         @id @default(cuid())
   companyId  String
-  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company    Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   requestId  String
-  request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  request    Request        @relation(fields: [requestId], references: [id], onDelete: Cascade)
   key        String
-  epic       String   @default("")
+  epic       String         @default("")
   title      String
-  asA        String   @default("")
-  iWant      String   @default("")
-  soThat     String   @default("")
-  acceptance String   @default("[]") // JSON string[]
-  size       String   @default("M") // XS | S | M | L | XL
+  asA        String         @default("")
+  iWant      String         @default("")
+  soThat     String         @default("")
+  acceptance String         @default("[]") // JSON string[]
+  size       String         @default("M") // XS | S | M | L | XL
   points     Int?
-  confidence String   @default("medium") // low | medium | high
-  frontend   String   @default("")
-  backend    String   @default("")
-  ux         String   @default("")
-  testing    String   @default("")
-  qaRules    String   @default("[]") // JSON: [{ criterion, given, when, then }]
-  playwright String   @default("") // Playwright test draft for this story
-  files      String   @default("[]") // JSON string[]
-  status     String   @default("draft") // draft | approved
+  confidence String         @default("medium") // low | medium | high
+  frontend   String         @default("")
+  backend    String         @default("")
+  ux         String         @default("")
+  testing    String         @default("")
+  qaRules    String         @default("[]") // JSON: [{ criterion, given, when, then }]
+  playwright String         @default("") // Playwright test draft for this story
+  files      String         @default("[]") // JSON string[]
+  status     String         @default("draft") // draft | approved
   model      String?
-  sortOrder  Int      @default(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  version    Int            @default(1)
+  editedById String?
+  editedAt   DateTime?
+  versions   StoryVersion[]
+  sortOrder  Int            @default(0)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
   @@unique([requestId, key])
   @@index([companyId])
@@ -1001,4 +1005,17 @@ model DiagramVersion {
   createdAt   DateTime @default(now())
 
   @@index([diagramId, createdAt])
+}
+
+// Prior versions of an edited story, so the BA can restore an earlier wording.
+model StoryVersion {
+  id          String   @id @default(cuid())
+  storyId     String
+  story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  version     Int
+  snapshot    String // JSON of the editable fields at that version
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([storyId, createdAt])
 }
