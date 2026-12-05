@@ -85,6 +85,7 @@ model Company {
   stories            Story[]
   validationRuns     ValidationRun[]
   validationEvidence ValidationEvidence[]
+  promptRuns         PromptRun[]
   diagrams           Diagram[]
   prototypes         Prototype[]
   requests           Request[]
@@ -468,6 +469,7 @@ model Request {
   stories             Story[]
   validationRuns      ValidationRun[]
   validationEvidence  ValidationEvidence[]
+  promptRuns          PromptRun[]
   diagrams            Diagram[]
   prototype           Prototype?
   agentRuns           AgentRun[]
@@ -1018,4 +1020,25 @@ model StoryVersion {
   createdAt   DateTime @default(now())
 
   @@index([storyId, createdAt])
+}
+
+// One agent run started from a free-form prompt rather than a full pipeline.
+model PromptRun {
+  id          String    @id @default(cuid())
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId   String?
+  request     Request?  @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  role        String
+  prompt      String
+  output      String    @default("")
+  status      String    @default("queued") // queued | running | done | error
+  model       String?
+  error       String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([companyId, createdAt])
+  @@index([requestId])
 }

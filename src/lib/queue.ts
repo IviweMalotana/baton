@@ -5,6 +5,7 @@ import { runAfterApproval, runToApproval } from "./agents/orchestrator";
 import { seedRequirementsForCompany } from "./requirements/seed";
 import { extractDesignSystem } from "./agents/design";
 import { runValidationRun } from "./agents/validation";
+import { runPromptRun } from "./agents/prompt";
 import { scanRepoBaseline } from "./knowledge/scanner";
 import { decryptSecret } from "./crypto";
 import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
@@ -26,12 +27,21 @@ export type JobKind =
   | "after_approval"
   | "seed_requirements"
   | "extract_design"
-  | "validate";
+  | "validate"
+  | "prompt";
 
 const g = globalThis as unknown as { batonWorkerStarted?: boolean };
 
 export async function enqueue(kind: JobKind, requestId: string): Promise<void> {
   await db.job.create({ data: { kind, requestId, status: "queued" } });
+  ensureWorker();
+}
+
+/** Enqueue a prompt-started agent run. */
+export async function enqueuePrompt(runId: string, requestId: string): Promise<void> {
+  await db.job.create({
+    data: { kind: "prompt", requestId, payload: runId, status: "queued" },
+  });
   ensureWorker();
 }
 
@@ -108,6 +118,7 @@ async function loop(): Promise<void> {
       else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
       else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
       else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
+      else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
       await db.job.update({
         where: { id: job.id },
         data: {

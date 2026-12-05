@@ -2,6 +2,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { statusLabel } from "@/lib/pipeline-view";
+import { can } from "@/lib/auth";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { runAgentPrompt } from "@/app/actions/prompts";
 
 export const dynamic = "force-dynamic";
 
@@ -99,7 +102,7 @@ export default async function Workspace({
   const user = await requireUser();
   const selected = AGENTS.find((agent) => agent.key === searchParams?.agent) ?? null;
 
-  const [company, jira, runs, requests, attention, projects] = await Promise.all([
+  const [company, jira, runs, requests, attention, projects, promptRuns] = await Promise.all([
     db.company.findUnique({
       where: { id: user.companyId },
       select: { name: true, plan: true, billingStatus: true, githubConnected: true },
@@ -141,6 +144,21 @@ export default async function Workspace({
       },
     }),
     db.project.count({ where: { companyId: user.companyId } }),
+    db.promptRun.findMany({
+      where: { companyId: user.companyId },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: {
+        id: true,
+        role: true,
+        prompt: true,
+        output: true,
+        status: true,
+        error: true,
+        createdAt: true,
+        request: { select: { id: true, title: true } },
+      },
+    }),
   ]);
 
   const running = runs.find((run) => run.status === "running") ?? null;
@@ -148,11 +166,16 @@ export default async function Workspace({
     ? runs.filter((run) => selected.roles.includes(run.role)).slice(0, 8)
     : runs.slice(0, 6);
   const lastRun = runs[0] ?? null;
+  const selectedPrompts = selected
+    ? promptRuns.filter((run) => selected.roles.includes(run.role))
+    : promptRuns.slice(0, 5);
+  const prompting = promptRuns.some((run) => run.status === "queued" || run.status === "running");
   const radius = 140;
   const step = 360 / AGENTS.length;
 
   return (
     <div className="page">
+      {prompting && <AutoRefresh />}
       <header className="page-head">
         <div>
           <p className="eyebrow">
@@ -242,6 +265,73 @@ export default async function Workspace({
 
           {selected && (
             <>
+              <div className="panel-head" style={{ marginTop: 24 }}>
+                <h2>Ask {selected.label}</h2>
+              </div>
+              {can.runPipeline(user.role) ? (
+                <form action={runAgentPrompt} className="stack">
+                  <input type="hidden" name="role" value={selected.roles[0]} />
+                  <select name="requestId" className="form-input" defaultValue="">
+                    <option value="">No request context</option>
+                    {requests.map((request) => (
+                      <option key={request.id} value={request.id}>
+                        {request.title.slice(0, 70)}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    name="prompt"
+                    required
+                    placeholder={`What should ${selected.label} do?`}
+                    style={{ minHeight: 110 }}
+                  />
+                  <div>
+                    <button className="btn small" type="submit">
+                      Run prompt
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <p className="small muted">Your role cannot run agents.</p>
+              )}
+
+              <div className="panel-head" style={{ marginTop: 24 }}>
+                <h2>Prompt runs</h2>
+                <span className="badge">{selectedPrompts.length}</span>
+              </div>
+              {selectedPrompts.length === 0 ? (
+                <p className="small muted">No prompt runs yet.</p>
+              ) : (
+                <ul className="agent-log">
+                  {selectedPrompts.map((run) => (
+                    <li key={run.id}>
+                      <span
+                        className={`dot ${
+                          run.status === "done" ? "done" : run.status === "error" ? "error" : "running"
+                        }`}
+                        aria-hidden
+                      />
+                      <div style={{ width: "100%" }}>
+                        <div className="small">{run.prompt.slice(0, 160)}</div>
+                        <div className="small muted">
+                          {run.status} · {timeAgo(run.createdAt)}
+                          {run.request ? ` · ${run.request.title.slice(0, 40)}` : ""}
+                        </div>
+                        {run.output && (
+                          <details>
+                            <summary className="small" style={{ cursor: "pointer" }}>
+                              Output
+                            </summary>
+                            <pre style={{ whiteSpace: "pre-wrap" }}>{run.output}</pre>
+                          </details>
+                        )}
+                        {run.error && <p className="small" style={{ color: "var(--danger)" }}>{run.error}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               <div className="panel-head" style={{ marginTop: 24 }}>
                 <h2>Produces</h2>
               </div>
