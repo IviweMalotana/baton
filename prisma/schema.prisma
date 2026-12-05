@@ -80,21 +80,22 @@ model Company {
   // strongest tier.
   modelRouting String @default("{}")
 
-  members          Membership[]
-  auditEvents      AuditEvent[]
-  stories          Story[]
-  validationRuns   ValidationRun[]
-  diagrams         Diagram[]
-  prototypes       Prototype[]
-  requests         Request[]
-  knowledge        KnowledgeItem[]
-  requirements     RequirementDoc[]
-  repos            Repo[]
-  projects         Project[]
-  jira             JiraConnection?
-  releases         Release[]
-  stakeholderLinks StakeholderLink[]
-  assets           CompanyAsset[]
+  members            Membership[]
+  auditEvents        AuditEvent[]
+  stories            Story[]
+  validationRuns     ValidationRun[]
+  validationEvidence ValidationEvidence[]
+  diagrams           Diagram[]
+  prototypes         Prototype[]
+  requests           Request[]
+  knowledge          KnowledgeItem[]
+  requirements       RequirementDoc[]
+  repos              Repo[]
+  projects           Project[]
+  jira               JiraConnection?
+  releases           Release[]
+  stakeholderLinks   StakeholderLink[]
+  assets             CompanyAsset[]
 }
 
 // ---------------------------------------------------------------------------
@@ -466,6 +467,7 @@ model Request {
   deliveryTasks       DeliveryTask[]
   stories             Story[]
   validationRuns      ValidationRun[]
+  validationEvidence  ValidationEvidence[]
   diagrams            Diagram[]
   prototype           Prototype?
   agentRuns           AgentRun[]
@@ -953,6 +955,25 @@ model ValidationRun {
   startedAt     DateTime?
   finishedAt    DateTime?
   createdAt     DateTime  @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+// A sealed before/after pair the BA approved as the evidence for a change.
+model ValidationEvidence {
+  id           String    @id @default(cuid())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId    String
+  request      Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storyId      String?
+  beforeRunId  String?
+  afterRunId   String
+  verdict      String
+  note         String    @default("")
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
 
   @@index([requestId, createdAt])
 }

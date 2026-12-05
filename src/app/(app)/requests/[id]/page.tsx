@@ -23,7 +23,7 @@ import {
   type DeliveryTaskView,
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
-import { runValidation } from "@/app/actions/validation";
+import { runValidation, sealValidationEvidence } from "@/app/actions/validation";
 import { validationVerdict } from "@/lib/agents/validation";
 import {
   acceptProductDecision,
@@ -125,6 +125,7 @@ export default async function RequestDetail({
       diagrams: { orderBy: { kind: "asc" } },
       stories: { orderBy: { sortOrder: "asc" } },
       validationRuns: { orderBy: { createdAt: "desc" }, take: 12 },
+      validationEvidence: { orderBy: { createdAt: "desc" }, take: 10 },
       prototype: true,
       agentRuns: { orderBy: { startedAt: "desc" }, take: 20 },
     },
@@ -192,21 +193,41 @@ export default async function RequestDetail({
 
   const validationGroups = new Map<
     string,
-    { label: string; before: string | null; after: string | null }
+    {
+      label: string;
+      before: string | null;
+      after: string | null;
+      beforeRunId: string | null;
+      afterRunId: string | null;
+    }
   >();
   for (const story of request.stories) {
     validationGroups.set(story.id, {
       label: `${story.key} · ${story.title.slice(0, 50)}`,
       before: null,
       after: null,
+      beforeRunId: null,
+      afterRunId: null,
     });
   }
-  validationGroups.set("", { label: "Whole request", before: null, after: null });
+  validationGroups.set("", {
+    label: "Whole request",
+    before: null,
+    after: null,
+    beforeRunId: null,
+    afterRunId: null,
+  });
   for (const run of request.validationRuns) {
     const group = validationGroups.get(run.storyId ?? "");
     if (!group) continue;
-    if (run.phase === "before" && !group.before) group.before = run.status;
-    if (run.phase === "after" && !group.after) group.after = run.status;
+    if (run.phase === "before" && !group.before) {
+      group.before = run.status;
+      group.beforeRunId = run.id;
+    }
+    if (run.phase === "after" && !group.after) {
+      group.after = run.status;
+      group.afterRunId = run.id;
+    }
   }
   const validationSummary = [...validationGroups.entries()]
     .filter(([, group]) => group.before || group.after)
@@ -1198,6 +1219,27 @@ export default async function RequestDetail({
                       <span className="muted">
                         (before {group.before ?? "—"} / after {group.after ?? "—"})
                       </span>
+                      {group.after === "passed" && group.afterRunId && (
+                        <form
+                          action={sealValidationEvidence}
+                          className="row"
+                          style={{ gap: 6, marginTop: 6, flexWrap: "wrap" }}
+                        >
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="storyId" value={group.id} />
+                          <input type="hidden" name="beforeRunId" value={group.beforeRunId ?? ""} />
+                          <input type="hidden" name="afterRunId" value={group.afterRunId} />
+                          <input
+                            className="form-input"
+                            name="note"
+                            placeholder="Approval note (optional)"
+                            style={{ maxWidth: 220 }}
+                          />
+                          <button className="btn success small" type="submit">
+                            Seal as evidence
+                          </button>
+                        </form>
+                      )}
                     </div>
                   </li>
                 );
@@ -1271,6 +1313,37 @@ export default async function RequestDetail({
               );
             })}
           </ul>
+        )}
+
+        {request.validationEvidence.length > 0 && (
+          <>
+            <div className="panel-head" style={{ marginTop: 16 }}>
+              <h4 style={{ margin: 0, fontSize: 13 }}>Sealed evidence</h4>
+            </div>
+            <ul className="agent-log">
+              {request.validationEvidence.map((evidence) => (
+                <li key={evidence.id}>
+                  <span
+                    className={`dot ${evidence.verdict === "validated" ? "done" : "error"}`}
+                    aria-hidden
+                  />
+                  <div className="small">
+                    <strong>{evidence.verdict}</strong> ·{" "}
+                    {evidence.approvedAt
+                      ? evidence.approvedAt.toISOString().slice(0, 10)
+                      : "not approved"}{" "}
+                    ·{" "}
+                    <a href={`/api/validation-evidence/${evidence.id}`}>
+                      Download pack ↗
+                    </a>
+                    {evidence.note && (
+                      <div className="muted">{evidence.note}</div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
 

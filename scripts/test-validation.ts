@@ -4,7 +4,7 @@
  * Run: npx tsx scripts/test-validation.ts
  */
 
-import { buildValidationScenario, validationVerdict } from "../src/lib/agents/validation";
+import { buildValidationScenario, validationEvidenceMarkdown, validationVerdict } from "../src/lib/agents/validation";
 
 let failures = 0;
 function check(name: string, cond: boolean, detail?: string) {
@@ -40,6 +40,24 @@ check("a failed after-run fails the change", validationVerdict("failed", "failed
 check("no after-run is not run", validationVerdict("failed", null).verdict === "not-run");
 check("a running after-run is pending", validationVerdict(null, "running").verdict === "pending");
 check("passed after with no baseline still validates", validationVerdict(null, "passed").verdict === "validated");
+
+console.log("");
+console.log("evidence pack");
+const pack = validationEvidenceMarkdown({
+  requestTitle: "VAT totals",
+  story: { key: "S1", title: "VAT line", acceptance: ["VAT reads 2.00"] },
+  before: { status: "failed", url: "https://before", detail: "VAT mismatch", steps: ["open invoice"] },
+  after: { status: "passed", url: "https://after", detail: "all steps passed", steps: ["open invoice", "read VAT"] },
+  verdict: "validated",
+  note: "Finance confirmed",
+  approvedBy: "ba@acme.test",
+  approvedAt: new Date(0),
+});
+check("names the request and story", pack.includes("VAT totals") && pack.includes("S1 · VAT line"));
+check("records the verdict and acceptance", pack.includes("validated") && pack.includes("VAT reads 2.00"));
+check("records both runs and steps", pack.includes("https://before") && pack.includes("https://after") && pack.includes("read VAT"));
+check("records the approval", pack.includes("ba@acme.test") && pack.includes("1970-01-01"));
+check("records the note", pack.includes("Finance confirmed"));
 
 console.log("");
 if (failures > 0) {
