@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
 import { logEvent } from "@/lib/agents/orchestrator";
 import { sanitizeDiagramSource } from "@/lib/agents/diagrams";
+import { aiReady, pickModel, runAgentText } from "@/lib/ai/providers";
+import { features } from "@/lib/env";
 
 /**
  * BA edits to generated diagrams.
@@ -112,4 +114,94 @@ export async function restoreDiagramVersion(formData: FormData): Promise<void> {
 
   revalidatePath(`/requests/${version.diagram.requestId}`);
   redirect(`/requests/${version.diagram.requestId}?diagram=restored`);
+}
+
+/** Ask the model to change the diagram from the current version, then keep it. */
+export async function promptEditDiagram(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!can.runPipeline(user.role)) redirect("/requests");
+
+  const diagramId = String(formData.get("diagramId") ?? "");
+  const instruction = String(formData.get("instruction") ?? "").trim();
+  if (!instruction) redirect("/requests");
+
+  const diagram = await db.diagram.findFirst({
+    where: { id: diagramId, request: { companyId: user.companyId } },
+    select: {
+      id: true,
+      requestId: true,
+      kind: true,
+      title: true,
+      source: true,
+      notes: true,
+      version: true,
+    },
+  });
+  if (!diagram) redirect("/requests");
+
+  if (!features.ai || !aiReady()) {
+    redirect(`/requests/${diagram.requestId}?diagram=no-ai`);
+  }
+
+  const model = pickModel("ba", null).model;
+  let next: string | null = null;
+  try {
+    const text = await runAgentText({
+      role: "ba",
+      routing: null,
+      req: {
+        system:
+          "You edit Mermaid diagrams for a business analyst. Return the complete updated Mermaid source only — no fences, no commentary. Keep it valid, keep existing nodes unless asked to remove them.",
+        user: [
+          `Diagram: ${diagram.title} (${diagram.kind})`,
+          `Current source:\n${diagram.source}`,
+          "",
+          `Change requested: ${instruction}`,
+          "",
+          "Return the full updated Mermaid source.",
+        ].join("\n"),
+        maxTokens: 2200,
+      },
+    });
+    next = sanitizeDiagramSource(text);
+  } catch (err) {
+    await logEvent(
+      diagram.requestId,
+      "diagram",
+      `AI edit failed: ${(err as Error).message}`,
+      undefined,
+      "warn"
+    );
+  }
+
+  if (!next) redirect(`/requests/${diagram.requestId}?diagram=invalid`);
+
+  await db.diagramVersion.create({
+    data: {
+      diagramId: diagram.id,
+      version: diagram.version,
+      title: diagram.title,
+      source: diagram.source,
+      createdById: user.id,
+    },
+  });
+  await db.diagram.update({
+    where: { id: diagram.id },
+    data: {
+      source: next,
+      version: { increment: 1 },
+      editedById: user.id,
+      editedAt: new Date(),
+      model: `ai-edit · ${model}`,
+    },
+  });
+  await logEvent(
+    diagram.requestId,
+    "diagram",
+    `${user.name ?? user.email} asked for a diagram change: "${instruction.slice(0, 120)}" (v${diagram.version + 1}).`,
+    { diagramId: diagram.id, version: diagram.version + 1 }
+  );
+
+  revalidatePath(`/requests/${diagram.requestId}`);
+  redirect(`/requests/${diagram.requestId}?diagram=ai`);
 }

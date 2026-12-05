@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
 import { logEvent } from "@/lib/agents/orchestrator";
+import { aiReady, pickModel, runAgentJson } from "@/lib/ai/providers";
+import { features } from "@/lib/env";
 import {
   linesToArray,
   parseStorySnapshot,
@@ -205,4 +207,127 @@ export async function restoreStoryVersion(formData: FormData): Promise<void> {
 
   revalidatePath(`/requests/${version.story.requestId}`);
   redirect(`/requests/${version.story.requestId}?story=restored`);
+}
+
+/** Ask the model to update the story from its current wording, then keep it. */
+export async function promptEditStory(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!can.runPipeline(user.role)) redirect("/requests");
+
+  const storyId = String(formData.get("storyId") ?? "");
+  const instruction = String(formData.get("instruction") ?? "").trim();
+  if (!instruction) redirect("/requests");
+
+  const story = await db.story.findFirst({
+    where: { id: storyId, request: { companyId: user.companyId } },
+  });
+  if (!story) redirect("/requests");
+
+  if (!features.ai || !aiReady()) {
+    redirect(`/requests/${story.requestId}?story=no-ai`);
+  }
+
+  const model = pickModel("product", null).model;
+  let updated: Record<string, unknown> | null = null;
+  try {
+    const json = await runAgentJson<Record<string, unknown>>({
+      role: "product",
+      routing: null,
+      req: {
+        system:
+          "You edit a development-ready user story for a business analyst. Return JSON only: { \"story\": { title, epic, asA, iWant, soThat, acceptance: string[], size: XS|S|M|L|XL, points, confidence: low|medium|high, frontend, backend, ux, testing, playwright, files: string[] } }. Keep untouched fields as they are. Do not write implementation code.",
+        user: [
+          `Current story: ${JSON.stringify({
+            title: story.title,
+            epic: story.epic,
+            asA: story.asA,
+            iWant: story.iWant,
+            soThat: story.soThat,
+            acceptance: JSON.parse(story.acceptance || "[]"),
+            size: story.size,
+            points: story.points,
+            confidence: story.confidence,
+            frontend: story.frontend,
+            backend: story.backend,
+            ux: story.ux,
+            testing: story.testing,
+            playwright: story.playwright,
+            files: JSON.parse(story.files || "[]"),
+          })}`,
+          "",
+          `Change requested: ${instruction}`,
+          "",
+          "Return the updated story.",
+        ].join("\n"),
+        maxTokens: 2200,
+      },
+    });
+    updated = (json.story ?? null) as Record<string, unknown> | null;
+  } catch (err) {
+    await logEvent(
+      story.requestId,
+      "story",
+      `AI story edit failed: ${(err as Error).message}`,
+      undefined,
+      "warn"
+    );
+  }
+
+  if (!updated) redirect(`/requests/${story.requestId}?story=invalid`);
+
+  const asArray = (value: unknown, fallback: string) => {
+    if (Array.isArray(value)) {
+      return JSON.stringify(value.map((item) => String(item)).filter(Boolean));
+    }
+    return fallback;
+  };
+
+  const next: StoryFields = {
+    epic: String(updated.epic ?? story.epic),
+    title: String(updated.title ?? story.title).trim() || story.title,
+    asA: String(updated.asA ?? story.asA),
+    iWant: String(updated.iWant ?? story.iWant),
+    soThat: String(updated.soThat ?? story.soThat),
+    acceptance: asArray(updated.acceptance, story.acceptance),
+    size: String(updated.size ?? story.size),
+    points: Number(updated.points ?? story.points ?? 3),
+    confidence: String(updated.confidence ?? story.confidence),
+    frontend: String(updated.frontend ?? story.frontend),
+    backend: String(updated.backend ?? story.backend),
+    ux: String(updated.ux ?? story.ux),
+    testing: String(updated.testing ?? story.testing),
+    qaRules: story.qaRules,
+    playwright: String(updated.playwright ?? story.playwright),
+    files: asArray(updated.files, story.files),
+  };
+
+  await db.storyVersion.create({
+    data: {
+      storyId: story.id,
+      version: story.version,
+      snapshot: storySnapshot(fieldsFromRow(story)),
+      createdById: user.id,
+    },
+  });
+
+  await db.story.update({
+    where: { id: story.id },
+    data: {
+      ...storyUpdateFromFields(next),
+      version: { increment: 1 },
+      editedById: user.id,
+      editedAt: new Date(),
+      model: `ai-edit · ${model}`,
+    },
+  });
+
+  await logEvent(
+    story.requestId,
+    "story",
+    `${user.name ?? user.email} asked for a story change: "${instruction.slice(0, 120)}" (v${story.version + 1}).`,
+    { storyId: story.id, version: story.version + 1 }
+  );
+
+  revalidatePath(`/requests/${story.requestId}`);
+  redirect(`/requests/${story.requestId}?story=ai`);
 }

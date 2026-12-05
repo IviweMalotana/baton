@@ -24,8 +24,8 @@ import {
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
 import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
-import { restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
-import { restoreStoryVersion, updateStory } from "@/app/actions/stories";
+import { promptEditDiagram, restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
+import { promptEditStory, restoreStoryVersion, updateStory } from "@/app/actions/stories";
 import { validationVerdict } from "@/lib/agents/validation";
 import {
   acceptProductDecision,
@@ -1229,6 +1229,23 @@ export default async function RequestDetail({
                           </button>
                         </div>
                       </form>
+                      <form
+                        action={promptEditStory}
+                        className="row"
+                        style={{ gap: 6, flexWrap: "wrap", marginTop: 10 }}
+                      >
+                        <input type="hidden" name="storyId" value={story.id} />
+                        <input
+                          className="form-input"
+                          name="instruction"
+                          placeholder="Ask for a change, e.g. split this into two stories"
+                          required
+                          style={{ flex: 1, minWidth: 220 }}
+                        />
+                        <button className="btn secondary small" type="submit">
+                          Apply with AI
+                        </button>
+                      </form>
                     </details>
                   )}
 
@@ -1569,6 +1586,23 @@ export default async function RequestDetail({
                         Save as v{diagram.version + 1}
                       </button>
                     </div>
+                  </form>
+                  <form
+                    action={promptEditDiagram}
+                    className="row"
+                    style={{ gap: 6, flexWrap: "wrap", marginTop: 10 }}
+                  >
+                    <input type="hidden" name="diagramId" value={diagram.id} />
+                    <input
+                      className="form-input"
+                      name="instruction"
+                      placeholder="Ask for a change, e.g. add an approval step"
+                      required
+                      style={{ flex: 1, minWidth: 220 }}
+                    />
+                    <button className="btn secondary small" type="submit">
+                      Apply with AI
+                    </button>
                   </form>
                 </details>
               )}
