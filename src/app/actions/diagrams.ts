@@ -5,8 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
-import { logEvent } from "@/lib/agents/orchestrator";
-import { sanitizeDiagramSource } from "@/lib/agents/diagrams";
+import { buildContext, logEvent } from "@/lib/agents/orchestrator";
+import { runDiagramSuite, sanitizeDiagramSource } from "@/lib/agents/diagrams";
 import { aiReady, pickModel, runAgentText } from "@/lib/ai/providers";
 import { features } from "@/lib/env";
 
@@ -67,6 +67,43 @@ export async function updateDiagram(formData: FormData): Promise<void> {
 
   revalidatePath(`/requests/${diagram.requestId}`);
   redirect(`/requests/${diagram.requestId}?diagram=saved`);
+}
+
+/** Add any diagram kinds that are missing, without overwriting edited ones. */
+export async function generateMissingDiagrams(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!can.runPipeline(user.role)) redirect("/requests");
+
+  const requestId = String(formData.get("requestId") ?? "");
+  const request = await db.request.findFirst({
+    where: { id: requestId, companyId: user.companyId },
+  });
+  if (!request) redirect("/requests");
+
+  const brdRow = await db.brd.findUnique({ where: { requestId } });
+  if (!brdRow) redirect(`/requests/${requestId}?diagram=no-brd`);
+
+  const planRow = await db.plan.findUnique({ where: { requestId } });
+  const brd = {
+    narrative: brdRow.narrative,
+    gherkin: brdRow.gherkin,
+    acceptanceCriteria: JSON.parse(brdRow.acceptanceCriteria) as string[],
+    devOpsNotes: JSON.parse(brdRow.devOpsNotes) as string[],
+    model: brdRow.model,
+  };
+  const plan = planRow
+    ? {
+        summary: planRow.summary,
+        steps: JSON.parse(planRow.steps) as string[],
+        files: JSON.parse(planRow.files) as string[],
+      }
+    : { summary: request.description, steps: [], files: [] };
+
+  const ctx = await buildContext(request);
+  await runDiagramSuite(ctx, plan, brd, { onlyMissing: true });
+  await logEvent(requestId, "diagram", "Generated the missing diagram kinds.");
+  revalidatePath(`/requests/${requestId}`);
+  redirect(`/requests/${requestId}?diagram=generated`);
 }
 
 export async function restoreDiagramVersion(formData: FormData): Promise<void> {

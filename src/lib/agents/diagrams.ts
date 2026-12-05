@@ -7,16 +7,29 @@ import type { AgentContext, BrdResult, PlanResult } from "./types";
 /**
  * Diagram suite.
  *
- * Every approved brief gets the pictures a BA would normally draw by hand:
- * a process flow, BPMN-style lanes, a state machine, an architecture view and a
- * cross-organisation impact map (who needs training or a process change).
+ * Every approved brief gets the pictures a BA would normally draw by hand. The
+ * catalogue is deliberately broad, because a BA manages more than a flow: the
+ * journey, the lanes, the states, the sequence, the data, the classes, the
+ * architecture, the org, the capabilities, the scope and the cross-org impact.
  *
  * Output is Mermaid source. That renders in GitHub, Jira, Confluence, Notion and
  * most docs tools, and the BA can edit it as text. Deterministic fallbacks mean
  * a suite always exists even when the model is unavailable.
  */
 
-export type DiagramKind = "process" | "bpmn" | "state" | "architecture" | "cross-org";
+export type DiagramKind =
+  | "process"
+  | "journey"
+  | "bpmn"
+  | "state"
+  | "sequence"
+  | "erd"
+  | "class"
+  | "architecture"
+  | "org"
+  | "capability"
+  | "mindmap"
+  | "cross-org";
 
 export interface DiagramSpec {
   kind: DiagramKind;
@@ -28,9 +41,16 @@ export interface DiagramSpec {
 
 export const DIAGRAM_SPECS: DiagramSpec[] = [
   { kind: "process", label: "Process flow", step: "Drawing the end-to-end process flow", root: "flowchart" },
+  { kind: "journey", label: "User journey", step: "Drawing the user journey", root: "journey" },
   { kind: "bpmn", label: "BPMN lanes", step: "Drawing the BPMN-style swimlanes", root: "flowchart" },
   { kind: "state", label: "State machine", step: "Drawing the state machine", root: "stateDiagram-v2" },
+  { kind: "sequence", label: "Sequence", step: "Drawing the interaction sequence", root: "sequenceDiagram" },
+  { kind: "erd", label: "Data model", step: "Drawing the entity relationship model", root: "erDiagram" },
+  { kind: "class", label: "Class model", step: "Drawing the class model", root: "classDiagram" },
   { kind: "architecture", label: "Architecture", step: "Drawing the architecture view", root: "flowchart" },
+  { kind: "org", label: "Org chart", step: "Drawing the organisation chart", root: "flowchart" },
+  { kind: "capability", label: "Capability map", step: "Mapping business capabilities", root: "flowchart" },
+  { kind: "mindmap", label: "Scope mind map", step: "Drawing the scope mind map", root: "mindmap" },
   { kind: "cross-org", label: "Cross-org impact", step: "Mapping departments, training and process changes", root: "flowchart" },
 ];
 
@@ -203,18 +223,199 @@ export function fallbackCrossOrg(input: DiagramInput): DiagramDraft {
   };
 }
 
+/** User journey: stages and the sentiment at each step. */
+export function fallbackJourney(input: DiagramInput): DiagramDraft {
+  const stages = list(input.steps)
+    .slice(0, 3)
+    .map((step) => step.replace(/:/g, " "));
+
+  const lines = [
+    "journey",
+    `  title ${sanitizeLabel(input.title, 70).replace(/[():]/g, " ")}`,
+    "  section Discover",
+    "    Find the entry point: 3: User",
+    "    Understand what it does: 3: User",
+    "  section Use",
+    ...(stages.length
+      ? stages.map((step) => `    ${step}: 3: User`)
+      : ["    Complete the task: 2: User"]),
+    "  section Confirm",
+    "    See the result: 4: User",
+  ];
+  return {
+    kind: "journey",
+    title: `User journey — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "The steps a user takes and where the experience is weakest.",
+  };
+}
+
+/** Interaction sequence between the actors and systems. */
+export function fallbackSequence(input: DiagramInput): DiagramDraft {
+  const lines = [
+    "sequenceDiagram",
+    "  autonumber",
+    "  actor User",
+    "  participant UI as Interface",
+    "  participant API as Application API",
+    "  participant DB as Database",
+    "  User->>UI: Start the change",
+    "  UI->>API: Send the request",
+    "  API->>DB: Read and write",
+    "  DB-->>API: Result",
+    "  API-->>UI: Response",
+    "  UI-->>User: Show the outcome",
+  ];
+  return {
+    kind: "sequence",
+    title: `Sequence — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "Who calls whom, in order, including the response path.",
+  };
+}
+
+/** Entity relationship model for the data the change touches. */
+export function fallbackErd(input: DiagramInput): DiagramDraft {
+  const lines = [
+    "erDiagram",
+    "  REQUEST ||--o{ ACCEPTANCE_CRITERION : defines",
+    "  REQUEST ||--o{ STORY : breaks_into",
+    "  STORY ||--o{ TEST_CASE : verified_by",
+    "  REQUEST ||--o{ DIAGRAM : documented_by",
+    "  REQUEST ||--o{ VALIDATION_RUN : proved_by",
+  ];
+  return {
+    kind: "erd",
+    title: `Data model — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "Entities, keys and cardinality for the records the change adds or edits.",
+  };
+}
+
+/** Class model: the objects and the relationships between them. */
+export function fallbackClass(input: DiagramInput): DiagramDraft {
+  const lines = [
+    "classDiagram",
+    "  class Request {",
+    "    +String title",
+    "    +String status",
+    "  }",
+    "  class Story {",
+    "    +String title",
+    "    +Int points",
+    "  }",
+    "  class Diagram {",
+    "    +String kind",
+    "    +String source",
+    "  }",
+    "  class ValidationRun {",
+    "    +String phase",
+    "    +String verdict",
+    "  }",
+    "  Request \"1\" --> \"*\" Story : breaks into",
+    "  Request \"1\" --> \"*\" Diagram : documents",
+    "  Story \"1\" --> \"*\" ValidationRun : proved by",
+  ];
+  return {
+    kind: "class",
+    title: `Class model — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "Objects, their attributes and how they relate.",
+  };
+}
+
+/** Org chart: who owns the change and who receives it. */
+export function fallbackOrg(input: DiagramInput): DiagramDraft {
+  const lines = [
+    "flowchart TD",
+    `  SPONSOR[Executive sponsor] --> BA[Business analysis]`,
+    "  SPONSOR --> PO[Product owner]",
+    "  PO --> ENG[Engineering]",
+    "  PO --> QA[Quality assurance]",
+    "  BA --> OPS[Operations]",
+    "  ENG --> OPS",
+    "  OPS -.->|process change| TRAIN[Training and comms]",
+  ];
+  return {
+    kind: "org",
+    title: `Org chart — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "Reporting lines and the teams that own or receive the change.",
+  };
+}
+
+/** Capability map: what the business does, grouped by domain. */
+export function fallbackCapability(input: DiagramInput): DiagramDraft {
+  const lines = [
+    "flowchart TD",
+    "  subgraph Customer",
+    "    C1[Onboarding]",
+    "    C2[Self-service]",
+    "  end",
+    "  subgraph Operations",
+    "    O1[Fulfilment]",
+    "    O2[Support]",
+    "  end",
+    "  subgraph Finance",
+    "    F1[Billing]",
+    "    F2[Reporting]",
+    "  end",
+    "  C2 --> O1",
+    "  O1 --> O2",
+    "  O2 --> F1",
+    "  F1 --> F2",
+  ];
+  return {
+    kind: "capability",
+    title: `Capability map — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "The capabilities the change touches, by business domain.",
+  };
+}
+
+/** Scope mind map: what is in, out and still open. */
+export function fallbackMindmap(input: DiagramInput): DiagramDraft {
+  const lines = [
+    "mindmap",
+    `  root((${sanitizeLabel(input.title, 40).replace(/[()[\]]/g, " ")}))`,
+    "    Requirements",
+    "      Functional",
+    "      Non-functional",
+    "    Stories",
+    "      Acceptance",
+    "      Edge cases",
+    "    Risks",
+    "      Integration",
+    "      Change impact",
+  ];
+  return {
+    kind: "mindmap",
+    title: `Scope mind map — ${sanitizeLabel(input.title, 80)}`,
+    source: lines.join("\n"),
+    notes: "A one-page scope tree the BA can trim with the requester.",
+  };
+}
+
 export function fallbackDiagrams(input: DiagramInput): DiagramDraft[] {
   return [
     fallbackProcess(input),
+    fallbackJourney(input),
     fallbackBpmn(input),
     fallbackState(input),
+    fallbackSequence(input),
+    fallbackErd(input),
+    fallbackClass(input),
     fallbackArchitecture(input),
+    fallbackOrg(input),
+    fallbackCapability(input),
+    fallbackMindmap(input),
     fallbackCrossOrg(input),
   ];
 }
 
 const MERMAID_FENCE = /```(?:mermaid)?\s*([\s\S]*?)```/i;
-const SAFE_ROOT = /^(flowchart|graph|stateDiagram-v2|stateDiagram|sequenceDiagram|classDiagram|erDiagram)\b/;
+const SAFE_ROOT =
+  /^(flowchart|graph|stateDiagram-v2|stateDiagram|sequenceDiagram|classDiagram|erDiagram|journey|gantt|timeline|mindmap|pie|quadrantChart)\b/;
 
 /** Clean model output: strip fences, reject active content, cap length. */
 export function sanitizeDiagramSource(raw: unknown): string | null {
@@ -264,15 +465,22 @@ export function normalizeDiagramDrafts(
 const DIAGRAM_SYSTEM = `You are a senior business analyst drawing the diagrams that belong in an approved brief.
 Return Mermaid source only (no images, no HTML). Rules:
 - process: "flowchart TD" from trigger to outcome, include the rework loop.
+- journey: "journey" with stages and a score per step, from the user's point of view.
 - bpmn: "flowchart LR" with subgraphs as swimlanes (customer, BA, delivery, operations).
 - state: "stateDiagram-v2" with the real states and named transitions.
+- sequence: "sequenceDiagram" with the actors, systems and ordered calls, including responses.
+- erd: "erDiagram" with entities, keys and cardinality for the records involved.
+- class: "classDiagram" with the objects, attributes and relationships.
 - architecture: "flowchart LR" showing interface, API, data store, reused components and integrations.
+- org: "flowchart TD" showing the reporting lines and the teams that own or receive the change.
+- capability: "flowchart TD" grouping what the business does into capability domains, and how the change touches them.
+- mindmap: "mindmap" rooted at the scope, with requirements, stories and risks as branches.
 - cross-org: "flowchart TD" showing departments affected by the release and the training, SOP or comms change each needs.
 Keep each diagram under 40 nodes, use clear human labels, and do not invent components that are not in the context.
 
 Reply with one JSON object only:
-{ "diagrams": [ { "kind": "process" | "bpmn" | "state" | "architecture" | "cross-org", "title": string, "source": string, "notes": string } ] }
-Include all five kinds exactly once.`;
+{ "diagrams": [ { "kind": "process" | "journey" | "bpmn" | "state" | "sequence" | "erd" | "class" | "architecture" | "org" | "capability" | "mindmap" | "cross-org", "title": string, "source": string, "notes": string } ] }
+Include all twelve kinds exactly once.`;
 
 export async function loadDesignContext(companyId: string): Promise<{
   components: string[];
@@ -306,13 +514,19 @@ export async function loadDesignContext(companyId: string): Promise<{
   };
 }
 
-/** Generate (or regenerate) the five diagrams for a request. */
+/** Generate (or regenerate) the diagram suite for a request. */
 export async function runDiagramSuite(
   ctx: AgentContext,
   plan: PlanResult,
-  brd: BrdResult
+  brd: BrdResult,
+  options: { onlyMissing?: boolean } = {}
 ): Promise<Diagram[]> {
   const requestId = ctx.request.id;
+  const existing = options.onlyMissing
+    ? await db.diagram.findMany({ where: { requestId } })
+    : [];
+  if (options.onlyMissing && existing.length >= DIAGRAM_SPECS.length) return existing;
+  const keep = new Set(existing.map((diagram) => diagram.kind));
   const design = await loadDesignContext(ctx.request.companyId);
   const integrations = [
     ctx.repo ? `GitHub repo ${ctx.repo}` : "",
@@ -335,7 +549,7 @@ export async function runDiagramSuite(
       requestId,
       role: "ba",
       status: "running",
-      step: "Drawing process, BPMN, state, architecture and impact diagrams",
+      step: "Drawing the diagram suite — flow, journey, lanes, states, sequence, data, class, architecture, org, capability, scope and impact",
       model,
     },
   });
@@ -368,9 +582,9 @@ export async function runDiagramSuite(
           "",
           `Integrations: ${integrations.join(", ")}`,
           "",
-          "Draw all five diagrams.",
+          "Draw all twelve diagrams.",
         ].join("\n"),
-        maxTokens: 2600,
+        maxTokens: 4600,
       },
     });
     drafts = normalizeDiagramDrafts(json, input);
@@ -385,6 +599,11 @@ export async function runDiagramSuite(
 
   const saved: Diagram[] = [];
   for (const draft of drafts) {
+    if (keep.has(draft.kind)) {
+      const row = existing.find((diagram) => diagram.kind === draft.kind);
+      if (row) saved.push(row);
+      continue;
+    }
     const row = await db.diagram.upsert({
       where: { requestId_kind: { requestId, kind: draft.kind } },
       create: {

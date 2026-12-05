@@ -6,7 +6,7 @@ import { can } from "@/lib/auth";
 import { PIPELINE_STEPS, isActive, statusLabel, stepState } from "@/lib/pipeline-view";
 import { buildPreviewUrl } from "@/lib/agents/preview";
 import { parseDependsOn } from "@/lib/agents/deliveryTeam";
-import { loadDesignContext } from "@/lib/agents/diagrams";
+import { diagramLabel, loadDesignContext } from "@/lib/agents/diagrams";
 import { revealShareToken } from "@/lib/share-token";
 import {
   parseMethodologySelection,
@@ -24,7 +24,7 @@ import {
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
 import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
-import { promptEditDiagram, restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
+import { generateMissingDiagrams, promptEditDiagram, restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
 import { promptEditStory, restoreStoryVersion, updateStory } from "@/app/actions/stories";
 import { validationVerdict } from "@/lib/agents/validation";
 import {
@@ -84,14 +84,6 @@ const DECISION_CLASS: Record<string, string> = {
   LATER: "role",
   NO: "bug",
   REVIEW: "note",
-};
-
-const DIAGRAM_LABELS: Record<string, string> = {
-  process: "Process flow",
-  bpmn: "BPMN lanes",
-  state: "State machine",
-  architecture: "Architecture",
-  "cross-org": "Cross-org impact",
 };
 
 export default async function RequestDetail({
@@ -1532,21 +1524,32 @@ export default async function RequestDetail({
         </div>
       )}
 
-      {request.diagrams.length > 0 && (
-        <div className="card">
-          <div className="row">
-            <h3 style={{ marginTop: 0, marginBottom: 0 }}>Diagrams</h3>
-            <div className="spacer" />
-            <span className="small muted">Mermaid · renders in Jira, GitHub and Confluence</span>
-          </div>
-          <p className="small muted">
-            Process, BPMN lanes, state, architecture and the cross-organisation
-            impact map. They travel with the brief and into the pull request.
-          </p>
+      <div className="card">
+        <div className="row">
+          <h3 style={{ marginTop: 0, marginBottom: 0 }}>Diagrams</h3>
+          <div className="spacer" />
+          <span className="small muted">Mermaid · renders in Jira, GitHub and Confluence</span>
+          {canValidateDelivery && (
+            <form action={generateMissingDiagrams} style={{ display: "inline" }}>
+              <input type="hidden" name="requestId" value={request.id} />
+              <button className="btn secondary small" type="submit">
+                {request.diagrams.length >= 12 ? "Regenerate" : "Generate missing"}
+              </button>
+            </form>
+          )}
+        </div>
+        <p className="small muted">
+          Process, journey, BPMN lanes, state, sequence, data, class, architecture,
+          org chart, capability, scope and cross-org impact. They travel with the
+          brief and the handover pack.
+        </p>
+        {request.diagrams.length === 0 && (
+          <p className="small muted">No diagrams yet.</p>
+        )}
           {request.diagrams.map((diagram) => (
             <details key={diagram.id} style={{ marginBottom: 8 }}>
               <summary className="small" style={{ cursor: "pointer" }}>
-                <strong>{DIAGRAM_LABELS[diagram.kind] ?? diagram.kind}</strong>
+                <strong>{diagramLabel(diagram.kind)}</strong>
                 {" — "}
                 {diagram.title}
               </summary>
@@ -1639,7 +1642,6 @@ export default async function RequestDetail({
             </details>
           ))}
         </div>
-      )}
 
       {showsDeliveryTeam && (
         <DeliveryTeamPanel

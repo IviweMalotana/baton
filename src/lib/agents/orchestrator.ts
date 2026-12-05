@@ -46,7 +46,7 @@ import type { BrdResult, PlanResult, VerificationResult } from "./types";
  * event. Any thrown error moves the request to FAILED and is recorded.
  */
 
-async function buildContext(request: Request): Promise<AgentContext> {
+export async function buildContext(request: Request): Promise<AgentContext> {
   const company = await db.company.findUnique({
     where: { id: request.companyId },
     select: {

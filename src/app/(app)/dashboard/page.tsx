@@ -25,6 +25,7 @@ const AGENTS: {
 
   roles: string[];
   outputs: string[];
+  prompt: string;
 }[] = [
   {
     key: "requirements",
@@ -32,6 +33,8 @@ const AGENTS: {
     blurb: "Turns a brief or transcript into a BRD, functional and non-functional requirements.",
     roles: ["ba"],
     outputs: ["BRD", "business rules", "assumptions", "open questions"],
+    prompt:
+      "Turn this into a reviewable requirements set: scope, functional and non-functional requirements, business rules, assumptions, open questions and next steps.",
   },
   {
     key: "stories",
@@ -39,6 +42,8 @@ const AGENTS: {
     blurb: "Breaks requirements into epics, user stories and acceptance criteria.",
     roles: ["product", "copy"],
     outputs: ["epics", "user stories", "acceptance criteria", "DoD"],
+    prompt:
+      "Break this into epics and user stories with acceptance criteria, sizing, dependencies and the edge cases a developer can build.",
   },
   {
     key: "uml",
@@ -46,6 +51,8 @@ const AGENTS: {
     blurb: "Draws state, sequence, component and entity diagrams.",
     roles: ["ba"],
     outputs: ["state machine", "architecture", "sequence", "ERD"],
+    prompt:
+      "Model this as the diagrams the change needs — class, sequence, state, entity relationship, component and org chart — with valid Mermaid source for each.",
   },
   {
     key: "ux",
@@ -53,6 +60,8 @@ const AGENTS: {
     blurb: "Maps the flow, then produces wireframes and a clickable prototype.",
     roles: ["ux", "copy"],
     outputs: ["journey", "wireframe", "prototype", "copy"],
+    prompt:
+      "Describe the screens, the user journey, every state, the components to reuse, the copy and the accessibility for this change.",
   },
   {
     key: "process",
@@ -60,6 +69,8 @@ const AGENTS: {
     blurb: "Draws AS-IS and TO-BE processes, BPMN lanes and cross-team impact.",
     roles: ["ba", "devops"],
     outputs: ["process flow", "BPMN", "cross-org impact", "training"],
+    prompt:
+      "Map the as-is and to-be process: BPMN swimlanes, decision points, handoffs, exception paths, a capability map and the cross-org impact.",
   },
   {
     key: "technical",
@@ -67,6 +78,8 @@ const AGENTS: {
     blurb: "Turns requirements into a build plan with API, data and repo impact.",
     roles: ["backend", "frontend", "devops"],
     outputs: ["plan", "API impact", "data impact", "handover"],
+    prompt:
+      "Write the technical spec: data model, API contracts, permissions, integrations, failure modes and the open questions for engineering.",
   },
   {
     key: "testing",
@@ -74,6 +87,8 @@ const AGENTS: {
     blurb: "Writes test cases, runs them and captures evidence.",
     roles: ["qa"],
     outputs: ["test plan", "test cases", "negative cases", "UAT"],
+    prompt:
+      "Define the test conditions: positive, negative, edge and regression cases, traceability to acceptance criteria, and the Playwright checks that prove them.",
   },
   {
     key: "release",
@@ -81,6 +96,8 @@ const AGENTS: {
     blurb: "Drafts release notes, a changelog and help articles.",
     roles: ["release", "docs"],
     outputs: ["release notes", "changelog", "known issues", "help article"],
+    prompt:
+      "Draft the customer, technical and internal release notes, known issues and a help article for this change.",
   },
 ];
 
@@ -280,8 +297,10 @@ export default async function Workspace({
                     ))}
                   </select>
                   <textarea
+                    key={selected.key}
                     name="prompt"
                     required
+                    defaultValue={selected.prompt}
                     placeholder={`What should ${selected.label} do?`}
                     style={{ minHeight: 110 }}
                   />
