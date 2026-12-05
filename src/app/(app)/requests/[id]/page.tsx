@@ -121,6 +121,7 @@ export default async function RequestDetail({
       productDecision: true,
       deliveryTasks: { orderBy: { sortOrder: "asc" } },
       diagrams: { orderBy: { kind: "asc" } },
+      stories: { orderBy: { sortOrder: "asc" } },
       prototype: true,
       agentRuns: { orderBy: { startedAt: "desc" }, take: 20 },
     },
@@ -998,6 +999,101 @@ export default async function RequestDetail({
               <strong>Screens:</strong> {designContext.screens.join(" · ")}
             </p>
           )}
+        </div>
+      )}
+
+      {request.stories.length > 0 && (
+        <div className="card">
+          <div className="row">
+            <h3 style={{ marginTop: 0, marginBottom: 0 }}>Stories</h3>
+            <div className="spacer" />
+            <span className="small muted">
+              code-aware · sized · QA rules · Playwright
+            </span>
+          </div>
+          <p className="small muted">
+            Prepared before development from the indexed codebase. Each story
+            names the frontend, backend, UX and testing work and carries the
+            checks that prove it.
+          </p>
+          <ul className="knowledge-list">
+            {request.stories.map((story) => {
+              const acceptance = parseArray(story.acceptance);
+              const files = parseArray(story.files);
+              const rules = (() => {
+                try {
+                  const parsed = JSON.parse(story.qaRules);
+                  return Array.isArray(parsed) ? parsed : [];
+                } catch {
+                  return [];
+                }
+              })() as { criterion?: string; given?: string; when?: string; then?: string }[];
+
+              return (
+                <li key={story.id}>
+                  <div className="knowledge-title">
+                    <span className="badge role">{story.key}</span>
+                    <span>{story.title}</span>
+                    <span className="badge status">
+                      {story.size} · {story.points ?? "?"} pts
+                    </span>
+                  </div>
+                  {story.asA && (
+                    <p className="small" style={{ marginBottom: 4 }}>
+                      As {story.asA}, I want {story.iWant}, so that {story.soThat}.
+                    </p>
+                  )}
+                  {acceptance.length > 0 && (
+                    <ul className="small">
+                      {acceptance.map((criterion, index) => (
+                        <li key={index}>{criterion}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <details style={{ marginBottom: 4 }}>
+                    <summary className="small" style={{ cursor: "pointer" }}>
+                      Changes and size basis
+                    </summary>
+                    <div className="small" style={{ marginTop: 6, display: "grid", gap: 4 }}>
+                      {story.frontend && <div><strong>Frontend:</strong> {story.frontend}</div>}
+                      {story.backend && <div><strong>Backend:</strong> {story.backend}</div>}
+                      {story.ux && <div><strong>UX:</strong> {story.ux}</div>}
+                      {story.testing && <div><strong>Testing:</strong> {story.testing}</div>}
+                      {files.length > 0 && (
+                        <div>
+                          <strong>Files:</strong>{" "}
+                          <span className="mono">{files.join(", ")}</span>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                  {rules.length > 0 && (
+                    <details style={{ marginBottom: 4 }}>
+                      <summary className="small" style={{ cursor: "pointer" }}>
+                        QA rules ({rules.length})
+                      </summary>
+                      <ul className="small" style={{ marginTop: 6 }}>
+                        {rules.map((rule, index) => (
+                          <li key={index}>
+                            <strong>Given</strong> {rule.given} <strong>when</strong>{" "}
+                            {rule.when} <strong>then</strong> {rule.then}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {story.playwright && (
+                    <details>
+                      <summary className="small" style={{ cursor: "pointer" }}>
+                        Playwright test
+                      </summary>
+                      <pre style={{ whiteSpace: "pre-wrap" }}>{story.playwright}</pre>
+                    </details>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 

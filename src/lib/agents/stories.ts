@@ -1,0 +1,445 @@
+import type { Story } from "@prisma/client";
+import { runAgentJson, aiReady, pickModel } from "../ai/providers";
+import { db } from "../db";
+import { features } from "../env";
+import type { AgentContext, BrdResult, PlanResult } from "./types";
+
+/**
+ * Code-aware story planning.
+ *
+ * The point is preparation, not code generation. Before anything is built, the
+ * stories must know the existing codebase: which modules, screens, components,
+ * routes, entities and APIs the change touches, so sizing and the per-discipline
+ * changes are grounded rather than guessed.
+ *
+ * Each story also carries QA validation rules and a Playwright draft, so the
+ * tester can verify before/after behaviour against the acceptance criterion.
+ */
+
+export type StorySize = "XS" | "S" | "M" | "L" | "XL";
+
+export const STORY_SIZES: StorySize[] = ["XS", "S", "M", "L", "XL"];
+
+const POINTS: Record<StorySize, number> = { XS: 1, S: 2, M: 3, L: 5, XL: 8 };
+
+export interface QaRule {
+  criterion: string;
+  given: string;
+  when: string;
+  then: string;
+}
+
+export interface StoryDraft {
+  key: string;
+  epic: string;
+  title: string;
+  asA: string;
+  iWant: string;
+  soThat: string;
+  acceptance: string[];
+  size: StorySize;
+  points: number;
+  confidence: "low" | "medium" | "high";
+  frontend: string;
+  backend: string;
+  ux: string;
+  testing: string;
+  qaRules: QaRule[];
+  playwright: string;
+  files: string[];
+}
+
+export interface CodebaseContext {
+  repo: string | null;
+  modules: string[];
+  screens: string[];
+  components: string[];
+  routes: string[];
+  entities: string[];
+  apis: string[];
+  rules: string[];
+  journeys: string[];
+}
+
+const MAX_ITEMS = 20;
+
+export async function loadCodebaseContext(
+  companyId: string,
+  repo: string | null
+): Promise<CodebaseContext> {
+  const projects = await db.project.findMany({
+    where: {
+      companyId,
+      ...(repo ? { repoFullName: repo } : {}),
+    },
+    select: { id: true },
+    take: 5,
+  });
+  const projectIds = projects.map((project) => project.id);
+  const empty: CodebaseContext = {
+    repo,
+    modules: [],
+    screens: [],
+    components: [],
+    routes: [],
+    entities: [],
+    apis: [],
+    rules: [],
+    journeys: [],
+  };
+  if (projectIds.length === 0) return empty;
+
+  const where = { projectId: { in: projectIds } };
+  const [modules, screens, components, routes, entities, apis, rules, journeys] =
+    await Promise.all([
+      db.module.findMany({ where, select: { name: true }, take: MAX_ITEMS }),
+      db.screen.findMany({ where, select: { name: true }, take: MAX_ITEMS }),
+      db.uiComponent.findMany({ where, select: { name: true }, take: MAX_ITEMS }),
+      db.route.findMany({ where, select: { path: true, kind: true }, take: MAX_ITEMS }),
+      db.entity.findMany({ where, select: { name: true }, take: MAX_ITEMS }),
+      db.api.findMany({ where, select: { method: true, path: true }, take: MAX_ITEMS }),
+      db.businessRule.findMany({ where, select: { rule: true }, take: MAX_ITEMS }),
+      db.userJourney.findMany({ where, select: { name: true }, take: MAX_ITEMS }),
+    ]);
+
+  return {
+    repo,
+    modules: modules.map((m) => m.name),
+    screens: screens.map((s) => s.name),
+    components: components.map((c) => c.name),
+    routes: routes.map((r) => `${r.kind === "api" ? "api " : ""}${r.path}`),
+    entities: entities.map((e) => e.name),
+    apis: apis.map((a) => `${a.method} ${a.path}`),
+    rules: rules.map((r) => r.rule),
+    journeys: journeys.map((j) => j.name),
+  };
+}
+
+export function codebaseContextText(context: CodebaseContext): string {
+  const section = (label: string, values: string[]) =>
+    values.length ? `${label}: ${values.join(", ")}` : `${label}: none indexed`;
+  return [
+    `Repository: ${context.repo ?? "(not set)"}`,
+    section("Modules", context.modules),
+    section("Screens", context.screens),
+    section("Components", context.components),
+    section("Routes", context.routes),
+    section("Entities", context.entities),
+    section("APIs", context.apis),
+    section("Business rules", context.rules),
+    section("Journeys", context.journeys),
+  ].join("\n");
+}
+
+/** Deterministic preparation when the model is unavailable. */
+export function fallbackStories(
+  input: { title: string; acceptanceCriteria: string[]; files: string[] },
+  context: CodebaseContext
+): StoryDraft[] {
+  const criteria = input.acceptanceCriteria.length
+    ? input.acceptanceCriteria
+    : [`The requested change works end to end: ${input.title}`];
+
+  return criteria.slice(0, 8).map((criterion, index) => {
+    const size: StorySize = input.files.length > 4 ? "L" : input.files.length > 1 ? "M" : "S";
+    return {
+      key: `S${index + 1}`,
+      epic: input.title,
+      title: criterion.length > 90 ? `${criterion.slice(0, 89)}…` : criterion,
+      asA: "user of the product",
+      iWant: criterion,
+      soThat: "the change can be accepted and verified",
+      acceptance: [criterion],
+      size,
+      points: POINTS[size],
+      confidence: "medium",
+      frontend: context.components.length
+        ? `Update the screens/components involved: ${context.components.slice(0, 4).join(", ")}.`
+        : "Identify the affected screens and components before development.",
+      backend: context.apis.length
+        ? `Check the routes/APIs involved: ${context.apis.slice(0, 4).join(", ")}.`
+        : "Confirm whether the data model or an API contract changes.",
+      ux: "Confirm the flow, states and copy for this criterion before build.",
+      testing: `Add a check for: ${criterion}`,
+      qaRules: [
+        {
+          criterion,
+          given: "the change is deployed to the test environment",
+          when: "I exercise the affected flow",
+          then: criterion,
+        },
+      ],
+      playwright: playwrightDraft(criterion, index + 1),
+      files: input.files.slice(0, 6),
+    };
+  });
+}
+
+function playwrightDraft(criterion: string, index: number): string {
+  const safe = criterion.replace(/'/g, "\\'").slice(0, 160);
+  return `import { test, expect } from '@playwright/test';
+
+test('S${index}: ${safe}', async ({ page }) => {
+  await page.goto(process.env.BASE_URL ?? 'http://localhost:3000');
+  // Replace the selector with the affected screen's control.
+  await expect(page.getByText('${safe}')).toBeVisible();
+});`;
+}
+
+function clamp(value: string, max: number): string {
+  const clean = value.trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+function normalizeSize(raw: unknown): StorySize {
+  const value = String(raw ?? "").trim().toUpperCase();
+  return STORY_SIZES.find((size) => size === value) ?? "M";
+}
+
+function normalizeRules(raw: unknown, criterion: string): QaRule[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((entry) => {
+      const value = entry as Record<string, unknown>;
+      return {
+        criterion: clamp(String(value.criterion ?? criterion), 300),
+        given: clamp(String(value.given ?? ""), 300),
+        when: clamp(String(value.when ?? ""), 300),
+        then: clamp(String(value.then ?? ""), 300),
+      };
+    })
+    .filter((rule) => rule.given || rule.when || rule.then)
+    .slice(0, 6);
+}
+
+/** Validate and normalize the model's stories against the real code context. */
+export function normalizeStories(
+  json: unknown,
+  input: { title: string; acceptanceCriteria: string[]; files: string[] },
+  context: CodebaseContext
+): StoryDraft[] {
+  const fallback = fallbackStories(input, context);
+  const raw = (json as { stories?: unknown } | null)?.stories;
+  if (!Array.isArray(raw) || raw.length === 0) return fallback;
+
+  const seen = new Set<string>();
+  const drafts: StoryDraft[] = [];
+
+  raw.slice(0, 10).forEach((entry, index) => {
+    if (!entry || typeof entry !== "object") return;
+    const value = entry as Record<string, unknown>;
+    let key = String(value.key ?? `S${index + 1}`).trim().slice(0, 12) || `S${index + 1}`;
+    while (seen.has(key)) key = `${key}-${index + 1}`;
+    seen.add(key);
+
+    const size = normalizeSize(value.size);
+    const acceptance = Array.isArray(value.acceptance)
+      ? value.acceptance.map((item) => clamp(String(item), 400)).filter(Boolean)
+      : [];
+    const files = Array.isArray(value.files)
+      ? value.files.map((item) => clamp(String(item), 200)).filter(Boolean).slice(0, 12)
+      : [];
+    const criterion = acceptance[0] ?? String(value.title ?? "");
+    const title = clamp(String(value.title ?? ""), 120);
+    if (!title) return;
+
+    drafts.push({
+      key,
+      epic: clamp(String(value.epic ?? ""), 120),
+      title,
+      asA: clamp(String(value.asA ?? ""), 160),
+      iWant: clamp(String(value.iWant ?? ""), 300),
+      soThat: clamp(String(value.soThat ?? ""), 300),
+      acceptance,
+      size,
+      points: Number.isFinite(Number(value.points))
+        ? Math.max(1, Math.min(21, Math.round(Number(value.points))))
+        : POINTS[size],
+      confidence:
+        value.confidence === "low" || value.confidence === "high" ? value.confidence : "medium",
+      frontend: clamp(String(value.frontend ?? ""), 600),
+      backend: clamp(String(value.backend ?? ""), 600),
+      ux: clamp(String(value.ux ?? ""), 600),
+      testing: clamp(String(value.testing ?? ""), 600),
+      qaRules: normalizeRules(value.qaRules, criterion),
+      playwright: String(value.playwright ?? "").slice(0, 4000),
+      files,
+    });
+  });
+
+  return drafts.length > 0 ? drafts : fallback;
+}
+
+const STORY_SYSTEM = `You are a senior business analyst preparing work for developers, using the codebase that is already indexed.
+Do not write implementation code. Do not invent modules, screens, components, routes or APIs that are not in the context.
+
+For each story:
+- ground it in the named code areas; list the exact files or components you expect to change;
+- size it from the actual surface area (XS 1, S 2, M 3, L 5, XL 8 points) and say what makes it that size;
+- describe the frontend, backend, UX and testing work separately;
+- write QA rules as Given/When/Then per acceptance criterion;
+- write a Playwright test draft that verifies the criterion (import { test, expect } from '@playwright/test'; use process.env.BASE_URL; mark selectors to be confirmed).
+
+Return one JSON object:
+{ "stories": [ {
+  "key": "S1", "epic": string, "title": string,
+  "asA": string, "iWant": string, "soThat": string,
+  "acceptance": string[], "size": "XS"|"S"|"M"|"L"|"XL", "points": number,
+  "confidence": "low"|"medium"|"high",
+  "frontend": string, "backend": string, "ux": string, "testing": string,
+  "qaRules": [ { "criterion": string, "given": string, "when": string, "then": string } ],
+  "playwright": string, "files": string[]
+} ] }`;
+
+/** Generate and persist code-aware stories for a request. */
+export async function runStories(
+  ctx: AgentContext,
+  plan: PlanResult,
+  brd: BrdResult
+): Promise<Story[]> {
+  const requestId = ctx.request.id;
+  const context = await loadCodebaseContext(ctx.request.companyId, ctx.repo ?? null);
+  const input = {
+    title: ctx.request.title,
+    acceptanceCriteria: brd.acceptanceCriteria,
+    files: plan.files,
+  };
+  const model = pickModel("product", ctx.modelRouting).model;
+  const run = await db.agentRun.create({
+    data: {
+      requestId,
+      role: "product",
+      status: "running",
+      step: "Sizing code-aware stories and writing QA rules",
+      model,
+    },
+  });
+
+  let drafts: StoryDraft[];
+  let runError: string | null = null;
+
+  try {
+    if (!features.ai || !aiReady()) throw new Error("no AI provider is configured");
+    const json = await runAgentJson<unknown>({
+      role: "product",
+      routing: ctx.modelRouting ?? null,
+      req: {
+        system: STORY_SYSTEM,
+        user: [
+          `Request: ${input.title}`,
+          ctx.request.description,
+          "",
+          "Acceptance criteria:",
+          ...input.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`),
+          "",
+          "Implementation plan:",
+          plan.summary,
+          ...plan.steps.map((s, i) => `${i + 1}. ${s}`),
+          plan.files.length ? `Likely files: ${plan.files.join(", ")}` : "",
+          "",
+          "Indexed codebase (the only code you may reference):",
+          codebaseContextText(context),
+          "",
+          "Write the stories.",
+        ].join("\n"),
+        maxTokens: 2600,
+      },
+    });
+    drafts = normalizeStories(json, input, context);
+  } catch (err) {
+    runError = (err as Error).message;
+    drafts = fallbackStories(input, context);
+    await ctx.log(
+      `Story agent failed (${runError}); deterministic stories recorded — size them before build.`,
+      { error: runError }
+    );
+  }
+
+  const saved: Story[] = [];
+  for (const [index, draft] of drafts.entries()) {
+    const row = await db.story.upsert({
+      where: { requestId_key: { requestId, key: draft.key } },
+      create: {
+        companyId: ctx.request.companyId,
+        requestId,
+        key: draft.key,
+        epic: draft.epic,
+        title: draft.title,
+        asA: draft.asA,
+        iWant: draft.iWant,
+        soThat: draft.soThat,
+        acceptance: JSON.stringify(draft.acceptance),
+        size: draft.size,
+        points: draft.points,
+        confidence: draft.confidence,
+        frontend: draft.frontend,
+        backend: draft.backend,
+        ux: draft.ux,
+        testing: draft.testing,
+        qaRules: JSON.stringify(draft.qaRules),
+        playwright: draft.playwright,
+        files: JSON.stringify(draft.files),
+        model: runError ? "fallback" : model,
+        sortOrder: index,
+      },
+      update: {
+        epic: draft.epic,
+        title: draft.title,
+        asA: draft.asA,
+        iWant: draft.iWant,
+        soThat: draft.soThat,
+        acceptance: JSON.stringify(draft.acceptance),
+        size: draft.size,
+        points: draft.points,
+        confidence: draft.confidence,
+        frontend: draft.frontend,
+        backend: draft.backend,
+        ux: draft.ux,
+        testing: draft.testing,
+        qaRules: JSON.stringify(draft.qaRules),
+        playwright: draft.playwright,
+        files: JSON.stringify(draft.files),
+        model: runError ? "fallback" : model,
+        sortOrder: index,
+      },
+    });
+    saved.push(row);
+  }
+
+  const keep = new Set(drafts.map((draft) => draft.key));
+  await db.story.deleteMany({
+    where: { requestId, key: { notIn: [...keep] }, status: { not: "approved" } },
+  });
+
+  await db.agentRun.update({
+    where: { id: run.id },
+    data: { status: runError ? "error" : "done", finishedAt: new Date(), error: runError },
+  });
+  await ctx.log(
+    `${saved.length} code-aware stories prepared (${runError ? "fallback" : model}).`,
+    { stories: saved.map((story) => story.key) }
+  );
+
+  return saved;
+}
+
+/** Compact story block for the delivery notes / builder context. */
+export function storyNotes(stories: Story[]): string {
+  return stories
+    .map((story) => {
+      const files = JSON.parse(story.files || "[]") as string[];
+      return [
+        `### ${story.key} · ${story.title} (${story.size}, ${story.points ?? "?"} pts)`,
+        story.asA ? `As ${story.asA}, I want ${story.iWant}, so that ${story.soThat}.` : "",
+        ...(JSON.parse(story.acceptance || "[]") as string[]).map((item) => `- ${item}`),
+        story.frontend ? `Frontend: ${story.frontend}` : "",
+        story.backend ? `Backend: ${story.backend}` : "",
+        story.ux ? `UX: ${story.ux}` : "",
+        story.testing ? `Testing: ${story.testing}` : "",
+        files.length ? `Files: ${files.join(", ")}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
+    .join("\n\n");
+}

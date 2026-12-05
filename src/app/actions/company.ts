@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
@@ -14,6 +15,7 @@ import {
   setCompanyDefaultRepo,
 } from "@/lib/repos";
 import { listUserRepos } from "@/lib/github";
+import { enqueue } from "@/lib/queue";
 import {
   AI_PROVIDERS,
   isHttpUrl,
@@ -432,4 +434,23 @@ export async function loadGithubRepoSuggestions(): Promise<RepoSuggestions> {
       error: `GitHub didn't return repositories: ${(err as Error).message}`,
     };
   }
+}
+
+/** Index the connected repository so agents can work from the real codebase. */
+export async function scanCodebase(): Promise<void> {
+  const user = await requireUser();
+  if (!can.manageCompany(user.role)) return;
+
+  const company = await db.company.findUnique({
+    where: { id: user.companyId },
+    select: { githubConnected: true, githubDefaultRepo: true },
+  });
+  if (!company?.githubConnected) {
+    redirect("/connections?scan=not-connected");
+  }
+
+  await enqueue("extract_design", user.companyId);
+  await enqueue("seed_requirements", user.companyId);
+  revalidatePath("/connections");
+  redirect("/connections?scan=started");
 }

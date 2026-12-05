@@ -82,6 +82,7 @@ model Company {
 
   members          Membership[]
   auditEvents      AuditEvent[]
+  stories          Story[]
   diagrams         Diagram[]
   prototypes       Prototype[]
   requests         Request[]
@@ -462,6 +463,7 @@ model Request {
   impact              RequirementImpact?
   productDecision     ProductDecision?
   deliveryTasks       DeliveryTask[]
+  stories             Story[]
   diagrams            Diagram[]
   prototype           Prototype?
   agentRuns           AgentRun[]
@@ -888,5 +890,40 @@ model Prototype {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([companyId])
+}
+
+// Code-aware user stories: sized against the indexed codebase, with the exact
+// frontend, backend, UX and testing changes each one implies.
+model Story {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId  String
+  request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  key        String
+  epic       String   @default("")
+  title      String
+  asA        String   @default("")
+  iWant      String   @default("")
+  soThat     String   @default("")
+  acceptance String   @default("[]") // JSON string[]
+  size       String   @default("M") // XS | S | M | L | XL
+  points     Int?
+  confidence String   @default("medium") // low | medium | high
+  frontend   String   @default("")
+  backend    String   @default("")
+  ux         String   @default("")
+  testing    String   @default("")
+  qaRules    String   @default("[]") // JSON: [{ criterion, given, when, then }]
+  playwright String   @default("") // Playwright test draft for this story
+  files      String   @default("[]") // JSON string[]
+  status     String   @default("draft") // draft | approved
+  model      String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([requestId, key])
   @@index([companyId])
 }

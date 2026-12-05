@@ -3,12 +3,16 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { features } from "@/lib/env";
 import { can } from "@/lib/auth";
-import { disconnectGithub } from "@/app/actions/company";
+import { disconnectGithub, scanCodebase } from "@/app/actions/company";
 import { ConnectGithubButton } from "@/components/ConnectGithubButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function ConnectionsPage() {
+export default async function ConnectionsPage({
+  searchParams,
+}: {
+  searchParams?: { scan?: string };
+}) {
   const user = await requireUser();
   const [company, jira] = await Promise.all([
     db.company.findUnique({
@@ -47,9 +51,15 @@ export default async function ConnectionsPage() {
         </div>
         <div className="panel-body stack">
           <p className="small muted">
-            Baton reads the repository, writes a branch, waits for checks and
-            opens the pull request.
+            Baton reads the repository, indexes its components, routes and data,
+            and uses that index to size stories before development.
           </p>
+          {searchParams?.scan === "started" && (
+            <p className="small">Indexing started. Stories will be grounded in the code.</p>
+          )}
+          {searchParams?.scan === "not-connected" && (
+            <p className="small">Connect GitHub first.</p>
+          )}
           {githubConnected ? (
             <>
               <p className="small">
@@ -57,6 +67,13 @@ export default async function ConnectionsPage() {
                 {company?.githubDefaultRepo ? ` · ${company.githubDefaultRepo}` : " · no default repo yet"}
               </p>
               <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                {manage && (
+                  <form action={scanCodebase}>
+                    <button className="btn small" type="submit">
+                      Scan codebase
+                    </button>
+                  </form>
+                )}
                 <Link href="/settings#repos" className="btn secondary small">
                   Choose repository
                 </Link>

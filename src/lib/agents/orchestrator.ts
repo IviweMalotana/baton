@@ -26,6 +26,7 @@ import {
 import { runBuilder } from "./builder";
 import { diagramNotes, runDiagramSuite } from "./diagrams";
 import { runPrototype } from "./prototype";
+import { runStories } from "./stories";
 import { waitForBranchChecks } from "./ci";
 import { runAcceptance, runBugFix, runRegression } from "./tester";
 import { resolveTestTarget } from "./preview";
@@ -285,6 +286,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       const tasks = await runDeliveryTeam(ctx, plan, brd);
       const diagrams = await runDiagramSuite(ctx, plan, brd);
       await runPrototype(ctx, plan, brd);
+      await runStories(ctx, plan, brd);
       await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
       await logEvent(
         requestId,
@@ -324,6 +326,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       });
       const diagrams = await runDiagramSuite(ctx, plan, brd);
       await runPrototype(ctx, plan, brd);
+      await runStories(ctx, plan, brd);
       await setStatus(requestId, "AWAITING_TEAM_VALIDATION");
       await logEvent(
         requestId,
@@ -352,6 +355,8 @@ export async function runAfterApproval(requestId: string): Promise<void> {
     }
     const prototype = await db.prototype.findUnique({ where: { requestId } });
     if (!prototype) await runPrototype(ctx, plan, brd);
+    const storyCount = await db.story.count({ where: { requestId } });
+    if (storyCount === 0) await runStories(ctx, plan, brd);
 
     const deliveryNotes = deliveryNotesFromTasks(teamTasks);
     ctx.diagramNotes = diagramNotes(diagrams);
