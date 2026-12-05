@@ -23,6 +23,7 @@ import {
   type DeliveryTaskView,
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
+import { runValidation } from "@/app/actions/validation";
 import {
   acceptProductDecision,
   overrideProductDecision,
@@ -122,6 +123,7 @@ export default async function RequestDetail({
       deliveryTasks: { orderBy: { sortOrder: "asc" } },
       diagrams: { orderBy: { kind: "asc" } },
       stories: { orderBy: { sortOrder: "asc" } },
+      validationRuns: { orderBy: { createdAt: "desc" }, take: 12 },
       prototype: true,
       agentRuns: { orderBy: { startedAt: "desc" }, take: 20 },
     },
@@ -1096,6 +1098,129 @@ export default async function RequestDetail({
           </ul>
         </div>
       )}
+
+      <div className="card">
+        <div className="row">
+          <h3 style={{ marginTop: 0, marginBottom: 0 }}>Validation</h3>
+          <div className="spacer" />
+          <span className="small muted">Playwright · before / after</span>
+        </div>
+        <p className="small muted">
+          Run a story against a URL. “Before” captures the baseline, “after”
+          proves the change; the pair is the evidence. Baton drives the browser
+          itself — no code is executed.
+        </p>
+
+        {canValidateDelivery && (
+          <form
+            action={runValidation}
+            className="row"
+            style={{ gap: 10, flexWrap: "wrap", alignItems: "end", marginBottom: 14 }}
+          >
+            <input type="hidden" name="requestId" value={request.id} />
+            <div>
+              <label className="small" htmlFor="validation-story">Story</label>
+              <select id="validation-story" name="storyId" className="form-input" defaultValue="">
+                <option value="">Whole request</option>
+                {request.stories.map((story) => (
+                  <option key={story.id} value={story.id}>
+                    {story.key} · {story.title.slice(0, 60)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="small" htmlFor="validation-phase">Phase</label>
+              <select id="validation-phase" name="phase" className="form-input" defaultValue="after">
+                <option value="before">Before</option>
+                <option value="after">After</option>
+              </select>
+            </div>
+            <div style={{ flex: 1, minWidth: 240 }}>
+              <label className="small" htmlFor="validation-url">URL</label>
+              <input
+                id="validation-url"
+                name="url"
+                className="form-input"
+                type="url"
+                placeholder="https://staging.example.com"
+                defaultValue={appUrl ?? ""}
+                required
+              />
+            </div>
+            <button className="btn small" type="submit">
+              Run validation
+            </button>
+          </form>
+        )}
+
+        {request.validationRuns.length === 0 ? (
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            No validation runs yet.
+          </p>
+        ) : (
+          <ul className="agent-log">
+            {request.validationRuns.map((run) => {
+              const steps = parseArray(run.steps);
+              return (
+                <li key={run.id}>
+                  <span
+                    className={`dot ${
+                      run.status === "passed"
+                        ? "done"
+                        : run.status === "failed" || run.status === "error"
+                          ? "error"
+                          : "running"
+                    }`}
+                    aria-hidden
+                  />
+                  <div style={{ width: "100%" }}>
+                    <div className="small">
+                      <span className="badge role">{run.phase}</span>{" "}
+                      <span
+                        className={`badge ${
+                          run.status === "passed"
+                            ? "ok"
+                            : run.status === "failed" || run.status === "error"
+                              ? "bug"
+                              : "role"
+                        }`}
+                      >
+                        {run.status}
+                      </span>{" "}
+                      <a href={run.url} target="_blank" rel="noreferrer" className="mono">
+                        {run.url.replace(/^https?:\/\//, "").slice(0, 40)}
+                      </a>
+                    </div>
+                    {run.detail && (
+                      <p className="small muted" style={{ marginBottom: 4 }}>
+                        {run.detail}
+                      </p>
+                    )}
+                    {steps.length > 0 && (
+                      <details>
+                        <summary className="small" style={{ cursor: "pointer" }}>
+                          Steps ({steps.length})
+                        </summary>
+                        <ul className="small">
+                          {steps.map((step, index) => (
+                            <li key={index}>{step}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {run.screenshot && (
+                      <a href={run.screenshot} target="_blank" rel="noreferrer" className="small">
+                        Screenshot ↗
+                      </a>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
 
       {request.prototype && (
         <div className="card">

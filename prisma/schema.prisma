@@ -83,6 +83,7 @@ model Company {
   members          Membership[]
   auditEvents      AuditEvent[]
   stories          Story[]
+  validationRuns   ValidationRun[]
   diagrams         Diagram[]
   prototypes       Prototype[]
   requests         Request[]
@@ -464,6 +465,7 @@ model Request {
   productDecision     ProductDecision?
   deliveryTasks       DeliveryTask[]
   stories             Story[]
+  validationRuns      ValidationRun[]
   diagrams            Diagram[]
   prototype           Prototype?
   agentRuns           AgentRun[]
@@ -788,6 +790,7 @@ model Job {
   attempts      Int       @default(0)
   error         String?
   result        String? // optional JSON summary of the outcome (e.g. seeded PR)
+  payload       String? // optional job input, e.g. a validation run id
   // Retry scheduling: when a job fails but still has attempts left, it goes
   // back to "queued" with nextAttemptAt in the future (exponential backoff).
   nextAttemptAt DateTime?
@@ -926,4 +929,30 @@ model Story {
 
   @@unique([requestId, key])
   @@index([companyId])
+}
+
+// One Playwright validation attempt against a URL. "before" is the baseline,
+// "after" is the changed environment; comparing them proves the requested
+// change without Baton writing any code.
+model ValidationRun {
+  id            String    @id @default(cuid())
+  companyId     String
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId     String
+  request       Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storyId       String?
+  phase         String    @default("after") // before | after
+  url           String
+  scenario      String
+  status        String    @default("queued") // queued | running | passed | failed | error
+  detail        String    @default("")
+  steps         String    @default("[]")
+  consoleErrors String    @default("[]")
+  screenshot    String?
+  infraFailure  Boolean   @default(false)
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([requestId, createdAt])
 }

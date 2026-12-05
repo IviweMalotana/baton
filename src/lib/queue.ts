@@ -4,6 +4,7 @@ import { db } from "./db";
 import { runAfterApproval, runToApproval } from "./agents/orchestrator";
 import { seedRequirementsForCompany } from "./requirements/seed";
 import { extractDesignSystem } from "./agents/design";
+import { runValidationRun } from "./agents/validation";
 import { scanRepoBaseline } from "./knowledge/scanner";
 import { decryptSecret } from "./crypto";
 import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
@@ -20,12 +21,25 @@ import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
  * change.
  */
 
-export type JobKind = "to_approval" | "after_approval" | "seed_requirements" | "extract_design";
+export type JobKind =
+  | "to_approval"
+  | "after_approval"
+  | "seed_requirements"
+  | "extract_design"
+  | "validate";
 
 const g = globalThis as unknown as { batonWorkerStarted?: boolean };
 
 export async function enqueue(kind: JobKind, requestId: string): Promise<void> {
   await db.job.create({ data: { kind, requestId, status: "queued" } });
+  ensureWorker();
+}
+
+/** Enqueue a Playwright validation run. */
+export async function enqueueValidation(runId: string, requestId: string): Promise<void> {
+  await db.job.create({
+    data: { kind: "validate", requestId, payload: runId, status: "queued" },
+  });
   ensureWorker();
 }
 
@@ -93,6 +107,7 @@ async function loop(): Promise<void> {
       else if (job.kind === "after_approval") await runAfterApproval(job.requestId);
       else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
       else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
+      else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
       await db.job.update({
         where: { id: job.id },
         data: {
