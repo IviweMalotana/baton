@@ -330,8 +330,15 @@ export default async function RequestDetail({
 
   return (
     <div>
-      <div className="small muted" style={{ marginBottom: 8 }}>
-        <Link href="/requests">← Requests</Link>
+      <div className="row" style={{ marginBottom: 8 }}>
+        <Link href="/requests" className="small muted">← Requests</Link>
+        <div className="spacer" />
+        <a
+          href={`/api/requests/${request.id}/handover`}
+          className="btn secondary small"
+        >
+          Download handover pack
+        </a>
       </div>
       <div className="row">
         <h2 style={{ margin: 0 }}>{request.title}</h2>
