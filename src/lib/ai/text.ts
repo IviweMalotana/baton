@@ -1,5 +1,6 @@
 import https from "https";
 import { env, features } from "../env";
+import { recordAiUsage } from "./usage";
 
 /**
  * The single text-generation choke point for Baton.
@@ -147,7 +148,21 @@ async function deepSeekText(args: {
       }
       const data = JSON.parse(res.body) as {
         choices?: { message?: { content?: string }; finish_reason?: string }[];
+        usage?: {
+          prompt_tokens?: number;
+          completion_tokens?: number;
+          total_tokens?: number;
+          prompt_cache_hit_tokens?: number;
+        };
       };
+      if (data.usage) {
+        await recordAiUsage({
+          model: env.DEEPSEEK_MODEL,
+          promptTokens: data.usage.prompt_tokens,
+          completionTokens: data.usage.completion_tokens,
+          cachedTokens: data.usage.prompt_cache_hit_tokens,
+        });
+      }
       return data.choices?.[0] ?? {};
     });
 

@@ -19,6 +19,15 @@ export const env = {
   DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY ?? "",
   DEEPSEEK_MODEL: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
   DEEPSEEK_BASE_URL: process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com",
+  // Cost model for the admin back office: micro-USD per one million tokens.
+  // Defaults are DeepSeek's list prices; override when the model or pricing
+  // changes. Cached input is the discounted prompt-cache-hit rate.
+  DEEPSEEK_PRICE_INPUT: process.env.DEEPSEEK_PRICE_INPUT ?? "270000",
+  DEEPSEEK_PRICE_CACHED_INPUT: process.env.DEEPSEEK_PRICE_CACHED_INPUT ?? "70000",
+  DEEPSEEK_PRICE_OUTPUT: process.env.DEEPSEEK_PRICE_OUTPUT ?? "1100000",
+  // Used only to compare AI cost (USD) with subscription revenue (ZAR) on the
+  // admin page. Set it to the rate the business actually budgets with.
+  USD_ZAR_RATE: process.env.USD_ZAR_RATE ?? "18.5",
 
   // Live stakeholder capture. The browser never sees this key: audio is streamed
   // to the server-side proxy at /api/deepgram/stream.

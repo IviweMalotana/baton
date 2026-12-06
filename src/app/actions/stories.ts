@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
 import { logEvent } from "@/lib/agents/orchestrator";
 import { aiReady, pickModel, runAgentJson } from "@/lib/ai/providers";
+import { withAiUsage } from "@/lib/ai/usage";
 import { features } from "@/lib/env";
 import {
   linesToArray,
@@ -230,38 +231,48 @@ export async function promptEditStory(formData: FormData): Promise<void> {
   const model = pickModel("product", null).model;
   let updated: Record<string, unknown> | null = null;
   try {
-    const json = await runAgentJson<Record<string, unknown>>({
-      role: "product",
-      routing: null,
-      req: {
-        system:
-          "You edit a development-ready user story for a business analyst. Return JSON only: { \"story\": { title, epic, asA, iWant, soThat, acceptance: string[], size: XS|S|M|L|XL, points, confidence: low|medium|high, frontend, backend, ux, testing, playwright, files: string[] } }. Keep untouched fields as they are. Do not write implementation code.",
-        user: [
-          `Current story: ${JSON.stringify({
-            title: story.title,
-            epic: story.epic,
-            asA: story.asA,
-            iWant: story.iWant,
-            soThat: story.soThat,
-            acceptance: JSON.parse(story.acceptance || "[]"),
-            size: story.size,
-            points: story.points,
-            confidence: story.confidence,
-            frontend: story.frontend,
-            backend: story.backend,
-            ux: story.ux,
-            testing: story.testing,
-            playwright: story.playwright,
-            files: JSON.parse(story.files || "[]"),
-          })}`,
-          "",
-          `Change requested: ${instruction}`,
-          "",
-          "Return the updated story.",
-        ].join("\n"),
-        maxTokens: 2200,
+    const json = await withAiUsage(
+      {
+        companyId: user.companyId,
+        requestId: story.requestId,
+        actorId: user.id,
+        kind: "story-edit",
+        role: "product",
       },
-    });
+      () =>
+        runAgentJson<Record<string, unknown>>({
+          role: "product",
+          routing: null,
+          req: {
+            system:
+              "You edit a development-ready user story for a business analyst. Return JSON only: { \"story\": { title, epic, asA, iWant, soThat, acceptance: string[], size: XS|S|M|L|XL, points, confidence: low|medium|high, frontend, backend, ux, testing, playwright, files: string[] } }. Keep untouched fields as they are. Do not write implementation code.",
+            user: [
+              `Current story: ${JSON.stringify({
+                title: story.title,
+                epic: story.epic,
+                asA: story.asA,
+                iWant: story.iWant,
+                soThat: story.soThat,
+                acceptance: JSON.parse(story.acceptance || "[]"),
+                size: story.size,
+                points: story.points,
+                confidence: story.confidence,
+                frontend: story.frontend,
+                backend: story.backend,
+                ux: story.ux,
+                testing: story.testing,
+                playwright: story.playwright,
+                files: JSON.parse(story.files || "[]"),
+              })}`,
+              "",
+              `Change requested: ${instruction}`,
+              "",
+              "Return the updated story.",
+            ].join("\n"),
+            maxTokens: 2200,
+          },
+        })
+    );
     updated = (json.story ?? null) as Record<string, unknown> | null;
   } catch (err) {
     await logEvent(

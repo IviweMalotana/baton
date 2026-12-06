@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
+import { env, features } from "@/lib/env";
 import { verifyPaystackKey } from "@/lib/billing/paystack";
+import { getPlan } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +12,46 @@ function dayAgo(days: number): Date {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
 
+function monthStart(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
 function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+function formatMoneyMinor(minor: number): string {
+  return new Intl.NumberFormat("en-ZA", {
+    style: "currency",
+    currency: env.PAYSTACK_CURRENCY,
+    maximumFractionDigits: 0,
+  }).format(minor / 100);
+}
+
+function formatUsd(micros: number): string {
+  const usd = micros / 1_000_000;
+  if (usd === 0) return "$0.00";
+  if (usd < 0.01) return "<$0.01";
+  if (usd < 1) return `$${usd.toFixed(3)}`;
+  if (usd < 1000) return `$${usd.toFixed(2)}`;
+  return `$${Math.round(usd).toLocaleString("en-ZA")}`;
+}
+
+/** A per-million-token price, stored in micro-USD. */
+function formatPricePerMillion(micros: number): string {
+  return `$${(micros / 1_000_000).toFixed(2)}`;
+}
+
+function formatNumber(value: number): string {
+  return value.toLocaleString("en-ZA");
 }
 
 export default async function AdminPage() {
   const user = await requireUser();
   if (!user.isPlatformAdmin) notFound();
+
+  const since = monthStart();
 
   const [
     users,
@@ -32,6 +66,9 @@ export default async function AdminPage() {
     jobs,
     logins,
     audit,
+    usageMonth,
+    usageLifetime,
+    usageModels,
     paystack,
   ] = await Promise.all([
     db.user.count(),
@@ -63,8 +100,40 @@ export default async function AdminPage() {
       take: 15,
       select: { id: true, action: true, actorEmail: true, target: true, createdAt: true },
     }),
+    db.aiUsage.groupBy({
+      by: ["companyId"],
+      where: { createdAt: { gte: since } },
+      _sum: { costMicros: true, totalTokens: true, promptTokens: true, completionTokens: true },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+    db.aiUsage.groupBy({
+      by: ["companyId"],
+      _sum: { costMicros: true, totalTokens: true },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+    db.aiUsage.groupBy({
+      by: ["model"],
+      where: { createdAt: { gte: since } },
+      _sum: { costMicros: true, totalTokens: true },
+      _count: { _all: true },
+    }),
     verifyPaystackKey(),
   ]);
+
+  const workspaces = await db.company.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      plan: true,
+      billingStatus: true,
+      billingCurrentPeriodEnd: true,
+      createdAt: true,
+      _count: { select: { members: true, requests: true } },
+    },
+  });
 
   const requestCounts = new Map(requestsByCompany.map((row) => [row.companyId, row._count._all]));
   const statusCounts = new Map(requestsByStatus.map((row) => [row.status, row._count._all]));
@@ -74,6 +143,56 @@ export default async function AdminPage() {
   const jobCounts = new Map(jobs.map((row) => [row.status, row._count._all]));
   const failedJobs = jobCounts.get("error") ?? 0;
 
+  const monthByCompany = new Map(
+    usageMonth.map((row) => [
+      row.companyId,
+      {
+        cost: row._sum.costMicros ?? 0,
+        tokens: row._sum.totalTokens ?? 0,
+        calls: row._count._all,
+        last: row._max.createdAt ?? null,
+      },
+    ])
+  );
+  const lifetimeByCompany = new Map(
+    usageLifetime.map((row) => [
+      row.companyId,
+      {
+        cost: row._sum.costMicros ?? 0,
+        tokens: row._sum.totalTokens ?? 0,
+        calls: row._count._all,
+        last: row._max.createdAt ?? null,
+      },
+    ])
+  );
+
+  const monthCost = usageMonth.reduce((sum, row) => sum + (row._sum.costMicros ?? 0), 0);
+  const monthTokens = usageMonth.reduce((sum, row) => sum + (row._sum.totalTokens ?? 0), 0);
+  const monthCalls = usageMonth.reduce((sum, row) => sum + row._count._all, 0);
+  const lifetimeCost = usageLifetime.reduce((sum, row) => sum + (row._sum.costMicros ?? 0), 0);
+
+  const paidActive = workspaces.filter((workspace) => {
+    const plan = getPlan(workspace.plan);
+    return workspace.billingStatus === "active" && plan?.paid && (plan.amountMinor ?? 0) > 0;
+  });
+  const mrrMinor = paidActive.reduce(
+    (sum, workspace) => sum + (getPlan(workspace.plan)?.amountMinor ?? 0),
+    0
+  );
+  const pastDue = workspaces.filter((workspace) => workspace.billingStatus === "past_due").length;
+  const free = workspaces.filter((workspace) => {
+    const plan = getPlan(workspace.plan);
+    return !plan?.paid || (plan.amountMinor ?? 0) === 0;
+  }).length;
+
+  const usdZar = Number(env.USD_ZAR_RATE);
+  const costInCurrency =
+    env.PAYSTACK_CURRENCY === "ZAR" && Number.isFinite(usdZar)
+      ? (monthCost / 1_000_000) * usdZar
+      : null;
+  const contribution =
+    costInCurrency === null ? null : mrrMinor / 100 - costInCurrency;
+
   const stats = [
     { label: "Users", value: users },
     { label: "Sign-ups · 7d", value: signups7 },
@@ -81,6 +200,9 @@ export default async function AdminPage() {
     { label: "Workspaces", value: companies },
     { label: "Requests", value: requests },
     { label: "Runs · 24h", value: runs24 },
+    { label: "MRR", value: formatMoneyMinor(mrrMinor) },
+    { label: "Active subscriptions", value: paidActive.length },
+    { label: "AI cost · MTD", value: formatUsd(monthCost) },
   ];
 
   const checks = [
@@ -90,6 +212,13 @@ export default async function AdminPage() {
     { label: "Deepgram", ok: features.deepgram },
     { label: "Job queue", ok: failedJobs === 0, note: `${failedJobs} failed` },
   ];
+
+  const customers = [...workspaces].sort((a, b) => {
+    const aCost = monthByCompany.get(a.id)?.cost ?? 0;
+    const bCost = monthByCompany.get(b.id)?.cost ?? 0;
+    if (aCost !== bCost) return bCost - aCost;
+    return b.createdAt.getTime() - a.createdAt.getTime();
+  });
 
   return (
     <div className="page">
@@ -110,6 +239,141 @@ export default async function AdminPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section style={{ marginTop: 40 }}>
+        <div className="panel-head">
+          <h2>Subscriptions and cost</h2>
+          <span className="small muted">This month, since {formatDate(since)}</span>
+        </div>
+        <div className="admin-stats">
+          <div className="admin-stat">
+            <span className="small muted">MRR</span>
+            <strong>{formatMoneyMinor(mrrMinor)}</strong>
+          </div>
+          <div className="admin-stat">
+            <span className="small muted">ARR</span>
+            <strong>{formatMoneyMinor(mrrMinor * 12)}</strong>
+          </div>
+          <div className="admin-stat">
+            <span className="small muted">Active · past due · free</span>
+            <strong>
+              {paidActive.length} · {pastDue} · {free}
+            </strong>
+          </div>
+          <div className="admin-stat">
+            <span className="small muted">AI cost · MTD</span>
+            <strong>{formatUsd(monthCost)}</strong>
+          </div>
+          <div className="admin-stat">
+            <span className="small muted">AI cost · lifetime</span>
+            <strong>{formatUsd(lifetimeCost)}</strong>
+          </div>
+          <div className="admin-stat">
+            <span className="small muted">AI calls · tokens MTD</span>
+            <strong>
+              {formatNumber(monthCalls)} · {formatNumber(monthTokens)}
+            </strong>
+          </div>
+          {contribution !== null && (
+            <div className="admin-stat">
+              <span className="small muted">Contribution (before infra)</span>
+              <strong>{formatMoneyMinor(Math.round(contribution * 100))}</strong>
+            </div>
+          )}
+        </div>
+        <p className="small muted" style={{ marginTop: 10 }}>
+          AI cost is computed from the tokens DeepSeek reports, at{" "}
+          {formatPricePerMillion(Number(env.DEEPSEEK_PRICE_INPUT))} in /{" "}
+          {formatPricePerMillion(Number(env.DEEPSEEK_PRICE_OUTPUT))} out per 1M
+          tokens (configurable with <code>DEEPSEEK_PRICE_*</code>). It excludes
+          hosting, storage and third-party APIs. Subscription amounts are{" "}
+          {env.PAYSTACK_CURRENCY}; the ZAR comparison uses {env.USD_ZAR_RATE}{" "}
+          ZAR/USD.
+        </p>
+
+        {usageModels.length > 0 && (
+          <ul className="agent-log" style={{ marginTop: 12 }}>
+            {usageModels
+              .slice()
+              .sort((a, b) => (b._sum.costMicros ?? 0) - (a._sum.costMicros ?? 0))
+              .map((row) => (
+                <li key={row.model}>
+                  <span className="dot on" aria-hidden />
+                  <div className="small">
+                    {row.model} · {formatNumber(row._count._all)} calls ·{" "}
+                    {formatNumber(row._sum.totalTokens ?? 0)} tokens ·{" "}
+                    {formatUsd(row._sum.costMicros ?? 0)} this month
+                  </div>
+                </li>
+              ))}
+          </ul>
+        )}
+      </section>
+
+      <section style={{ marginTop: 40 }}>
+        <div className="panel-head">
+          <h2>Customers</h2>
+          <span className="badge">{customers.length}</span>
+        </div>
+        <div style={{ overflowX: "auto" }}>
+          <table className="audit-table">
+            <thead>
+              <tr>
+                <th>Workspace</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Members</th>
+                <th>Requests</th>
+                <th>AI · MTD</th>
+                <th>AI · lifetime</th>
+                <th>Tokens · MTD</th>
+                <th>Last AI use</th>
+              </tr>
+            </thead>
+            <tbody>
+              {customers.map((workspace) => {
+                const plan = getPlan(workspace.plan);
+                const month = monthByCompany.get(workspace.id);
+                const lifetime = lifetimeByCompany.get(workspace.id);
+                return (
+                  <tr key={workspace.id}>
+                    <td className="small">
+                      {workspace.name}
+                      <div className="small muted">joined {formatDate(workspace.createdAt)}</div>
+                    </td>
+                    <td className="small">
+                      {plan?.name ?? workspace.plan}
+                      <div className="small muted">
+                        {plan?.paid ? `${plan.priceLabel} · ${plan.cadence}` : "free"}
+                      </div>
+                    </td>
+                    <td className="small">
+                      {workspace.billingStatus}
+                      {workspace.billingCurrentPeriodEnd ? (
+                        <div className="small muted">
+                          renews {formatDate(workspace.billingCurrentPeriodEnd)}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="small mono">{workspace._count.members}</td>
+                    <td className="small mono">{requestCounts.get(workspace.id) ?? 0}</td>
+                    <td className="small mono">{formatUsd(month?.cost ?? 0)}</td>
+                    <td className="small mono">{formatUsd(lifetime?.cost ?? 0)}</td>
+                    <td className="small mono">{formatNumber(month?.tokens ?? 0)}</td>
+                    <td className="small mono">
+                      {lifetime?.last ? formatDate(lifetime.last) : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="small muted" style={{ marginTop: 8 }}>
+          A workspace with no AI usage costs nothing to serve beyond hosting.
+          Calls made outside a workspace (diagnostics, scripts) are not billed.
+        </p>
       </section>
 
       <section style={{ marginTop: 40 }}>

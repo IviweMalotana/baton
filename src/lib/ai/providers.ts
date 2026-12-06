@@ -10,6 +10,7 @@
  */
 
 import { completeOn, type ActiveProvider } from "./text";
+import { withAiUsage } from "./usage";
 import { env, features } from "../env";
 import type { AgentRole } from "../domain";
 
@@ -114,7 +115,9 @@ export async function runAgentJson<T>(opts: {
   req: AiCompletionRequest;
 }): Promise<T> {
   const picked = pickModel(opts.role, opts.routing);
-  return getProvider(picked.provider).completeJson<T>(opts.req, picked.model);
+  return withAiUsage({ role: opts.role }, () =>
+    getProvider(picked.provider).completeJson<T>(opts.req, picked.model)
+  );
 }
 
 /** Agent entry point for prose. */
@@ -124,7 +127,9 @@ export async function runAgentText(opts: {
   req: AiCompletionRequest;
 }): Promise<string> {
   const picked = pickModel(opts.role, opts.routing);
-  return getProvider(picked.provider).completeText(opts.req, picked.model);
+  return withAiUsage({ role: opts.role }, () =>
+    getProvider(picked.provider).completeText(opts.req, picked.model)
+  );
 }
 
 export { activeModel, activeProvider, aiReady } from "./text";

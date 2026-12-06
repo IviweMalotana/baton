@@ -9,6 +9,7 @@ import { runPromptRun } from "./agents/prompt";
 import { scanRepoBaseline } from "./knowledge/scanner";
 import { decryptSecret } from "./crypto";
 import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
+import { withAiUsage } from "./ai/usage";
 
 /**
  * Minimal durable job queue with an in-process worker.
@@ -113,12 +114,18 @@ async function loop(): Promise<void> {
     }
     try {
       let result: string | undefined;
-      if (job.kind === "to_approval") await runToApproval(job.requestId);
-      else if (job.kind === "after_approval") await runAfterApproval(job.requestId);
-      else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
-      else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
-      else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
-      else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
+      const companyId = await jobCompanyId(job);
+      await withAiUsage(
+        { companyId, requestId: job.requestId || null, kind: job.kind },
+        async () => {
+          if (job.kind === "to_approval") await runToApproval(job.requestId);
+          else if (job.kind === "after_approval") await runAfterApproval(job.requestId);
+          else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
+          else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
+          else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
+          else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
+        }
+      );
       await db.job.update({
         where: { id: job.id },
         data: {
@@ -218,6 +225,20 @@ async function runDesignJob(companyId: string | null): Promise<string> {
 
   await stampProjectBaseline(companyId, repo);
   return JSON.stringify({ ...res, baseline });
+}
+
+/** The workspace that pays for this job's AI calls. */
+async function jobCompanyId(job: {
+  companyId: string | null;
+  requestId: string;
+}): Promise<string | null> {
+  if (job.companyId) return job.companyId;
+  if (!job.requestId) return null;
+  const request = await db.request.findUnique({
+    where: { id: job.requestId },
+    select: { companyId: true },
+  });
+  return request?.companyId ?? null;
 }
 
 /**

@@ -86,6 +86,7 @@ model Company {
   validationRuns     ValidationRun[]
   validationEvidence ValidationEvidence[]
   promptRuns         PromptRun[]
+  aiUsage            AiUsage[]
   diagrams           Diagram[]
   prototypes         Prototype[]
   requests           Request[]
@@ -1041,4 +1042,28 @@ model PromptRun {
 
   @@index([companyId, createdAt])
   @@index([requestId])
+}
+
+// One billable model call. Tokens come from the provider response; cost is
+// computed at write time from configurable per-million-token prices so the
+// admin back office can show what each workspace actually costs to serve.
+model AiUsage {
+  id               String   @id @default(cuid())
+  companyId        String
+  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId        String?
+  actorId          String?
+  kind             String   @default("agent") // job kind or edit action
+  role             String?
+  model            String
+  promptTokens     Int      @default(0)
+  cachedTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  costMicros       Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([createdAt])
+  @@index([model])
 }

@@ -8,6 +8,7 @@ import { can } from "@/lib/auth";
 import { buildContext, logEvent } from "@/lib/agents/orchestrator";
 import { runDiagramSuite, sanitizeDiagramSource } from "@/lib/agents/diagrams";
 import { aiReady, pickModel, runAgentText } from "@/lib/ai/providers";
+import { withAiUsage } from "@/lib/ai/usage";
 import { features } from "@/lib/env";
 
 /**
@@ -183,23 +184,33 @@ export async function promptEditDiagram(formData: FormData): Promise<void> {
   const model = pickModel("ba", null).model;
   let next: string | null = null;
   try {
-    const text = await runAgentText({
-      role: "ba",
-      routing: null,
-      req: {
-        system:
-          "You edit Mermaid diagrams for a business analyst. Return the complete updated Mermaid source only — no fences, no commentary. Keep it valid, keep existing nodes unless asked to remove them.",
-        user: [
-          `Diagram: ${diagram.title} (${diagram.kind})`,
-          `Current source:\n${diagram.source}`,
-          "",
-          `Change requested: ${instruction}`,
-          "",
-          "Return the full updated Mermaid source.",
-        ].join("\n"),
-        maxTokens: 2200,
+    const text = await withAiUsage(
+      {
+        companyId: user.companyId,
+        requestId: diagram.requestId,
+        actorId: user.id,
+        kind: "diagram-edit",
+        role: "ba",
       },
-    });
+      () =>
+        runAgentText({
+          role: "ba",
+          routing: null,
+          req: {
+            system:
+              "You edit Mermaid diagrams for a business analyst. Return the complete updated Mermaid source only — no fences, no commentary. Keep it valid, keep existing nodes unless asked to remove them.",
+            user: [
+              `Diagram: ${diagram.title} (${diagram.kind})`,
+              `Current source:\n${diagram.source}`,
+              "",
+              `Change requested: ${instruction}`,
+              "",
+              "Return the full updated Mermaid source.",
+            ].join("\n"),
+            maxTokens: 2200,
+          },
+        })
+    );
     next = sanitizeDiagramSource(text);
   } catch (err) {
     await logEvent(

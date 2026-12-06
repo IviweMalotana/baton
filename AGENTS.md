@@ -13,7 +13,7 @@ runs the agent pipeline.
   -> `npx next build`. `npm run build` is `prisma generate && next build`.
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
-  chains the thirty-one scripts listed in `package.json`. Add new tests to that chain.
+  chains the thirty-two scripts listed in `package.json`. Add new tests to that chain.
   Live GitHub/Jira checks: `npm run test:integrations` (skips without env vars).
 - External worker: `npm run worker` (requires `DATABASE_URL`). Standalone
   `tsx` scripts load `.env` through `scripts/load-env.ts`; host env vars win.
@@ -79,9 +79,12 @@ runs the agent pipeline.
   is Home, Activity, Settings (plus Admin for platform admins). Keep it bare;
   other surfaces stay reachable from request and settings links.
 - `/admin` is the platform back office (users, sign-ups, core-loop counts, system
-  checks, security events). It is gated on `User.isPlatformAdmin` or an email in
-  `PLATFORM_ADMIN_EMAILS`; company roles never grant it. Bootstrap with
-  `npx tsx scripts/set-platform-admin.ts <email>`.
+  checks, security events, subscriptions and AI cost). It is gated on
+  `User.isPlatformAdmin` or an email in `PLATFORM_ADMIN_EMAILS`; company roles
+  never grant it. Bootstrap with `npx tsx scripts/set-platform-admin.ts <email>`.
+  AI cost comes from `AiUsage` rows written by `src/lib/ai/usage.ts`; every job
+  and model-editing action opens a workspace usage context, and prices are
+  configurable with `DEEPSEEK_PRICE_*`.
 - Diagrams and a clickable prototype are generated with the brief
   (`diagrams.ts`, `prototype.ts`). Prototype HTML is untrusted model output:
   serve it only through `/api/prototypes/[id]` (strict CSP) and embed it in a
