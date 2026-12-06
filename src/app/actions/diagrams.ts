@@ -101,7 +101,16 @@ export async function generateMissingDiagrams(formData: FormData): Promise<void>
     : { summary: request.description, steps: [], files: [] };
 
   const ctx = await buildContext(request);
-  await runDiagramSuite(ctx, plan, brd, { onlyMissing: true });
+  await withAiUsage(
+    {
+      companyId: user.companyId,
+      requestId,
+      actorId: user.id,
+      kind: "diagram-suite",
+      role: "ba",
+    },
+    () => runDiagramSuite(ctx, plan, brd, { onlyMissing: true })
+  );
   await logEvent(requestId, "diagram", "Generated the missing diagram kinds.");
   revalidatePath(`/requests/${requestId}`);
   redirect(`/requests/${requestId}?diagram=generated`);
