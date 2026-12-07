@@ -38,6 +38,12 @@ export function ConsoleNav({ children }: { children?: ReactNode }) {
 
         <div className="appv2-user">
           {children}
+          <a
+            className="small muted"
+            href="/api/sso/start?product=baton&next=%2Fsettings%2Fsecurity"
+          >
+            Password
+          </a>
           <form action={logoutConsole}>
             <button className="link-button" type="submit">
               Sign out
