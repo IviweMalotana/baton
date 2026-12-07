@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { logout } from "@/app/actions/auth";
+import { logoutConsole } from "@/app/console/actions";
 import { consoleProducts } from "@/lib/console/products";
 
 /**
@@ -38,7 +38,7 @@ export function ConsoleNav({ children }: { children?: ReactNode }) {
 
         <div className="appv2-user">
           {children}
-          <form action={logout}>
+          <form action={logoutConsole}>
             <button className="link-button" type="submit">
               Sign out
             </button>

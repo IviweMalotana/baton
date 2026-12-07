@@ -202,7 +202,10 @@ export async function login(
   // Second factor: hold the session behind a short-lived pending cookie.
   if (user.mfaEnabledAt) {
     await createMfaPending(user.id);
-    redirect(`/login/mfa?next=${encodeURIComponent(next)}`);
+    const mfaPath = next.startsWith("/console")
+      ? `/console/login/mfa?next=${encodeURIComponent(next)}`
+      : `/login/mfa?next=${encodeURIComponent(next)}`;
+    redirect(mfaPath);
   }
 
   const membership = await db.membership.findFirst({
