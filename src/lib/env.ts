@@ -55,6 +55,10 @@ export const env = {
   // Secrets are server-only and never prefixed with NEXT_PUBLIC_.
   CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
   CONSOLE_CRON_SECRET: process.env.CONSOLE_CRON_SECRET ?? "",
+  // Shared secret for the console's single sign-on handoff. Every product
+  // verifies the same short-lived ticket, so the owner signs in once at the
+  // console and each product opens with its own session.
+  CONSOLE_SSO_SECRET: process.env.CONSOLE_SSO_SECRET ?? "",
   // Hostname that serves the console through the middleware rewrite. Set it to
   // an empty string to keep the console at /console only (no host rewrite).
   CONSOLE_HOST: process.env.CONSOLE_HOST ?? "admin.bedifferentpackaging.com",
@@ -62,6 +66,7 @@ export const env = {
     process.env.BDP_METRICS_URL ??
     "https://api.bedifferentpackaging.com/api/internal/metrics",
   BDP_METRICS_SECRET: process.env.BDP_METRICS_SECRET ?? "",
+  BDP_API_URL: process.env.BDP_API_URL ?? "https://api.bedifferentpackaging.com",
   BDP_APP_URL:
     process.env.BDP_APP_URL ?? "https://bdp.bedifferentpackaging.com",
   BDP_ADMIN_URL:

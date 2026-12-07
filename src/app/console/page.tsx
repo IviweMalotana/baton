@@ -115,6 +115,18 @@ function lastCapturedAt(rows: SnapshotRow[]): string | null {
   );
 }
 
+/** The console's single-sign-on entry point for a product. */
+function ssoLink(id: string, next?: string): string {
+  const base = `/api/sso/start?product=${id}`;
+  return next ? `${base}&next=${encodeURIComponent(next)}` : base;
+}
+
+function adminLink(id: string): string {
+  if (id === "baton") return ssoLink("baton", "/admin");
+  if (id === "sales") return ssoLink("sales", "/admin");
+  return ssoLink("bdp");
+}
+
 function Rows({ items }: { items: Array<[string, string]> }) {
   if (items.length === 0) {
     return <p className="small muted" style={{ margin: 0 }}>Nothing reported.</p>;
@@ -238,13 +250,13 @@ function ProductPanel({
             </span>
           )}
           <div className="small" style={{ marginTop: 8 }}>
-            <a href={product.appUrl} target="_blank" rel="noreferrer">
+            <a href={ssoLink(product.id)}>
               App
             </a>
             {product.adminUrl && (
               <>
                 {" / "}
-                <a href={product.adminUrl} target="_blank" rel="noreferrer">
+                <a href={adminLink(product.id)}>
                   Admin
                 </a>
               </>
@@ -328,8 +340,8 @@ export default async function ConsolePage() {
             <p className="eyebrow">Platform</p>
             <h1>Console</h1>
             <p className="lede" style={{ marginTop: 8 }}>
-              Every product, one set of numbers. Aggregates only; each product
-              keeps its own database and login.
+              One sign-in. Pick a product below and it opens with its own
+              session. The numbers underneath are aggregates only.
             </p>
           </div>
           <nav className="small muted" aria-label="On this page" style={{ display: "flex", gap: 16 }}>
@@ -342,7 +354,71 @@ export default async function ConsolePage() {
           </nav>
         </header>
 
-        <section>
+        <section aria-label="Products" style={{ marginTop: 24 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gap: 18,
+            }}
+          >
+            {products.map((product) => {
+              const row = byProduct.get(product.id);
+              const metric = row?.metrics ?? null;
+              return (
+                <a
+                  key={product.id}
+                  href={ssoLink(product.id)}
+                  style={{
+                    display: "block",
+                    color: "inherit",
+                    textDecoration: "none",
+                    border: "1px solid #e6e6e6",
+                    padding: "26px 26px 22px",
+                    minHeight: 190,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "baseline",
+                    }}
+                  >
+                    <span className="eyebrow" style={{ margin: 0 }}>
+                      {row?.ok && metric ? "Live" : "Open"}
+                    </span>
+                    <span className="small muted">Enter →</span>
+                  </div>
+                  <h2
+                    style={{
+                      fontSize: 34,
+                      lineHeight: 1.02,
+                      letterSpacing: "-0.04em",
+                      fontWeight: 400,
+                      margin: "18px 0 8px",
+                    }}
+                  >
+                    {product.name}
+                  </h2>
+                  <p className="small muted" style={{ margin: 0 }}>
+                    {product.description}
+                  </p>
+                  <p className="small" style={{ marginTop: 18, marginBottom: 0 }}>
+                    {metric
+                      ? `${nativeMoney(
+                          metric.revenue.mrr,
+                          metric.revenue.currency
+                        )} / mo · ${usd(metric.cost.monthToDateUsd)} AI, MTD`
+                      : "Open the product"}
+                  </p>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+
+        <section style={{ marginTop: 44 }}>
           <div className="admin-stats">
             <div className="admin-stat">
               <span className="small muted">MRR (ZAR)</span>
@@ -446,19 +522,11 @@ export default async function ConsolePage() {
                         )}
                       </td>
                       <td className="small">
-                        <a href={product.appUrl} target="_blank" rel="noreferrer">
-                          App
-                        </a>
+                        <a href={ssoLink(product.id)}>App</a>
                         {product.adminUrl && (
                           <>
                             {" / "}
-                            <a
-                              href={product.adminUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Admin
-                            </a>
+                            <a href={adminLink(product.id)}>Admin</a>
                           </>
                         )}
                       </td>

@@ -28,7 +28,7 @@ export function ConsoleNav({ children }: { children?: ReactNode }) {
           {products.map((product) => (
             <a
               key={product.id}
-              href={product.appUrl}
+              href={`/api/sso/start?product=${product.id}`}
               title={product.description}
             >
               {product.name}
