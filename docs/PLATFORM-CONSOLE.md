@@ -299,6 +299,51 @@ Verify:
 Snapshot capture is manual today (`POST /api/console/snapshot` with the cron
 bearer). Add a Railway cron service for it when a daily refresh is wanted.
 
+### Single sign-on and OTP
+
+The console is the only login. The platform admin
+(`admin@bedifferentpackaging.com`) has TOTP enabled, so opening the console
+needs a password and a 6-digit code. Products no longer ask for a password when
+opened from the console.
+
+Flow:
+
+1. Sign in at `admin` with password + TOTP.
+2. A product tile or nav link goes to `/api/sso/start?product=<id>`.
+3. That route requires a platform-admin session, then mints a two-minute,
+   product-scoped ticket signed with `CONSOLE_SSO_SECRET` (HMAC-SHA256 over a
+   base64url JSON body).
+4. The product verifies the same ticket and opens its own normal session:
+   - **Baton**: `/api/sso` → `baton_session` → `/dashboard`.
+   - **Sales Assist**: `/api/sso` → `sales_assist_session` → `/app`.
+   - **BDP**: `/api/auth/sso` → BDP JWT + `bdp_auth` cookie → `/sso#token=…`
+     → the SPA stores it and goes to `/`.
+
+Account mapping: the ticket carries `admin@bedifferentpackaging.com`. Baton and
+Sales Assist attach that identity to the oldest workspace as `OWNER` (pin it
+with `CONSOLE_SSO_COMPANY_SLUG`). BDP provisions an `Admin` identity the first
+time and then reuses it. BDP data is global, so any Admin sees the same records.
+
+Security:
+
+- The ticket expires in 120 seconds, is scoped to one product, and is only
+  minted for a platform admin who passed TOTP.
+- No password or long-lived token crosses a product boundary. Each product
+  still issues its own session.
+- BDP keeps its own TOTP enforcement for direct logins. SSO trusts the console
+  because the console already did the second factor.
+- Sales Assist has no second factor of its own; it inherits the console's.
+
+Env:
+
+| Variable | Where |
+| --- | --- |
+| `CONSOLE_SSO_SECRET` | Baton, Sales Assist, BDP API (same value) |
+| `CONSOLE_SSO_COMPANY_SLUG` | optional Baton/Sales workspace pin |
+| `CONSOLE_BDP_REDIRECT` | optional BDP admin base URL (defaults to `https://bdp.bedifferentpackaging.com`) |
+| `ALLOWED_ORIGINS` | BDP API must include `https://bdp.bedifferentpackaging.com` |
+| `AUTH_COOKIE_DOMAIN` | BDP API, `.bedifferentpackaging.com` for the JWT cookie |
+
 ## 4. Work plan
 
 Phase 0 (decision): confirm hostnames + DNS access.
