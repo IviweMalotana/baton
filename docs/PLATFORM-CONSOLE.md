@@ -257,7 +257,7 @@ worker either way.
 
 ### Live deployment state
 
-The cutover is live. All four hosts resolve and serve the right product:
+The cutover is live. Every host resolves and serves the right product:
 
 | Host | Serves | Backing |
 | --- | --- | --- |
@@ -267,6 +267,9 @@ The cutover is live. All four hosts resolve and serve the right product:
 | `sales.bedifferentpackaging.com` | Sales Assist | Railway `worthy-adventure/sales-assist` |
 | `www.bedifferentpackaging.com` | BDP storefront | existing |
 | `api.bedifferentpackaging.com` | BDP API | Railway `stunning-commitment/bdp-api` |
+
+`admin` was removed from the Vercel project on 7 Dec, so the old BDP host cannot
+serve stale content. BDP is only at `bdp`.
 
 All three products expose and answer their metrics endpoints:
 
@@ -296,8 +299,18 @@ Verify:
 - `https://bdp.bedifferentpackaging.com/` → 200 (BDP admin)
 - `https://sales.bedifferentpackaging.com/` → 200
 
-Snapshot capture is manual today (`POST /api/console/snapshot` with the cron
-bearer). Add a Railway cron service for it when a daily refresh is wanted.
+BDP storage is object-backed: R2 is configured, so product images and media go
+to the bucket, invoices are generated on the fly, and the BDP metrics payload
+reports a `storage` health check. No invoice or artwork depends on the
+container's ephemeral disk.
+
+Each product links back to the console in its own navigation (Baton for platform
+admins, Sales sidebar, BDP sidebar for Admins).
+
+Snapshot capture runs automatically: the Baton server calls
+`/api/console/snapshot` about 90 seconds after boot and then every 24 hours
+(`CONSOLE_SNAPSHOT_INTERVAL_HOURS`). The Refresh button still works. The loop is
+skipped on serverless and when `CONSOLE_CRON_SECRET` is unset.
 
 ### Single sign-on and OTP
 
@@ -319,15 +332,20 @@ Flow:
    - **BDP**: `/api/auth/sso` → BDP JWT + `bdp_auth` cookie → `/sso#token=…`
      → the SPA stores it and goes to `/`.
 
-Account mapping: the ticket carries `admin@bedifferentpackaging.com`. Baton and
-Sales Assist attach that identity to the oldest workspace as `OWNER` (pin it
-with `CONSOLE_SSO_COMPANY_SLUG`). BDP provisions an `Admin` identity the first
-time and then reuses it. BDP data is global, so any Admin sees the same records.
+Account mapping: the ticket carries `admin@bedifferentpackaging.com`. Baton
+uses the workspace pinned by `CONSOLE_SSO_COMPANY_SLUG` (currently
+`be-different-packaging`); Sales Assist attaches the identity to the oldest
+workspace as `OWNER`. BDP already had that email as an Admin, so SSO reuses it.
+The platform admin's TOTP secret is the one already registered for that BDP
+admin, so there is one authenticator entry, not two.
 
 Security:
 
 - The ticket expires in 120 seconds, is scoped to one product, and is only
   minted for a platform admin who passed TOTP.
+- A platform admin without TOTP is redirected to `/console/login/mfa-setup`
+  before the console or any product opens.
+- Every launch writes an `sso.start` audit row with the product.
 - No password or long-lived token crosses a product boundary. Each product
   still issues its own session.
 - BDP keeps its own TOTP enforcement for direct logins. SSO trusts the console
@@ -339,7 +357,8 @@ Env:
 | Variable | Where |
 | --- | --- |
 | `CONSOLE_SSO_SECRET` | Baton, Sales Assist, BDP API (same value) |
-| `CONSOLE_SSO_COMPANY_SLUG` | optional Baton/Sales workspace pin |
+| `CONSOLE_SSO_COMPANY_SLUG` | optional Baton/Sales workspace pin (`be-different-packaging` for Baton) |
+| `CONSOLE_SNAPSHOT_INTERVAL_HOURS` | optional, default 24 |
 | `CONSOLE_BDP_REDIRECT` | optional BDP admin base URL (defaults to `https://bdp.bedifferentpackaging.com`) |
 | `ALLOWED_ORIGINS` | BDP API must include `https://bdp.bedifferentpackaging.com` |
 | `AUTH_COOKIE_DOMAIN` | BDP API, `.bedifferentpackaging.com` for the JWT cookie |
