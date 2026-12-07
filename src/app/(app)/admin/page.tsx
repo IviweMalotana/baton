@@ -227,7 +227,12 @@ export default async function AdminPage() {
           <p className="eyebrow">Platform</p>
           <h1>Admin</h1>
         </div>
-        <span className="small muted">{user.email}</span>
+        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <Link className="small" href="/console">
+            Platform console
+          </Link>
+          <span className="small muted">{user.email}</span>
+        </div>
       </header>
 
       <section>

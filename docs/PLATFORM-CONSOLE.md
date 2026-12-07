@@ -1,0 +1,280 @@
+# Platform console and Railway consolidation
+
+Status: assessment + design. Nothing here is deployed yet.
+
+Goal: one console at `admin.bedifferentpackaging.com` that shows the commercial
+and operating numbers for every product, with a link into each product. Baton
+stays preparation-only. The console is an aggregator, not a shared database and
+not an iframe shell.
+
+## 1. What is live today (verified 2026-12-06)
+
+| Surface | Host | Stack | Platform |
+| --- | --- | --- | --- |
+| Baton (BA app) | `baton-production-18c9d813.up.railway.app` | Next.js 14, Prisma, worker | Railway `poetic-love` / `baton` |
+| BDP API | `api.bedifferentpackaging.com` | ASP.NET Core 8, EF, Hangfire | Railway `stunning-commitment` / `bdp-api` |
+| BDP admin | `admin.bedifferentpackaging.com` | React + Vite SPA (static) | Vercel |
+| BDP storefront | `www.bedifferentpackaging.com` | Next.js 16, ISR | Vercel |
+| Sales Assist | not on a branded host yet | Next.js 14, Prisma, Deepgram bridge | Vercel or Railway (both prepared) |
+| `accountzzz` / yearend | local | FastAPI + Next, Docker Compose | not part of this estate |
+
+The console hostname the brief asks for is already the BDP admin portal. That
+is the one hard naming conflict. It has to be resolved before any DNS work.
+
+## 2. Can everything run on Railway?
+
+Verdict: yes. Three of the five services are already Railway-shaped, and the
+two Vercel surfaces use nothing Vercel-only.
+
+| App | Railway | Work needed | Risk |
+| --- | --- | --- | --- |
+| Baton | Already runs there | none | none |
+| BDP API | Already runs there | none | none |
+| BDP admin (Vite) | Yes | nginx/Caddy image, SPA fallback, copy headers | low |
+| BDP storefront (Next) | Yes | Node image, npm build, ISR cache is ephemeral | low-medium |
+| Sales Assist (Next) | Yes, already has `Dockerfile` + `railway.json` | none beyond env | low |
+
+Notes:
+
+- **BDP admin** is a static bundle. `vercel.json` is only a rewrite to
+  `index.html` plus security headers. A 10-line `nginx.conf` reproduces it.
+  `VITE_API_URL` is a build-time env var, so the Railway build must receive it.
+- **BDP storefront** uses ISR (`revalidate = 3600`) and a sitemap. Self-hosted
+  Next supports that; the cache lives on the container filesystem, so a
+  redeploy starts cold and a second replica would not share it. Run one
+  replica, or accept a cold cache after deploys. The image optimiser is already
+  disabled (`unoptimized: true`), so there is no Vercel image quota dependency.
+  It uses `bun` in `vercel.json`; switch to `npm ci && npm run build` with the
+  checked-in `package-lock.json`.
+- **Sales Assist** is the strongest case for leaving serverless. Its Deepgram
+  route streams a live call for the length of the call, but the route sets
+  `maxDuration = 60`. On a long-lived Railway container that is a non-issue; on
+  a serverless function it truncates transcription. It also has no worker, so
+  one container is the whole deployment.
+- **BDP API** runs Hangfire recurring jobs (the daily subscription charge pass).
+  Those need an always-on process and are a poor fit for serverless.
+- **Vercel Hobby is non-commercial** by licence, and this estate sells things.
+  The realistic Vercel option is Pro at $20/seat/month, which removes most of
+  the cost advantage. The repo already documents free-tier build rate limits
+  delaying deploys.
+- **One Railway sharp edge:** BDP API writes into `wwwroot` (`invoices`,
+  `uploads/artwork`) on the container filesystem. Containers are ephemeral, so
+  attach a Railway volume at `/app/wwwroot` or move those files to object
+  storage before cutover. This is independent of the console work.
+
+Indicative Railway cost at 2026 rates ($20/vCPU-month, $10/GB-month, $0.05/GB
+egress): Baton 1 GB, BDP API 0.5 GB, storefront 0.5 GB, admin 0.25 GB, Sales
+0.5 GB, plus Postgres. That is roughly $25-45/month at idle and $50-80 under
+real traffic, versus Vercel Pro seats plus the existing Railway API. Consolidating
+does not make hosting free; it makes the bill one line and removes the build
+throttling.
+
+## 3. Console shape
+
+### Hostnames
+
+Proposed (recommended, matches the brief):
+
+| Host | Serves |
+| --- | --- |
+| `admin.bedifferentpackaging.com` | Platform console (Baton codebase, host rewrite) |
+| `app.bedifferentpackaging.com` | Baton BA app (same Railway service, no rewrite) |
+| `bdp.bedifferentpackaging.com` | BDP admin SPA, moved off `admin` |
+| `www.bedifferentpackaging.com` | Storefront |
+| `api.bedifferentpackaging.com` | BDP API |
+| `sales.bedifferentpackaging.com` | Sales Assist |
+
+Lower-risk alternative: leave the BDP admin on `admin` and run the console on
+`console.bedifferentpackaging.com`. This avoids moving a working staff tool,
+but it does not match the stated address.
+
+Implementation is one Next app, two hosts:
+
+- `src/middleware.ts` rewrites page requests on the console host to `/console/*`
+  and leaves `/_next`, `/api`, and static assets alone.
+- The console has its own route group, layout and sign-in, gated on
+  `isPlatformAdmin`. It uses the same `User` table but a host-only cookie, so
+  signing into the console does not sign into the BA app. Do not widen the
+  cookie to `.bedifferentpackaging.com`.
+- The console nav is: Overview, Products, Costs, Alerts, and absolute links to
+  BA, BDP admin, Storefront and Sales. Yeezy rules apply: hairlines, mono
+  numerals, no decorative cards.
+
+### Contract
+
+Every product exposes one read-only endpoint:
+
+```
+GET /api/internal/metrics
+Authorization: Bearer $CONSOLE_METRICS_SECRET
+X-Console-Timestamp: <unix seconds>
+X-Console-Signature: hex(hmac_sha256(secret, timestamp + "." + "/api/internal/metrics"))
+```
+
+Reject requests with more than 5 minutes of clock skew. Return aggregates only:
+no emails, no customer names, no provider payloads, no tokens. Constant-time
+compare; rate-limit; never log the secret.
+
+```json
+{
+  "product": "baton",
+  "version": 1,
+  "generatedAt": "2026-12-07T09:00:00.000Z",
+  "revenue": {
+    "currency": "ZAR",
+    "mrr": 0,
+    "arr": 0,
+    "activeSubscriptions": 0,
+    "pastDue": 0,
+    "trialing": 0,
+    "churned30d": null
+  },
+  "cost": {
+    "monthToDateUsd": 0,
+    "lifetimeUsd": 0,
+    "calls": 0,
+    "tokensIn": 0,
+    "tokensOut": 0
+  },
+  "usage": { "workspaces": 0, "activeWorkspaces": 0, "members": 0, "requests30d": 0 },
+  "pipeline": { "awaitingApproval": 0, "readyForDev": 0, "failedJobs": 0 },
+  "health": { "ok": true, "checks": { "database": true } },
+  "links": { "app": "https://app...", "admin": "https://app.../admin" }
+}
+```
+
+Revenue stays in the product's own currency; cost is always USD. The console
+converts to ZAR for the total at `CONSOLE_USD_ZAR_RATE`. Both are budget
+figures, not invoices. `usage` and `pipeline` are numeric maps so a product can
+add keys without a console release.
+
+### Storage and refresh
+
+No shared database. The console owns:
+
+```prisma
+model ProductSnapshot {
+  id         String   @id @default(cuid())
+  product    String
+  day        DateTime
+  capturedAt DateTime @default(now())
+  ok         Boolean  @default(true)
+  error      String?
+  payload    String   // JSON; SQLite has no Json type in this project
+  @@unique([product, day])
+  @@index([day])
+}
+```
+
+- `GET /api/console/snapshot` (protected by `CONSOLE_CRON_SECRET`) pulls every
+  registered product, writes/updates the day's row, and returns a summary.
+- Railway cron calls it once a day (02:10 SAST). The console page also offers
+  Refresh, and falls back to a live fetch (60s cache) when the latest snapshot
+  is stale.
+- Product registry lives in `src/lib/console/products.ts`; URLs and secrets come
+  from env, not code. Missing product secret = that product shows "not
+  configured" instead of breaking the page.
+
+### Numbers mapping
+
+| Product | MRR | Cost | Usage | Source |
+| --- | --- | --- | --- | --- |
+| Baton | `Company` plan x price | `AiUsage` MTD/lifetime | `Company`, `User`, `Request`, `AgentRun` | Baton DB (new endpoint) |
+| BDP | subscription `metrics` MRR (ZAR) | `AiUsage.EstimatedCostUsd` MTD | orders/revenue/customers/products | `BDP.API` (new endpoint reusing `DashboardController`, `AdminSubscriptionsController`, `AiUsageController`) |
+| Sales Assist | `PLANS[].priceUsd` x active companies | `UsageEvent.costUsd` MTD | workspaces, minutes, docs, sessions | Sales DB (new endpoint) |
+
+- Baton and BDP both bill through the same Paystack business but with different
+  plan codes. Summing is safe today; verify plan codes stay disjoint.
+- Sales prices are USD. Show native USD per product, and a ZAR total at a
+  configured `CONSOLE_USD_ZAR_RATE`, clearly labelled as converted.
+- Sales has no cancellation timestamp, so `churned30d` is `null`, not zero.
+
+### Implemented in this repo
+
+| Piece | File |
+| --- | --- |
+| Snapshot model | `prisma/schema.prisma` (`ProductSnapshot`) |
+| Metric shape, validation, totals | `src/lib/console/types.ts` |
+| Request signing | `src/lib/console/signature.ts` |
+| Registry | `src/lib/console/products.ts` |
+| Baton collector | `src/lib/console/baton-metrics.ts` |
+| Pull, persist, read history | `src/lib/console/collect.ts` |
+| Baton metrics endpoint | `src/app/api/internal/metrics/route.ts` |
+| Cron endpoint | `src/app/api/console/snapshot/route.ts` |
+| Console page (platform admins) | `src/app/console/page.tsx` |
+| Manual refresh | `src/app/actions/console.ts` |
+| Test | `scripts/test-console-metrics.ts` |
+
+The console currently lives at `/console` in the app and is linked from
+`/admin`. The host rewrite is not wired yet because the `admin` hostname is
+still the BDP portal. Until the BDP and Sales endpoints exist, those rows show
+"not configured" and do not break the page.
+
+Production env to set:
+
+| Variable | Used by |
+| --- | --- |
+| `CONSOLE_METRICS_SECRET` | Baton endpoint; also the default Baton row |
+| `CONSOLE_CRON_SECRET` | `/api/console/snapshot` |
+| `CONSOLE_USD_ZAR_RATE` | ZAR totals (falls back to `USD_ZAR_RATE`) |
+| `BA_APP_URL` | absolute link to the BA app |
+| `BDP_METRICS_URL`, `BDP_METRICS_SECRET` | BDP row |
+| `BDP_APP_URL`, `BDP_ADMIN_URL` | BDP links |
+| `SALES_METRICS_URL`, `SALES_METRICS_SECRET`, `SALES_APP_URL` | Sales row |
+
+Smoke test the Baton endpoint (the signature is HMAC-SHA256 over
+`timestamp + "." + path`):
+
+```bash
+TS=$(date +%s)
+SIG=$(printf '%s' "$TS./api/internal/metrics" | openssl dgst -sha256 -hmac "$CONSOLE_METRICS_SECRET" -hex | sed 's/^.* //')
+curl -s https://<baton-host>/api/internal/metrics \
+  -H "Authorization: Bearer $CONSOLE_METRICS_SECRET" \
+  -H "X-Console-Timestamp: $TS" \
+  -H "X-Console-Signature: $SIG"
+```
+
+Cron on Railway: a service running
+`curl -fsS -H "Authorization: Bearer $CONSOLE_CRON_SECRET" https://<console-host>/api/console/snapshot`
+once a day. Because the console shares the Baton deployment, use the BA host
+until the `admin` rewrite is live.
+
+## 4. Work plan
+
+Phase 0 (decision): confirm hostnames + DNS access.
+
+Phase 1 (Railway, no console yet):
+1. BDP admin: add `Dockerfile` (nginx) + `nginx.conf`; build with
+   `VITE_API_URL`; deploy; verify login/orders.
+2. BDP storefront: add Next `Dockerfile`; use npm; deploy; verify ISR, sitemap,
+   checkout, Paystack callback.
+3. Sales Assist: deploy the existing Dockerfile; set Postgres + app URL.
+4. Attach a volume to BDP API `/app/wwwroot`.
+5. Move DNS one host at a time; keep Vercel projects 48h as fallback, then
+   remove them so two projects do not fight over the same repo.
+
+Phase 2 (console):
+1. Baton: `ProductSnapshot`, registry, `/api/internal/metrics`, console routes,
+   middleware host rewrite, snapshot endpoint + cron. **Done except the host
+   rewrite** (see below).
+2. BDP API: `InternalMetricsController` with the shared secret filter. Use
+   `[AllowAnonymous]` plus explicit header check if the app has a global auth
+   fallback policy.
+3. Sales Assist: `src/app/api/internal/metrics/route.ts`.
+4. Set `CONSOLE_METRICS_SECRET` on the three products, matching secrets on the
+   console, and `CONSOLE_CRON_SECRET` on Baton + the cron service.
+5. Verify with real data, then flip `admin` to the console and BDP admin to
+   `bdp`.
+
+Phase 3 (cleanup): links from each product to the console, Vercel retirement,
+alert thresholds (failed jobs, payment failures, spend > MRR).
+
+## 5. Boundaries to keep
+
+- Baton remains preparation-only: no code writing, commits, branches or PRs.
+- Console shows aggregates and links; it does not proxy customer records or
+  reuse product sessions.
+- Never expose a product's database or provider payload to another product.
+- Console secrets are server-side only; no `NEXT_PUBLIC_` variants.
+- Keep the BA app and the console independently deployable even while they
+  share one image.

@@ -49,6 +49,33 @@ export const env = {
   // receives it, verifies the signature, mirrors it here and forwards the raw
   // body so the other product keeps working.
   PAYSTACK_FORWARD_WEBHOOK_URL: process.env.PAYSTACK_FORWARD_WEBHOOK_URL ?? "",
+
+  // Platform console. Each product exposes a read-only aggregate metrics
+  // endpoint guarded by its own secret; the console pulls them on a schedule.
+  // Secrets are server-only and never prefixed with NEXT_PUBLIC_.
+  CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
+  CONSOLE_CRON_SECRET: process.env.CONSOLE_CRON_SECRET ?? "",
+  BDP_METRICS_URL:
+    process.env.BDP_METRICS_URL ??
+    "https://api.bedifferentpackaging.com/api/internal/metrics",
+  BDP_METRICS_SECRET: process.env.BDP_METRICS_SECRET ?? "",
+  BDP_APP_URL:
+    process.env.BDP_APP_URL ?? "https://bdp.bedifferentpackaging.com",
+  BDP_ADMIN_URL:
+    process.env.BDP_ADMIN_URL ?? "https://bdp.bedifferentpackaging.com",
+  SALES_METRICS_URL:
+    process.env.SALES_METRICS_URL ??
+    "https://sales.bedifferentpackaging.com/api/internal/metrics",
+  SALES_METRICS_SECRET: process.env.SALES_METRICS_SECRET ?? "",
+  SALES_APP_URL:
+    process.env.SALES_APP_URL ?? "https://sales.bedifferentpackaging.com",
+  // The BA app itself, linked from the console. Kept absolute so the link still
+  // works when the console is served from the admin host.
+  BA_APP_URL: process.env.BA_APP_URL ?? "https://app.bedifferentpackaging.com",
+  // Convert USD figures before summing across products. Baton already exposes
+  // this as USD_ZAR_RATE; the console reuses it rather than a second rate.
+  CONSOLE_USD_ZAR_RATE:
+    process.env.CONSOLE_USD_ZAR_RATE ?? process.env.USD_ZAR_RATE ?? "18.5",
 };
 
 export const features = {

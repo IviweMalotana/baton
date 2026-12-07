@@ -1067,3 +1067,20 @@ model AiUsage {
   @@index([createdAt])
   @@index([model])
 }
+
+// One product's aggregate metrics for one day, captured by the platform console.
+// The console is a thin aggregator: it never reads another product's database,
+// only the JSON that product returned from /api/internal/metrics. Payload is a
+// string because SQLite has no Json column type in this project.
+model ProductSnapshot {
+  id         String   @id @default(cuid())
+  product    String
+  day        DateTime
+  capturedAt DateTime @default(now())
+  ok         Boolean  @default(true)
+  error      String?
+  payload    String   @default("{}")
+
+  @@unique([product, day])
+  @@index([day])
+}
