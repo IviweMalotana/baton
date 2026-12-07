@@ -216,14 +216,14 @@ pipeline and health checks. Nothing is hidden behind the summary row.
 rewrite: that host serves only `/console` and its login, with its own host-only
 session. Set it to an empty string to keep the console at `/console` only.
 
-The BDP and Sales endpoints are implemented in their own repos:
+The BDP and Sales endpoints are implemented in their own repos and deployed:
 
 - Sales Assist: `src/app/api/internal/metrics/route.ts`.
-- BDP API: `BDP.API/Controllers/InternalMetricsController.cs` (committed on
-  `feature/launch-10s`, not yet on `main`, so it is not deployed).
+- BDP API: `BDP.API/Controllers/InternalMetricsController.cs`, now on `main`
+  and deployed.
 
-Until their secrets are configured, those rows show "not configured" and do
-not break the page.
+All three secrets are configured and a live snapshot has been captured for
+every product. Those rows show real data, not "not configured".
 
 Production env to set:
 
@@ -255,6 +255,45 @@ Cron on Railway: a service running
 once a day. Because the console shares the Baton deployment, use the BA host
 until the `admin` rewrite is live.
 
+### Live deployment state
+
+All three products are on Railway and their metrics endpoints are live and
+verified:
+
+| Product | Service | Metrics |
+| --- | --- | --- |
+| Baton | `poetic-love/baton` | `GET /api/internal/metrics` |
+| BDP | `stunning-commitment/bdp-api` | `GET /api/internal/metrics` |
+| Sales Assist | `worthy-adventure/sales-assist` | `GET /api/internal/metrics` |
+
+Railway custom domains are attached and waiting on DNS (Hostking, registered
+through eNom). Add these records, then Railway issues the certificate:
+
+| Host | Type | Name | Value |
+| --- | --- | --- | --- |
+| console on `admin` | CNAME | `admin` | `otg64oht.up.railway.app` |
+| BA app on `app` | CNAME | `app` | `vcarg5q1.up.railway.app` |
+| Sales on `sales` | CNAME | `sales` | `h8jizxnh.up.railway.app` |
+
+Railway also requires a one-time TXT record per host, shown by
+`railway domain status <id>` (names `_railway-verify.admin`, `.app`, `.sales`).
+
+Still blocking the cutover:
+
+1. **BDP admin has to leave `admin` first.** It is a Vercel project. Add
+   `bdp.bedifferentpackaging.com` to that Vercel project, confirm it serves the
+   admin, then remove `admin.bedifferentpackaging.com` from it.
+2. **DNS.** `bedifferentpackaging.com` is on Hostking nameservers
+   (`ns01.hkdns.host`). Create the CNAME/TXT rows above and repoint `admin`
+   from Vercel to Railway. Without DNS access none of this can be finished.
+
+Once both are done, update the Baton env to the real links and redeploy:
+`BA_APP_URL=https://app.bedifferentpackaging.com`,
+`BDP_APP_URL=https://www.bedifferentpackaging.com`,
+`BDP_ADMIN_URL=https://bdp.bedifferentpackaging.com`,
+`SALES_APP_URL=https://sales.bedifferentpackaging.com`. The metrics URLs can
+stay on the Railway hosts; they are server-to-server.
+
 ## 4. Work plan
 
 Phase 0 (decision): confirm hostnames + DNS access.
@@ -273,7 +312,7 @@ Phase 2 (console):
 1. Baton: `ProductSnapshot`, registry, `/api/internal/metrics`, console routes,
    middleware host rewrite, snapshot endpoint + cron. **Done.**
 2. BDP API: `InternalMetricsController` with the shared secret filter.
-   **Done on `feature/launch-10s`; merge to `main` to deploy.**
+   **Done and deployed on `main`.**
 3. Sales Assist: `src/app/api/internal/metrics/route.ts`. **Done.**
 4. Set `CONSOLE_METRICS_SECRET` on the three products, matching secrets on the
    console, and `CONSOLE_CRON_SECRET` on Baton + the cron service.
