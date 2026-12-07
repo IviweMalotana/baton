@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { env } from "@/lib/env";
 import { refreshConsole } from "@/app/actions/console";
+import { ConsoleNav } from "./ConsoleNav";
 import {
   latestSnapshots,
   snapshotsSince,
@@ -219,7 +220,7 @@ function ProductPanel({
   const live = Boolean(row?.ok && metrics);
 
   return (
-    <section className="panel" style={{ marginTop: 20 }}>
+    <section id={product.id} className="panel" style={{ marginTop: 20 }}>
       <div className="panel-head" style={{ alignItems: "flex-start" }}>
         <div>
           <h2>{product.name}</h2>
@@ -313,6 +314,13 @@ export default async function ConsolePage() {
 
   return (
     <div className="appv2">
+      <ConsoleNav>
+        <form action={refreshConsole}>
+          <button className="link-button small" type="submit">
+            Refresh
+          </button>
+        </form>
+      </ConsoleNav>
       <main className="appv2-body">
         <header className="page-head">
           <div>
@@ -323,22 +331,14 @@ export default async function ConsolePage() {
               keeps its own database and login.
             </p>
           </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-            <a
-              className="small muted"
-              href={`${env.BA_APP_URL.replace(/\/$/, "")}/admin`}
-            >
-              Baton admin
-            </a>
-            <a className="small muted" href={env.BA_APP_URL}>
-              BA app
-            </a>
-            <form action={refreshConsole}>
-              <button className="btn small" type="submit">
-                Refresh
-              </button>
-            </form>
-          </div>
+          <nav className="small muted" aria-label="On this page" style={{ display: "flex", gap: 16 }}>
+            <a href="#comparison">Comparison</a>
+            {products.map((product) => (
+              <a key={product.id} href={`#${product.id}`}>
+                {product.name}
+              </a>
+            ))}
+          </nav>
         </header>
 
         <section>
@@ -386,7 +386,7 @@ export default async function ConsolePage() {
           )}
         </section>
 
-        <section style={{ marginTop: 40 }}>
+        <section id="comparison" style={{ marginTop: 40 }}>
           <div className="panel-head">
             <h2>Comparison</h2>
             <span className="badge">{products.length}</span>
