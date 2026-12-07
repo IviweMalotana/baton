@@ -64,6 +64,7 @@ export type AuditAction =
   | "integration.disconnected"
   | "share.created"
   | "share.revoked"
+  | "sso.start"
   | "plan.changed"
   | "export.requested"
   | "deletion.requested"

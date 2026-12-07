@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
 import { isSsoProduct, signSsoTicket, type SsoProduct } from "@/lib/console/sso";
+import { auditEvent } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -38,6 +39,9 @@ export async function GET(request: Request) {
   if (!user || !user.isPlatformAdmin) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
+  if (!user.mfaEnabledAt) {
+    return NextResponse.redirect(new URL("/console/login/mfa-setup", request.url));
+  }
 
   const url = new URL(request.url);
   const product = url.searchParams.get("product");
@@ -57,6 +61,15 @@ export async function GET(request: Request) {
     email: user.email,
     name: user.name ?? undefined,
     product,
+  });
+
+  await auditEvent({
+    companyId: user.companyId,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "sso.start",
+    target: product,
+    metadata: { product },
   });
 
   return NextResponse.redirect(

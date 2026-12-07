@@ -5,6 +5,12 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  // The console's daily snapshot is a light in-process loop. It is skipped on
+  // serverless and when no metrics secret is set.
+  const { startConsoleSnapshotLoop } = await import("./lib/console/scheduler");
+  startConsoleSnapshotLoop();
+
   // When EXTERNAL_WORKER=true the queue is drained by a separate worker
   // process (see scripts/worker.ts). Starting the in-process loop as well
   // means two workers racing on the same Job rows — the schema's "claim" is

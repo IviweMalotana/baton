@@ -74,6 +74,11 @@ export function AppShell({
                 Admin
               </Link>
             )}
+            {isAdmin && (
+              <a href="https://admin.bedifferentpackaging.com/console">
+                Console
+              </a>
+            )}
           </nav>
 
           <div className="appv2-user">

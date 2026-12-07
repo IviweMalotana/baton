@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { env } from "@/lib/env";
 import { refreshConsole } from "@/app/actions/console";
@@ -312,6 +312,7 @@ function ProductPanel({
 export default async function ConsolePage() {
   const user = await requireUser();
   if (!user.isPlatformAdmin) notFound();
+  if (!user.mfaEnabledAt) redirect("/console/login/mfa-setup");
 
   const history = await snapshotsSince(30);
   const latest = latestSnapshots(history);

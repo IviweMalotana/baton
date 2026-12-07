@@ -110,6 +110,7 @@ export interface CurrentUser {
   companySlug: string;
   role: Role;
   isPlatformAdmin: boolean;
+  mfaEnabledAt: Date | null;
 }
 
 /**
@@ -142,6 +143,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       email: user.email,
       isPlatformAdmin: user.isPlatformAdmin,
     }),
+    mfaEnabledAt: user.mfaEnabledAt,
   };
 }
 
