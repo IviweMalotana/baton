@@ -16,6 +16,7 @@ import {
   verifyBearer,
   verifyMetricsRequest,
 } from "../src/lib/console/signature";
+import { isConsoleHost, requestHost } from "../src/lib/console/host";
 
 let failures = 0;
 function check(name: string, cond: boolean, detail?: string) {
@@ -147,6 +148,14 @@ function main() {
   check("the right bearer is accepted", verifyBearer(`Bearer ${secret}`, secret));
   check("a wrong bearer is rejected", !verifyBearer(`Bearer wrong`, secret));
   check("an empty secret never matches", !verifyBearer("Bearer ", ""));
+
+  console.log("\nhost");
+  check("the default console host matches", isConsoleHost("admin.bedifferentpackaging.com"));
+  check("a port is ignored", isConsoleHost("admin.bedifferentpackaging.com:3000"));
+  check("case is ignored", isConsoleHost("ADMIN.bedifferentpackaging.com"));
+  check("another host does not match", !isConsoleHost("app.bedifferentpackaging.com"));
+  check("a missing host does not match", !isConsoleHost(null));
+  check("requestHost strips the port", requestHost("example.com:8080") === "example.com");
 
   console.log(failures === 0 ? "\nconsole metrics: ok\n" : `\nconsole metrics: ${failures} failure(s)\n`);
   if (failures > 0) process.exit(1);

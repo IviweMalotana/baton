@@ -207,10 +207,14 @@ model ProductSnapshot {
 | Manual refresh | `src/app/actions/console.ts` |
 | Tests | `scripts/test-console-metrics.ts`, `scripts/test-safe-next.ts` |
 
-The console is live at `/console` in the app and linked from `/admin`. Setting
-`CONSOLE_HOST` activates the host rewrite: that host serves only `/console` and
-its login, with its own host-only session. Without it, nothing changes on the
-BA host.
+The console is live at `/console` in the app and linked from `/admin`. It shows
+the aggregate totals, a cross-product comparison table, and then one section per
+product with every figure that product reports: revenue block, AI cost, usage,
+pipeline and health checks. Nothing is hidden behind the summary row.
+
+`CONSOLE_HOST` defaults to `admin.bedifferentpackaging.com` and drives the host
+rewrite: that host serves only `/console` and its login, with its own host-only
+session. Set it to an empty string to keep the console at `/console` only.
 
 The BDP and Sales endpoints are implemented in their own repos:
 
@@ -227,7 +231,7 @@ Production env to set:
 | --- | --- |
 | `CONSOLE_METRICS_SECRET` | Baton endpoint; also the default Baton row |
 | `CONSOLE_CRON_SECRET` | `/api/console/snapshot` |
-| `CONSOLE_HOST` | activates the host rewrite (e.g. `admin.bedifferentpackaging.com`); empty = `/console` only |
+| `CONSOLE_HOST` | console host rewrite; defaults to `admin.bedifferentpackaging.com`, empty = `/console` only |
 | `CONSOLE_USD_ZAR_RATE` | ZAR totals (falls back to `USD_ZAR_RATE`) |
 | `BA_APP_URL` | absolute link to the BA app |
 | `BDP_METRICS_URL`, `BDP_METRICS_SECRET` | BDP row |
@@ -273,8 +277,9 @@ Phase 2 (console):
 3. Sales Assist: `src/app/api/internal/metrics/route.ts`. **Done.**
 4. Set `CONSOLE_METRICS_SECRET` on the three products, matching secrets on the
    console, and `CONSOLE_CRON_SECRET` on Baton + the cron service.
-5. Verify with real data, then set `CONSOLE_HOST`, flip DNS: `admin` to the
-   console and BDP admin to `bdp`.
+5. Verify with real data, then flip DNS: `admin` to the console and BDP admin to
+   `bdp`. `CONSOLE_HOST` already defaults to the admin host; set it only for a
+   staged move.
 
 Phase 3 (cleanup): links from each product to the console, Vercel retirement,
 alert thresholds (failed jobs, payment failures, spend > MRR).

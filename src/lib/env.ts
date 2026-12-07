@@ -55,9 +55,9 @@ export const env = {
   // Secrets are server-only and never prefixed with NEXT_PUBLIC_.
   CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
   CONSOLE_CRON_SECRET: process.env.CONSOLE_CRON_SECRET ?? "",
-  // Hostname that serves the console through the middleware rewrite. Leave
-  // empty to keep the console at /console only (no host rewrite).
-  CONSOLE_HOST: process.env.CONSOLE_HOST ?? "",
+  // Hostname that serves the console through the middleware rewrite. Set it to
+  // an empty string to keep the console at /console only (no host rewrite).
+  CONSOLE_HOST: process.env.CONSOLE_HOST ?? "admin.bedifferentpackaging.com",
   BDP_METRICS_URL:
     process.env.BDP_METRICS_URL ??
     "https://api.bedifferentpackaging.com/api/internal/metrics",

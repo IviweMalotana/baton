@@ -1,23 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isConsoleHost } from "@/lib/console/host";
 
 /**
  * Serve the platform console from its own hostname in the same deployment.
  *
- * Inactive until CONSOLE_HOST is set, so this changes nothing on the BA host.
- * When it is set, every page on that host is the console (or its login); the
- * BA app is not reachable there. The session cookie is host-only, so the
- * console has its own sign-in.
+ * When CONSOLE_HOST is set (it defaults to admin.bedifferentpackaging.com),
+ * every page on that host is the console or its login; the BA app is not
+ * reachable there. The session cookie is host-only, so the console has its own
+ * sign-in. On any other host this is a no-op.
  */
-const CONSOLE_HOST = (process.env.CONSOLE_HOST ?? "").trim().toLowerCase();
-
 export function middleware(request: NextRequest) {
-  if (!CONSOLE_HOST) return NextResponse.next();
-
-  const host = (request.headers.get("host") ?? "")
-    .split(":")[0]
-    .trim()
-    .toLowerCase();
-  if (host !== CONSOLE_HOST) return NextResponse.next();
+  if (!isConsoleHost(request.headers.get("host"))) return NextResponse.next();
 
   const { pathname } = request.nextUrl;
 

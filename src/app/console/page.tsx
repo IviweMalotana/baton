@@ -2,11 +2,49 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { env } from "@/lib/env";
 import { refreshConsole } from "@/app/actions/console";
-import { latestSnapshots, snapshotsSince, type SnapshotRow } from "@/lib/console/collect";
-import { consoleProducts } from "@/lib/console/products";
+import {
+  latestSnapshots,
+  snapshotsSince,
+  type SnapshotRow,
+} from "@/lib/console/collect";
+import { consoleProducts, type ConsoleProduct } from "@/lib/console/products";
 import { sumTotals, type ProductMetrics } from "@/lib/console/types";
 
 export const dynamic = "force-dynamic";
+
+const USAGE_LABELS: Record<string, string> = {
+  workspaces: "Workspaces",
+  activeWorkspaces: "Active workspaces",
+  members: "Members",
+  requests30d: "Requests, 30d",
+  runs30d: "Agent runs, 30d",
+  orders30d: "Orders, 30d",
+  revenue30dZar: "Revenue, 30d",
+  ordersMonth: "Orders, month to date",
+  revenueMonthZar: "Revenue, month to date",
+  subscriptions: "Subscriptions",
+  customers: "Customers",
+  products: "Products",
+  documents: "Documents",
+  sessions30d: "Sessions, 30d",
+  minutes30d: "Minutes, 30d",
+};
+
+const PIPELINE_LABELS: Record<string, string> = {
+  awaitingApproval: "Awaiting approval",
+  readyForDev: "Ready for dev",
+  failedJobs: "Failed jobs",
+  inProduction: "In production",
+  awaitingFulfilment: "Awaiting fulfilment",
+  paymentFailed: "Payment failed",
+};
+
+const HEALTH_LABELS: Record<string, string> = {
+  database: "Database",
+  aiProvider: "AI provider",
+  billing: "Billing",
+  transcribe: "Transcription",
+};
 
 function zar(value: number): string {
   return new Intl.NumberFormat("en-ZA", {
@@ -32,6 +70,20 @@ function number(value: number): string {
   return value.toLocaleString("en-ZA");
 }
 
+/** "revenueMonthZar" -> "Revenue month ZAR". Known keys win. */
+function humanize(key: string): string {
+  const spaced = key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/\bZar\b/g, "ZAR")
+    .trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function usageValue(key: string, value: number): string {
+  return /Zar$/.test(key) ? zar(value) : number(value);
+}
+
 function usageSummary(metrics: ProductMetrics): string {
   const entries: string[] = [];
   const labels: Array<[string, string]> = [
@@ -55,7 +107,192 @@ function usageSummary(metrics: ProductMetrics): string {
 
 function lastCapturedAt(rows: SnapshotRow[]): string | null {
   if (rows.length === 0) return null;
-  return rows.reduce((latest, row) => (row.capturedAt > latest ? row.capturedAt : latest), rows[0].capturedAt);
+  return rows.reduce(
+    (latest, row) => (row.capturedAt > latest ? row.capturedAt : latest),
+    rows[0].capturedAt
+  );
+}
+
+function Rows({ items }: { items: Array<[string, string]> }) {
+  if (items.length === 0) {
+    return <p className="small muted" style={{ margin: 0 }}>Nothing reported.</p>;
+  }
+  return (
+    <dl style={{ margin: 0 }}>
+      {items.map(([label, value]) => (
+        <div
+          key={label}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 16,
+            padding: "7px 0",
+            borderBottom: "1px solid #ededed",
+          }}
+        >
+          <dt className="small muted" style={{ margin: 0 }}>
+            {label}
+          </dt>
+          <dd className="small" style={{ margin: 0, textAlign: "right" }}>
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h3
+        className="small muted"
+        style={{
+          margin: "0 0 6px",
+          textTransform: "uppercase",
+          letterSpacing: "0.12em",
+          fontWeight: 600,
+        }}
+      >
+        {title}
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+function revenueItems(metrics: ProductMetrics): Array<[string, string]> {
+  const { revenue } = metrics;
+  return [
+    ["MRR", nativeMoney(revenue.mrr, revenue.currency)],
+    ["ARR", nativeMoney(revenue.arr, revenue.currency)],
+    ["Active subscriptions", number(revenue.activeSubscriptions)],
+    ["Past due", number(revenue.pastDue)],
+    ["Free / trial", number(revenue.trialing)],
+    [
+      "Churned, 30d",
+      revenue.churned30d === null ? "n/a" : number(revenue.churned30d),
+    ],
+  ];
+}
+
+function costItems(metrics: ProductMetrics): Array<[string, string]> {
+  const { cost } = metrics;
+  return [
+    ["AI cost, MTD", usd(cost.monthToDateUsd)],
+    ["AI cost, lifetime", usd(cost.lifetimeUsd)],
+    ["Paid calls, MTD", number(cost.calls)],
+    ["Tokens in, MTD", number(cost.tokensIn)],
+    ["Tokens out, MTD", number(cost.tokensOut)],
+  ];
+}
+
+function usageItems(metrics: ProductMetrics): Array<[string, string]> {
+  return Object.entries(metrics.usage).map(([key, value]) => [
+    USAGE_LABELS[key] ?? humanize(key),
+    usageValue(key, value),
+  ]);
+}
+
+function pipelineItems(metrics: ProductMetrics): Array<[string, string]> {
+  return Object.entries(metrics.pipeline).map(([key, value]) => [
+    PIPELINE_LABELS[key] ?? humanize(key),
+    number(value),
+  ]);
+}
+
+function healthItems(metrics: ProductMetrics): Array<[string, string]> {
+  return Object.entries(metrics.health.checks).map(([key, ok]) => [
+    HEALTH_LABELS[key] ?? humanize(key),
+    ok ? "OK" : "Fail",
+  ]);
+}
+
+function ProductPanel({
+  product,
+  row,
+}: {
+  product: ConsoleProduct;
+  row: SnapshotRow | undefined;
+}) {
+  const metrics = row?.metrics ?? null;
+  const live = Boolean(row?.ok && metrics);
+
+  return (
+    <section className="panel" style={{ marginTop: 20 }}>
+      <div className="panel-head" style={{ alignItems: "flex-start" }}>
+        <div>
+          <h2>{product.name}</h2>
+          <p className="small muted" style={{ margin: 0 }}>
+            {product.description}
+          </p>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          {live ? (
+            <span className="badge ok">Live</span>
+          ) : (
+            <span className="badge bug">
+              {row?.ok ? "No metrics" : row?.error ?? "Not captured"}
+            </span>
+          )}
+          <div className="small" style={{ marginTop: 8 }}>
+            <a href={product.appUrl} target="_blank" rel="noreferrer">
+              App
+            </a>
+            {product.adminUrl && (
+              <>
+                {" / "}
+                <a href={product.adminUrl} target="_blank" rel="noreferrer">
+                  Admin
+                </a>
+              </>
+            )}
+          </div>
+          {row && (
+            <div className="small muted" style={{ marginTop: 4 }}>
+              {new Date(row.capturedAt).toLocaleString("en-ZA")}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {metrics ? (
+        <div className="panel-body">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+              gap: 28,
+            }}
+          >
+            <Block title="Revenue">
+              <Rows items={revenueItems(metrics)} />
+            </Block>
+            <Block title="AI cost">
+              <Rows items={costItems(metrics)} />
+            </Block>
+            <Block title="Usage">
+              <Rows items={usageItems(metrics)} />
+            </Block>
+            <Block title="Pipeline">
+              <Rows items={pipelineItems(metrics)} />
+            </Block>
+            <Block title={`Health · ${metrics.health.ok ? "OK" : "Attention"}`}>
+              <Rows items={healthItems(metrics)} />
+            </Block>
+          </div>
+        </div>
+      ) : (
+        <div className="panel-body">
+          <p className="small muted" style={{ margin: 0 }}>
+            {row
+              ? row.error ?? "No metrics were returned by this product."
+              : "No snapshot yet. Refresh to pull this product's numbers."}
+          </p>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default async function ConsolePage() {
@@ -72,6 +309,7 @@ export default async function ConsolePage() {
   const usdZar = Number(env.CONSOLE_USD_ZAR_RATE);
   const totals = sumTotals(metrics, usdZar);
   const capturedAt = lastCapturedAt(latest);
+  const products = consoleProducts();
 
   return (
     <div className="appv2">
@@ -150,8 +388,8 @@ export default async function ConsolePage() {
 
         <section style={{ marginTop: 40 }}>
           <div className="panel-head">
-            <h2>Products</h2>
-            <span className="badge">{consoleProducts().length}</span>
+            <h2>Comparison</h2>
+            <span className="badge">{products.length}</span>
           </div>
           <div style={{ overflowX: "auto" }}>
             <table className="audit-table">
@@ -166,7 +404,7 @@ export default async function ConsolePage() {
                 </tr>
               </thead>
               <tbody>
-                {consoleProducts().map((product) => {
+                {products.map((product) => {
                   const row = byProduct.get(product.id);
                   const productMetrics = row?.metrics ?? null;
                   return (
@@ -229,7 +467,23 @@ export default async function ConsolePage() {
               </tbody>
             </table>
           </div>
-          <p className="small muted" style={{ marginTop: 12 }}>
+        </section>
+
+        <section style={{ marginTop: 40 }}>
+          <div className="panel-head">
+            <h2>Per product</h2>
+            <span className="small muted">
+              Every figure each product reports, unaggregated.
+            </span>
+          </div>
+          {products.map((product) => (
+            <ProductPanel
+              key={product.id}
+              product={product}
+              row={byProduct.get(product.id)}
+            />
+          ))}
+          <p className="small muted" style={{ marginTop: 16 }}>
             BDP and Sales show their last stored snapshot. Until their metrics
             secrets are set, they report &ldquo;not configured&rdquo; rather
             than blocking the page. The scheduled job calls{" "}
