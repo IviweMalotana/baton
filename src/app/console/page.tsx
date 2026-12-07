@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { env } from "@/lib/env";
@@ -87,12 +86,15 @@ export default async function ConsolePage() {
             </p>
           </div>
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-            <Link className="small muted" href="/admin">
+            <a
+              className="small muted"
+              href={`${env.BA_APP_URL.replace(/\/$/, "")}/admin`}
+            >
               Baton admin
-            </Link>
-            <Link className="small muted" href="/dashboard">
+            </a>
+            <a className="small muted" href={env.BA_APP_URL}>
               BA app
-            </Link>
+            </a>
             <form action={refreshConsole}>
               <button className="btn small" type="submit">
                 Refresh

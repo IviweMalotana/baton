@@ -14,6 +14,7 @@ import {
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
 import { consume, reset } from "@/lib/rate-limit";
 import { auditEvent } from "@/lib/audit";
+import { safeNext } from "@/lib/safe-next";
 
 function slugify(name: string): string {
   return (
@@ -136,6 +137,7 @@ export async function login(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
   const { email, password } = parsed.data;
+  const next = safeNext(formData.get("next"));
   const ip = clientIp();
 
   const gate = consume(`login:${ip}:${email}`, 8, LOCK_MINUTES * 60 * 1000);
@@ -200,7 +202,7 @@ export async function login(
   // Second factor: hold the session behind a short-lived pending cookie.
   if (user.mfaEnabledAt) {
     await createMfaPending(user.id);
-    redirect("/login/mfa");
+    redirect(`/login/mfa?next=${encodeURIComponent(next)}`);
   }
 
   const membership = await db.membership.findFirst({
@@ -215,7 +217,7 @@ export async function login(
   });
 
   await createSession({ userId: user.id, email: user.email });
-  redirect("/dashboard");
+  redirect(next);
 }
 
 /**

@@ -13,7 +13,7 @@ function Submit() {
   );
 }
 
-export function MfaForm() {
+export function MfaForm({ next = "/dashboard" }: { next?: string }) {
   const [state, action] = useFormState(verifyMfaLogin, undefined);
 
   return (
@@ -24,6 +24,7 @@ export function MfaForm() {
       </div>
       <div className="auth-card">
         <form action={action}>
+          <input type="hidden" name="next" value={next} />
           <label htmlFor="code">Code</label>
           <input
             id="code"

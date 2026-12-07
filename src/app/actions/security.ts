@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { auditEvent } from "@/lib/audit";
+import { safeNext } from "@/lib/safe-next";
 import {
   generateRecoveryCodes,
   generateTotpSecret,
@@ -173,6 +174,7 @@ export async function verifyMfaLogin(
   formData: FormData
 ): Promise<{ error?: string }> {
   const userId = await readMfaPending();
+  const next = safeNext(formData.get("next"));
   if (!userId) redirect("/login");
 
   const code = String(formData.get("code") ?? "").trim();
@@ -212,5 +214,5 @@ export async function verifyMfaLogin(
 
   clearMfaPending();
   await createSession({ userId, email: dbUser.email });
-  redirect("/dashboard");
+  redirect(next);
 }
