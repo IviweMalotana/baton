@@ -12,6 +12,7 @@ import { consoleProducts, type ConsoleProduct } from "@/lib/console/products";
 import { sumTotals, type ProductMetrics } from "@/lib/console/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: { absolute: "Platform console" } };
 
 const USAGE_LABELS: Record<string, string> = {
   workspaces: "Workspaces",
@@ -484,9 +485,9 @@ export default async function ConsolePage() {
             />
           ))}
           <p className="small muted" style={{ marginTop: 16 }}>
-            BDP and Sales show their last stored snapshot. Until their metrics
-            secrets are set, they report &ldquo;not configured&rdquo; rather
-            than blocking the page. The scheduled job calls{" "}
+            Refresh pulls a new snapshot from every product. Until a product
+            answers, its row shows the last stored capture rather than blocking
+            the page. The scheduled job calls{" "}
             <code>/api/console/snapshot</code>.
           </p>
         </section>

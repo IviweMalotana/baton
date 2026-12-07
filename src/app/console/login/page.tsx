@@ -2,6 +2,7 @@ import { AuthBrand } from "@/components/RegisterForm";
 import { ConsoleLoginForm } from "./ConsoleLoginForm";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: { absolute: "Platform console" } };
 
 /**
  * Console sign-in. Served on the console host by the middleware rewrite; the
