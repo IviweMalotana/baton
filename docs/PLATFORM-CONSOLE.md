@@ -251,14 +251,24 @@ curl -s https://<baton-host>/api/internal/metrics \
 ```
 
 Cron on Railway: a service running
-`curl -fsS -H "Authorization: Bearer $CONSOLE_CRON_SECRET" https://<console-host>/api/console/snapshot`
-once a day. Because the console shares the Baton deployment, use the BA host
-until the `admin` rewrite is live.
+`curl -fsS -H "Authorization: Bearer $CONSOLE_CRON_SECRET" https://admin.bedifferentpackaging.com/api/console/snapshot`
+once a day. The console and Baton share one deployment, so this hits the same
+worker either way.
 
 ### Live deployment state
 
-All three products are on Railway and their metrics endpoints are live and
-verified:
+The cutover is live. All four hosts resolve and serve the right product:
+
+| Host | Serves | Backing |
+| --- | --- | --- |
+| `admin.bedifferentpackaging.com` | Platform console (login + `/console`) | Railway `poetic-love/baton` |
+| `app.bedifferentpackaging.com` | Baton BA app | Railway `poetic-love/baton` |
+| `bdp.bedifferentpackaging.com` | BDP staff admin | Vercel `bdp-management` |
+| `sales.bedifferentpackaging.com` | Sales Assist | Railway `worthy-adventure/sales-assist` |
+| `www.bedifferentpackaging.com` | BDP storefront | existing |
+| `api.bedifferentpackaging.com` | BDP API | Railway `stunning-commitment/bdp-api` |
+
+All three products expose and answer their metrics endpoints:
 
 | Product | Service | Metrics |
 | --- | --- | --- |
@@ -266,33 +276,28 @@ verified:
 | BDP | `stunning-commitment/bdp-api` | `GET /api/internal/metrics` |
 | Sales Assist | `worthy-adventure/sales-assist` | `GET /api/internal/metrics` |
 
-Railway custom domains are attached and waiting on DNS (Hostking, registered
-through eNom). Add these records, then Railway issues the certificate:
+DNS lives at Hostking (`ns01.hkdns.host`). The console, app and sales records
+are CNAMEs to Railway; `bdp` is a CNAME to Vercel; each Railway host also has
+its `_railway-verify` TXT record. `admin` no longer points at Vercel, so the
+BDP admin is reachable at `bdp` only.
 
-| Host | Type | Name | Value |
-| --- | --- | --- | --- |
-| console on `admin` | CNAME | `admin` | `otg64oht.up.railway.app` |
-| BA app on `app` | CNAME | `app` | `vcarg5q1.up.railway.app` |
-| Sales on `sales` | CNAME | `sales` | `h8jizxnh.up.railway.app` |
-
-Railway also requires a one-time TXT record per host, shown by
-`railway domain status <id>` (names `_railway-verify.admin`, `.app`, `.sales`).
-
-Still blocking the cutover:
-
-1. **BDP admin has to leave `admin` first.** It is a Vercel project. Add
-   `bdp.bedifferentpackaging.com` to that Vercel project, confirm it serves the
-   admin, then remove `admin.bedifferentpackaging.com` from it.
-2. **DNS.** `bedifferentpackaging.com` is on Hostking nameservers
-   (`ns01.hkdns.host`). Create the CNAME/TXT rows above and repoint `admin`
-   from Vercel to Railway. Without DNS access none of this can be finished.
-
-Once both are done, update the Baton env to the real links and redeploy:
+Baton production env now points at the real links:
 `BA_APP_URL=https://app.bedifferentpackaging.com`,
 `BDP_APP_URL=https://www.bedifferentpackaging.com`,
 `BDP_ADMIN_URL=https://bdp.bedifferentpackaging.com`,
-`SALES_APP_URL=https://sales.bedifferentpackaging.com`. The metrics URLs can
-stay on the Railway hosts; they are server-to-server.
+`SALES_APP_URL=https://sales.bedifferentpackaging.com`. The metrics URLs stay
+on the Railway hosts because the console calls them server to server.
+
+Verify:
+
+- `https://admin.bedifferentpackaging.com/` → 307 to `/login`
+- `https://admin.bedifferentpackaging.com/console/login` → 200
+- `https://app.bedifferentpackaging.com/console/login` → 200
+- `https://bdp.bedifferentpackaging.com/` → 200 (BDP admin)
+- `https://sales.bedifferentpackaging.com/` → 200
+
+Snapshot capture is manual today (`POST /api/console/snapshot` with the cron
+bearer). Add a Railway cron service for it when a daily refresh is wanted.
 
 ## 4. Work plan
 
