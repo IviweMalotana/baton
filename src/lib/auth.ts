@@ -62,7 +62,9 @@ export async function createMfaPending(userId: string): Promise<void> {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    path: "/login",
+    // Covers both the product MFA page (/login/mfa) and the console's own
+    // (/console/login/mfa). A path of "/login" would never reach the console.
+    path: "/",
     maxAge: 60 * 10,
   });
 }

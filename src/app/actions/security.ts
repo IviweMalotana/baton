@@ -175,7 +175,9 @@ export async function verifyMfaLogin(
 ): Promise<{ error?: string }> {
   const userId = await readMfaPending();
   const next = safeNext(formData.get("next"));
-  if (!userId) redirect("/login");
+  if (!userId) {
+    redirect(next.startsWith("/console") ? "/console/login" : "/login");
+  }
 
   const code = String(formData.get("code") ?? "").trim();
   const dbUser = await db.user.findUnique({ where: { id: userId } });
