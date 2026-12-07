@@ -202,13 +202,24 @@ model ProductSnapshot {
 | Baton metrics endpoint | `src/app/api/internal/metrics/route.ts` |
 | Cron endpoint | `src/app/api/console/snapshot/route.ts` |
 | Console page (platform admins) | `src/app/console/page.tsx` |
+| Console sign-in + MFA | `src/app/console/login/` |
+| Host rewrite (opt-in) | `src/middleware.ts` |
 | Manual refresh | `src/app/actions/console.ts` |
-| Test | `scripts/test-console-metrics.ts` |
+| Tests | `scripts/test-console-metrics.ts`, `scripts/test-safe-next.ts` |
 
-The console currently lives at `/console` in the app and is linked from
-`/admin`. The host rewrite is not wired yet because the `admin` hostname is
-still the BDP portal. Until the BDP and Sales endpoints exist, those rows show
-"not configured" and do not break the page.
+The console is live at `/console` in the app and linked from `/admin`. Setting
+`CONSOLE_HOST` activates the host rewrite: that host serves only `/console` and
+its login, with its own host-only session. Without it, nothing changes on the
+BA host.
+
+The BDP and Sales endpoints are implemented in their own repos:
+
+- Sales Assist: `src/app/api/internal/metrics/route.ts`.
+- BDP API: `BDP.API/Controllers/InternalMetricsController.cs` (committed on
+  `feature/launch-10s`, not yet on `main`, so it is not deployed).
+
+Until their secrets are configured, those rows show "not configured" and do
+not break the page.
 
 Production env to set:
 
@@ -216,6 +227,7 @@ Production env to set:
 | --- | --- |
 | `CONSOLE_METRICS_SECRET` | Baton endpoint; also the default Baton row |
 | `CONSOLE_CRON_SECRET` | `/api/console/snapshot` |
+| `CONSOLE_HOST` | activates the host rewrite (e.g. `admin.bedifferentpackaging.com`); empty = `/console` only |
 | `CONSOLE_USD_ZAR_RATE` | ZAR totals (falls back to `USD_ZAR_RATE`) |
 | `BA_APP_URL` | absolute link to the BA app |
 | `BDP_METRICS_URL`, `BDP_METRICS_SECRET` | BDP row |
@@ -255,16 +267,14 @@ Phase 1 (Railway, no console yet):
 
 Phase 2 (console):
 1. Baton: `ProductSnapshot`, registry, `/api/internal/metrics`, console routes,
-   middleware host rewrite, snapshot endpoint + cron. **Done except the host
-   rewrite** (see below).
-2. BDP API: `InternalMetricsController` with the shared secret filter. Use
-   `[AllowAnonymous]` plus explicit header check if the app has a global auth
-   fallback policy.
-3. Sales Assist: `src/app/api/internal/metrics/route.ts`.
+   middleware host rewrite, snapshot endpoint + cron. **Done.**
+2. BDP API: `InternalMetricsController` with the shared secret filter.
+   **Done on `feature/launch-10s`; merge to `main` to deploy.**
+3. Sales Assist: `src/app/api/internal/metrics/route.ts`. **Done.**
 4. Set `CONSOLE_METRICS_SECRET` on the three products, matching secrets on the
    console, and `CONSOLE_CRON_SECRET` on Baton + the cron service.
-5. Verify with real data, then flip `admin` to the console and BDP admin to
-   `bdp`.
+5. Verify with real data, then set `CONSOLE_HOST`, flip DNS: `admin` to the
+   console and BDP admin to `bdp`.
 
 Phase 3 (cleanup): links from each product to the console, Vercel retirement,
 alert thresholds (failed jobs, payment failures, spend > MRR).
