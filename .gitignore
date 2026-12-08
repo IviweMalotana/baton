@@ -152,3 +152,6 @@ public/artifacts/
 
 # Local design screenshots
 .shots/
+
+# Local generated files (PDF drafts, previews)
+tmp/
