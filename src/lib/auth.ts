@@ -94,7 +94,11 @@ export async function readSession(): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret);
-    return { userId: payload.userId as string, email: payload.email as string };
+    return {
+      userId: payload.userId as string,
+      email: payload.email as string,
+      sv: typeof payload.sv === "number" ? payload.sv : 0,
+    };
   } catch {
     return null;
   }
