@@ -317,6 +317,11 @@ export default async function DesignPage({
                       ) : (
                         "—"
                       )}
+                      {version && proposal.baseVersionId !== version.id && (
+                        <span className="badge" style={{ marginLeft: 6 }}>
+                          behind current
+                        </span>
+                      )}
                     </td>
                     <td className="small">
                       {proposal.model === "fallback" ? "deterministic" : "model"}
