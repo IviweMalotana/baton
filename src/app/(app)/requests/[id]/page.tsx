@@ -24,6 +24,7 @@ import {
   type DeliveryTaskView,
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
+import { createDesignProposal } from "@/app/actions/design";
 import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
 import { generateMissingDiagrams, promptEditDiagram, restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
 import { promptEditStory, restoreStoryVersion, updateStory } from "@/app/actions/stories";
@@ -1564,12 +1565,20 @@ export default async function RequestDetail({
             )}
           </>
         ) : (
-          <p className="small muted" style={{ marginBottom: 0 }}>
-            A design proposal is generated from this request once the BRD is
-            ready and a code baseline exists. If the baseline is missing, run it
-            in <Link href="/connections">Connections</Link>. The proposal is
-            read-only.
-          </p>
+          <>
+            <p className="small muted">
+              A design proposal is generated from this request once the BRD is
+              ready and a code baseline exists. If the baseline is missing, run
+              it in <Link href="/connections">Connections</Link>. The proposal is
+              read-only: the request text is the only design input.
+            </p>
+            <form action={createDesignProposal}>
+              <input type="hidden" name="requestId" value={request.id} />
+              <button className="btn secondary small" type="submit">
+                Generate design proposal
+              </button>
+            </form>
+          </>
         )}
       </div>
 

@@ -62,10 +62,19 @@ async function main() {
   );
   check(
     "token budgets are capped",
-    JSON.stringify(text.tokenBudgets(4000)) === JSON.stringify([4000, 8000]),
+    JSON.stringify(text.tokenBudgets(4000)) === JSON.stringify([4000, 8000, 12000]),
     JSON.stringify(text.tokenBudgets(4000))
   );
-  check("token budgets never shrink", text.tokenBudgets(9000).join(",") === "9000");
+  check(
+    "the cap can be tightened",
+    JSON.stringify(text.tokenBudgets(4000, 6000)) === JSON.stringify([4000, 6000]),
+    JSON.stringify(text.tokenBudgets(4000, 6000))
+  );
+  check(
+    "token budgets never shrink",
+    text.tokenBudgets(9000).join(",") === "9000,16000",
+    text.tokenBudgets(9000).join(",")
+  );
 
   console.log("");
   if (failures > 0) {

@@ -40,7 +40,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * on hidden reasoning and return an empty answer with `finish_reason: length`;
  * a larger budget usually gets the actual answer out. Exported for tests.
  */
-export function tokenBudgets(initial: number, max = 8000): number[] {
+export function tokenBudgets(initial: number, max = 16000): number[] {
   const first = Math.max(1, Math.floor(initial));
   const budgets = [first];
   for (const factor of [2, 3]) {
@@ -134,7 +134,9 @@ async function deepSeekText(args: {
       ],
     });
 
-    const choice = await withRetry(async () => {
+    let choice: { message?: { content?: string }; finish_reason?: string };
+    try {
+      choice = await withRetry(async () => {
       const res = await postJson(
         base,
         "/chat/completions",
@@ -164,7 +166,13 @@ async function deepSeekText(args: {
         });
       }
       return data.choices?.[0] ?? {};
-    });
+      });
+    } catch (error) {
+      // A model that rejects the larger budget is not worth retrying: stop the
+      // ladder and report the truncation that caused it.
+      if (lastFinish === "length") break;
+      throw error;
+    }
 
     const text = (choice.message?.content ?? "").trim();
     if (text) return text;
