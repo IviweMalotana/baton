@@ -18,7 +18,7 @@ import {
   type RequirementCategory,
   type RequirementFeature,
 } from "./format";
-import { syncRequirementIndex } from "./store";
+import { indexRequirementCorpus, syncRequirementIndex } from "./store";
 
 /**
  * Requirements seed agent (Phase 2 of the living-requirements system).
@@ -309,6 +309,8 @@ export async function seedRequirementsForCompany(args: {
   repo: string;
   token: string;
   log?: (msg: string) => void;
+  /** Default true. The baseline passes false: learn only, never write to the repo. */
+  publish?: boolean;
 }): Promise<SeedResult> {
   const log = args.log ?? ((m: string) => console.log(`[seed] ${m}`));
   if (!features.ai || !aiReady()) {
@@ -367,6 +369,17 @@ Describe the current behaviour as a baseline Gherkin requirements corpus. Return
         .map(([c, n]) => `${c}:${n}`)
         .join(" ")
   );
+
+  if (args.publish === false) {
+    // Baseline mode: keep the corpus in the index, do not push a branch or PR.
+    const indexed = await indexRequirementCorpus({
+      companyId: args.companyId,
+      repo: args.repo,
+      files: corpusFiles,
+    });
+    log(`Indexed ${indexed} requirement(s) without touching the repository.`);
+    return { count: indexed, prNumber: null, prUrl: null, branch: "", categories };
+  }
 
   const branch = `${BRANCH_PREFIX}/seed-requirements`;
   await commitFiles(client, {

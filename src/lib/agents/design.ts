@@ -17,7 +17,7 @@ import {
   type RequirementFeature,
 } from "../requirements/format";
 import { buildRequirementBody, salvageArray, type SeedScenario } from "../requirements/seed";
-import { syncRequirementIndex } from "../requirements/store";
+import { indexRequirementCorpus, syncRequirementIndex } from "../requirements/store";
 
 /**
  * Design-system extraction agent (Phase 4 of the living-requirements system).
@@ -85,6 +85,7 @@ export interface DesignResult {
   prUrl: string | null;
   branch: string;
   components: string[];
+  indexed?: number;
 }
 
 const MAX_TREE_PATHS = 300;
@@ -220,6 +221,8 @@ export async function extractDesignSystem(args: {
   repo: string;
   token: string;
   log?: (msg: string) => void;
+  /** Default true. The baseline passes false: learn only, never write to the repo. */
+  publish?: boolean;
 }): Promise<DesignResult> {
   const log = args.log ?? ((m: string) => console.log(`[design] ${m}`));
   if (!features.ai || !aiReady()) throw new Error("Design extraction requires a configured AI provider");
@@ -272,6 +275,28 @@ Document the component library as JSON.`,
   }));
   files.push({ path: "design/components.md", contents: renderCatalogMarkdown(components) });
   log(`Extracted ${components.length} component(s): ${components.map((c) => c.name).join(", ")}`);
+
+  if (args.publish === false) {
+    // Baseline mode: index the design requirements, do not push a branch or PR.
+    let indexed = 0;
+    try {
+      indexed = await indexRequirementCorpus({
+        companyId: args.companyId,
+        repo: args.repo,
+        files,
+      });
+    } catch (err) {
+      log(`Index skipped (${(err as Error).message}).`);
+    }
+    return {
+      count: components.length,
+      prNumber: null,
+      prUrl: null,
+      branch: "",
+      components: components.map((c) => c.name),
+      indexed,
+    };
+  }
 
   const branch = `${BRANCH_PREFIX}/design-system`;
   await commitFiles(client, {

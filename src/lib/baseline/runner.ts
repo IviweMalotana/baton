@@ -402,6 +402,7 @@ export async function runBaselineJob(payload: string): Promise<string> {
       companyId: run.companyId,
       repo,
       token,
+      publish: false,
     });
     designSystem = {
       count: design.count,
@@ -461,6 +462,7 @@ export async function runBaselineJob(payload: string): Promise<string> {
       companyId: run.companyId,
       repo,
       token,
+      publish: false,
     });
     requirementsResult = {
       count: seeded.count,

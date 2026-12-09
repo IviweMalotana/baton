@@ -37,8 +37,60 @@ export async function readAllRequirements(
   return out;
 }
 
-/** Mirror the repo's requirements into the DB index. Returns the count synced. */
-export async function syncRequirementIndex(args: {
+/**
+ * Index a generated corpus without touching the repository.
+ *
+ * Baton is preparation-only, so a baseline never commits or opens a PR. It
+ * generates the requirements and keeps them in the index (and the baseline
+ * profile) instead.
+ */
+export async function indexRequirementCorpus(args: {
+  companyId: string;
+  repo: string;
+  files: Array<{ path: string; contents: string }>;
+}): Promise<number> {
+  const seen: string[] = [];
+  let count = 0;
+
+  for (const file of args.files) {
+    if (!file.path.startsWith(REQ_DIR) || !file.path.endsWith(".feature")) continue;
+    let parsed: RequirementFeature;
+    try {
+      parsed = parseRequirement(file.contents);
+    } catch {
+      continue;
+    }
+    seen.push(parsed.id);
+    const data = {
+      repo: args.repo,
+      category: parsed.category,
+      title: parsed.title,
+      status: parsed.status,
+      version: parsed.version,
+      related: JSON.stringify(parsed.related),
+      codeAreas: JSON.stringify(parsed.codeAreas),
+      body: parsed.body,
+      filePath: file.path,
+      updatedBySource: parsed.updatedBySource ?? null,
+    };
+    await db.requirementDoc.upsert({
+      where: { companyId_reqId: { companyId: args.companyId, reqId: parsed.id } },
+      create: { companyId: args.companyId, reqId: parsed.id, ...data },
+      update: data,
+    });
+    count += 1;
+  }
+
+  if (seen.length > 0) {
+    await db.requirementDoc.deleteMany({
+      where: { companyId: args.companyId, repo: args.repo, reqId: { notIn: seen } },
+    });
+  }
+
+  return count;
+}
+
+/** Mirror the repo's requirements into the DB index. Returns the count synced. */export async function syncRequirementIndex(args: {
   companyId: string;
   repo: string;
   client: GhClient;
