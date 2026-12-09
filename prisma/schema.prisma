@@ -102,6 +102,7 @@ model Company {
   baselineRuns       BaselineRun[]
   baselineProfiles   BaselineProfile[]
   designVersions     DesignVersion[]
+  designProposals    DesignProposal[]
 }
 
 // ---------------------------------------------------------------------------
@@ -480,6 +481,7 @@ model Request {
   validationRuns      ValidationRun[]
   validationEvidence  ValidationEvidence[]
   promptRuns          PromptRun[]
+  designProposals     DesignProposal[]
   diagrams            Diagram[]
   prototype           Prototype?
   agentRuns           AgentRun[]
@@ -1172,6 +1174,32 @@ model DesignVersion {
   hash       String   @default("")
   createdAt  DateTime @default(now())
 
+  proposals  DesignProposal[]
+
   @@index([companyId, createdAt])
   @@index([projectId, createdAt])
+}
+
+// A design proposal generated from a request/user story. It is always based on
+// a DesignVersion and records the proposed screens and the diff against the
+// current truth. There is no manual editing; change the story or add a new one.
+model DesignProposal {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requestId     String
+  request       Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  baseVersionId String?
+  baseVersion   DesignVersion? @relation(fields: [baseVersionId], references: [id], onDelete: SetNull)
+  status        String   @default("draft") // draft | approved | released | rejected
+  version       Int      @default(1)
+  summary       String   @default("")
+  proposedJson  String   @default("{}")
+  diffJson      String   @default("[]")
+  model         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([requestId, createdAt])
+  @@index([companyId, createdAt])
 }

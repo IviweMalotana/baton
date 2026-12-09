@@ -200,6 +200,12 @@ export async function runToApproval(requestId: string): Promise<void> {
     }
 
     await setStatus(requestId, "AWAITING_APPROVAL");
+    // Generate the design proposal from this request on top of the current code
+    // truth. It runs separately so approval is never blocked by design.
+    const { enqueueDesignProposal } = await import("../queue");
+    await enqueueDesignProposal(requestId).catch((err) => {
+      console.warn(`[design] proposal enqueue failed for ${requestId}:`, err);
+    });
     await logEvent(requestId, "approval", "BRD ready â€” awaiting human decision.");
   } catch (err) {
     await failRequest(requestId, err);

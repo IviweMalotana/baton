@@ -16,6 +16,7 @@ import {
 import { computeCompliance } from "@/lib/methodology/compliance";
 import { BrdApproval } from "@/components/BrdApproval";
 import { DiscoveryPanel } from "@/components/DiscoveryPanel";
+import { DesignPrototype } from "@/components/DesignPrototype";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { AgentActivity } from "@/components/AgentActivity";
 import {
@@ -115,6 +116,7 @@ export default async function RequestDetail({
       stakeholderLinks: { orderBy: { createdAt: "desc" } },
       stakeholderFeedback: { orderBy: { createdAt: "desc" } },
       productDecision: true,
+      designProposals: { orderBy: { createdAt: "desc" }, take: 1 },
       deliveryTasks: { orderBy: { sortOrder: "asc" } },
       diagrams: {
         orderBy: { kind: "asc" },
@@ -160,6 +162,33 @@ export default async function RequestDetail({
   const canManageProduct = can.manageProduct(user.role);
   const canValidateDelivery = can.runPipeline(user.role);
   const productDecision = request.productDecision;
+  const designProposal = request.designProposals[0] ?? null;
+  const designProposed = (() => {
+    if (!designProposal) return null;
+    try {
+      return JSON.parse(designProposal.proposedJson) as {
+        screens: Array<{
+          id: string;
+          name: string;
+          route: string | null;
+          purpose: string;
+          states: string[];
+          confidence: string;
+        }>;
+        components: Array<{ name: string; change: string; detail: string }>;
+        flows: string[];
+      };
+    } catch {
+      return null;
+    }
+  })();
+  const designDiff = designProposal
+    ? (parseObjects(designProposal.diffJson) as Array<{
+        type: string;
+        target: string;
+        detail: string;
+      }>)
+    : [];
   const decisionDependencies = parseArray(productDecision?.dependencies);
   const agentRuns = request.agentRuns.map((run) => ({
     role: run.role,
@@ -1488,6 +1517,59 @@ export default async function RequestDetail({
               ))}
             </ul>
           </>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="row">
+          <h3 style={{ marginTop: 0, marginBottom: 0 }}>Design proposal</h3>
+          {designProposal && (
+            <span className="badge status">{designProposal.status}</span>
+          )}
+          <div className="spacer" />
+          {designProposal?.baseVersionId && (
+            <Link
+              href={`/design?version=${designProposal.baseVersionId}`}
+              className="small"
+            >
+              Base design truth →
+            </Link>
+          )}
+        </div>
+        {designProposal && designProposed ? (
+          <>
+            <p className="small muted">
+              {designProposal.summary} Generated from this request on top of the
+              code-derived design truth. There is no manual editor; change the
+              request or add a new story to change it.
+            </p>
+            {designDiff.length > 0 && (
+              <ul className="small" style={{ paddingLeft: 18 }}>
+                {designDiff.map((change, index) => (
+                  <li key={`${change.target}-${index}`}>
+                    <strong>{change.type}</strong> {change.target}
+                    {change.detail ? ` — ${change.detail}` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <DesignPrototype
+              screens={designProposed.screens}
+              components={designProposed.components.map((component) => component.name)}
+            />
+            {designProposed.flows.length > 0 && (
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                Flows: {designProposed.flows.join(" · ")}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            A design proposal is generated from this request once the BRD is
+            ready and a code baseline exists. If the baseline is missing, run it
+            in <Link href="/connections">Connections</Link>. The proposal is
+            read-only.
+          </p>
         )}
       </div>
 

@@ -8,6 +8,7 @@ import { runValidationRun } from "./agents/validation";
 import { runPromptRun } from "./agents/prompt";
 import { scanRepoBaseline } from "./knowledge/scanner";
 import { runBaselineJob } from "./baseline/runner";
+import { generateDesignProposal } from "./design/proposal";
 import { decryptSecret } from "./crypto";
 import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
 import { withAiUsage } from "./ai/usage";
@@ -30,6 +31,7 @@ export type JobKind =
   | "seed_requirements"
   | "extract_design"
   | "baseline"
+  | "design_proposal"
   | "validate"
   | "prompt";
 
@@ -52,6 +54,24 @@ export async function enqueuePrompt(runId: string, requestId: string): Promise<v
 export async function enqueueValidation(runId: string, requestId: string): Promise<void> {
   await db.job.create({
     data: { kind: "validate", requestId, payload: runId, status: "queued" },
+  });
+  ensureWorker();
+}
+
+/** Generate a design proposal from a request/user story. */
+export async function enqueueDesignProposal(requestId: string): Promise<void> {
+  const request = await db.request.findUnique({
+    where: { id: requestId },
+    select: { companyId: true },
+  });
+  await db.job.create({
+    data: {
+      kind: "design_proposal",
+      requestId,
+      companyId: request?.companyId ?? null,
+      payload: JSON.stringify({ requestId }),
+      status: "queued",
+    },
   });
   ensureWorker();
 }
@@ -125,6 +145,8 @@ async function loop(): Promise<void> {
           else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
           else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
           else if (job.kind === "baseline") result = await runBaselineJob(job.payload ?? "");
+          else if (job.kind === "design_proposal")
+            result = JSON.stringify(await generateDesignProposal(job.requestId));
           else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
           else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
         }
