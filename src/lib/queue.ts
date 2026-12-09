@@ -58,8 +58,11 @@ export async function enqueueValidation(runId: string, requestId: string): Promi
   ensureWorker();
 }
 
-/** Generate a design proposal from a request/user story. */
-export async function enqueueDesignProposal(requestId: string): Promise<void> {
+/** Generate a design proposal from a request/user story. `force` re-runs it. */
+export async function enqueueDesignProposal(
+  requestId: string,
+  force = false
+): Promise<void> {
   const request = await db.request.findUnique({
     where: { id: requestId },
     select: { companyId: true },
@@ -69,7 +72,7 @@ export async function enqueueDesignProposal(requestId: string): Promise<void> {
       kind: "design_proposal",
       requestId,
       companyId: request?.companyId ?? null,
-      payload: JSON.stringify({ requestId }),
+      payload: JSON.stringify({ requestId, force }),
       status: "queued",
     },
   });
@@ -145,8 +148,14 @@ async function loop(): Promise<void> {
           else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
           else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
           else if (job.kind === "baseline") result = await runBaselineJob(job.payload ?? "");
-          else if (job.kind === "design_proposal")
-            result = JSON.stringify(await generateDesignProposal(job.requestId));
+          else if (job.kind === "design_proposal") {
+            const payload = job.payload
+              ? (JSON.parse(job.payload) as { force?: boolean })
+              : {};
+            result = JSON.stringify(
+              await generateDesignProposal(job.requestId, Boolean(payload.force))
+            );
+          }
           else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
           else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
         }

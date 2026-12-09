@@ -38,12 +38,66 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+const STOP_WORDS = new Set([
+  "able",
+  "about",
+  "after",
+  "again",
+  "also",
+  "because",
+  "been",
+  "before",
+  "being",
+  "both",
+  "could",
+  "does",
+  "each",
+  "from",
+  "have",
+  "into",
+  "more",
+  "most",
+  "must",
+  "need",
+  "only",
+  "other",
+  "over",
+  "same",
+  "should",
+  "some",
+  "such",
+  "than",
+  "that",
+  "their",
+  "them",
+  "then",
+  "there",
+  "these",
+  "they",
+  "this",
+  "those",
+  "through",
+  "under",
+  "users",
+  "using",
+  "very",
+  "want",
+  "what",
+  "when",
+  "where",
+  "which",
+  "while",
+  "will",
+  "with",
+  "would",
+]);
+
 function tokens(text: string): Set<string> {
   return new Set(
     text
       .toLowerCase()
       .split(/[^a-z0-9]+/)
-      .filter((word) => word.length > 3)
+      .filter((word) => word.length > 3 && !STOP_WORDS.has(word))
   );
 }
 
@@ -60,23 +114,38 @@ function fallbackProposal(
       for (const word of words) if (haystack.includes(word)) score += 1;
       return { screen, score };
     })
-    .sort((a, b) => b.score - a.score);
-  const chosen = scored.filter((item) => item.score > 0).slice(0, 6);
-  const screens = (chosen.length > 0 ? chosen : scored.slice(0, 3)).map(
-    ({ screen }) => ({
-      id: screen.id,
-      name: screen.name,
-      route: screen.route,
-      purpose: screen.purpose || "Affected by this request.",
-      states: screen.states,
-      confidence: "proposed",
-      change: "changed" as const,
-    })
-  );
+    .sort((a, b) => b.score - a.score)
+    .filter((item) => item.score > 0)
+    .slice(0, 6);
+
+  // With no honest match in the code, do not invent an affected screen: the
+  // request adds a new one. That is the truth the baseline can support.
+  const screens: ProposedScreen[] =
+    scored.length > 0
+      ? scored.map(({ screen }) => ({
+          id: screen.id,
+          name: screen.name,
+          route: screen.route,
+          purpose: screen.purpose || "Affected by this request.",
+          states: screen.states,
+          confidence: "proposed",
+          change: "changed",
+        }))
+      : [
+          {
+            id: "proposal-new-screen",
+            name: title,
+            route: null,
+            purpose: description.slice(0, 240) || "New screen for this request.",
+            states: ["default", "empty", "error"],
+            confidence: "proposed",
+            change: "new",
+          },
+        ];
 
   return {
     summary:
-      "Deterministic proposal from the request text. Review the affected screens and the proposed states before the team builds.",
+      "Deterministic proposal from the request text. The model was unavailable, so this matches the request words against the code. Review the affected screens before the team builds.",
     screens,
     components: graph.components.slice(0, 12).map((component) => ({
       name: component.name,
@@ -85,15 +154,19 @@ function fallbackProposal(
     })),
     flows: [],
     diff: screens.map((screen) => ({
-      type: "changed" as const,
+      type: screen.change,
       target: screen.name,
-      detail: "Affected by the request; confirm the states and copy.",
+      detail:
+        screen.change === "new"
+          ? "New screen proposed by this request."
+          : "Affected by the request; confirm the states and copy.",
     })),
   };
 }
 
 export async function generateDesignProposal(
-  requestId: string
+  requestId: string,
+  force = false
 ): Promise<DesignProposalResult | null> {
   const request = await db.request.findUnique({
     where: { id: requestId },
@@ -118,10 +191,22 @@ export async function generateDesignProposal(
     where: { requestId, baseVersionId: base.id },
     select: { id: true },
   });
-  if (existing) return null;
+  if (existing && !force) return null;
 
   const graph = base.graph;
-  const current = graph.screens
+  const words = tokens(`${request.title} ${request.description}`);
+  const relevant = graph.screens
+    .map((screen) => {
+      const haystack = `${screen.name} ${screen.purpose} ${screen.route ?? ""}`.toLowerCase();
+      let score = 0;
+      for (const word of words) if (haystack.includes(word)) score += 1;
+      return { screen, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 60)
+    .map((item) => item.screen);
+
+  const current = relevant
     .map(
       (screen) =>
         `- ${screen.name} (${screen.route ?? "no route"}): ${screen.purpose || "no purpose"} [states: ${
@@ -152,12 +237,13 @@ Reply with a single JSON object:
   "flows": string[]
 }`;
 
-  const user = `Existing screens:\n${current || "(none)"}\n\nExisting components:\n${components || "(none)"}\n\nRequest: ${request.title}\n${request.description}\n\nBRD narrative:\n${request.brd?.narrative ?? "(not yet drafted)"}\n\nAcceptance criteria:\n${request.brd?.acceptanceCriteria ?? "[]"}`;
+  const user = `Screens in the code (${relevant.length} most relevant of ${graph.screens.length}):\n${current || "(none)"}\n\nExisting components:\n${components || "(none)"}\n\nRequest: ${request.title}\n${request.description}\n\nBRD narrative:\n${request.brd?.narrative ?? "(not yet drafted)"}\n\nAcceptance criteria:\n${request.brd?.acceptanceCriteria ?? "[]"}`;
 
   let result: DesignProposalResult;
   try {
     if (!features.ai || !aiReady()) throw new Error("no AI provider");
-    const json = await completeJson({ system, user, maxTokens: 1800 });
+    // A reasoning model needs real room before it writes the answer.
+    const json = await completeJson({ system, user, maxTokens: 6000 });
     const screens = Array.isArray(json.screens) ? json.screens : [];
     const proposed: ProposedScreen[] = screens
       .map((item, index) => {
@@ -218,7 +304,11 @@ Reply with a single JSON object:
       flows: Array.isArray(json.flows) ? json.flows.map(String) : [],
       diff,
     };
-  } catch {
+  } catch (error) {
+    console.warn(
+      `[design] proposal model failed for ${requestId}:`,
+      (error as Error).message
+    );
     result = fallbackProposal(graph, request.title, request.description);
   }
 
@@ -226,12 +316,19 @@ Reply with a single JSON object:
     result = fallbackProposal(graph, request.title, request.description);
   }
 
+  const previous = await db.designProposal.findFirst({
+    where: { requestId },
+    orderBy: { createdAt: "desc" },
+    select: { version: true },
+  });
+
   await db.designProposal.create({
     data: {
       companyId: request.companyId,
       requestId,
       baseVersionId: base.id,
       status: "draft",
+      version: (previous?.version ?? 0) + 1,
       summary: result.summary,
       proposedJson: JSON.stringify({
         screens: result.screens,

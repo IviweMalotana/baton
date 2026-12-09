@@ -31,7 +31,7 @@ export async function createDesignProposal(formData: FormData): Promise<void> {
     where: { requestId, status: { not: "rejected" } },
     select: { id: true },
   });
-  if (!existing) await enqueueDesignProposal(requestId);
+  await enqueueDesignProposal(requestId, Boolean(existing));
 
   revalidatePath(`/requests/${requestId}`);
 }

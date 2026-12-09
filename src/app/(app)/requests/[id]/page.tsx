@@ -1525,7 +1525,9 @@ export default async function RequestDetail({
         <div className="row">
           <h3 style={{ marginTop: 0, marginBottom: 0 }}>Design proposal</h3>
           {designProposal && (
-            <span className="badge status">{designProposal.status}</span>
+            <span className="badge status">
+              {designProposal.status} · v{designProposal.version}
+            </span>
           )}
           <div className="spacer" />
           {designProposal?.baseVersionId && (
