@@ -240,6 +240,7 @@ Reply with a single JSON object:
   const user = `Screens in the code (${relevant.length} most relevant of ${graph.screens.length}):\n${current || "(none)"}\n\nExisting components:\n${components || "(none)"}\n\nRequest: ${request.title}\n${request.description}\n\nBRD narrative:\n${request.brd?.narrative ?? "(not yet drafted)"}\n\nAcceptance criteria:\n${request.brd?.acceptanceCriteria ?? "[]"}`;
 
   let result: DesignProposalResult;
+  let usedFallback = false;
   try {
     if (!features.ai || !aiReady()) throw new Error("no AI provider");
     // A reasoning model needs real room before it writes the answer.
@@ -304,15 +305,24 @@ Reply with a single JSON object:
       flows: Array.isArray(json.flows) ? json.flows.map(String) : [],
       diff,
     };
+    if (proposed.length === 0) {
+      console.warn(
+        `[design] model returned no screens for ${requestId}; keys: ${Object.keys(json).join(",")}`
+      );
+      usedFallback = true;
+      result = fallbackProposal(graph, request.title, request.description);
+    }
   } catch (error) {
     console.warn(
       `[design] proposal model failed for ${requestId}:`,
       (error as Error).message
     );
+    usedFallback = true;
     result = fallbackProposal(graph, request.title, request.description);
   }
 
   if (result.screens.length === 0) {
+    usedFallback = true;
     result = fallbackProposal(graph, request.title, request.description);
   }
 
@@ -336,7 +346,7 @@ Reply with a single JSON object:
         flows: result.flows,
       }),
       diffJson: JSON.stringify(result.diff),
-      model: activeModel(),
+      model: usedFallback ? "fallback" : activeModel(),
     },
   });
 

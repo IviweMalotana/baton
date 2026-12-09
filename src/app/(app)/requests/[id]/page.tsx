@@ -1538,13 +1538,25 @@ export default async function RequestDetail({
               Base design truth →
             </Link>
           )}
+          {designProposal && (
+            <form action={createDesignProposal}>
+              <input type="hidden" name="requestId" value={request.id} />
+              <button className="btn secondary small" type="submit">
+                Re-run proposal
+              </button>
+            </form>
+          )}
         </div>
         {designProposal && designProposed ? (
           <>
             <p className="small muted">
               {designProposal.summary} Generated from this request on top of the
-              code-derived design truth. There is no manual editor; change the
-              request or add a new story to change it.
+              code-derived design truth
+              {designProposal.model === "fallback"
+                ? " (deterministic fallback; the model was unavailable)."
+                : "."}{" "}
+              There is no manual editor; change the request or add a new story
+              to change it.
             </p>
             {designDiff.length > 0 && (
               <ul className="small" style={{ paddingLeft: 18 }}>
