@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { latestBaseline, readBaselineProfile } from "@/lib/baseline/runner";
+import {
+  latestBaseline,
+  resolveBaselineProfile,
+} from "@/lib/baseline/runner";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,20 +13,29 @@ export const runtime = "nodejs";
  * a compact profile summary. Company-scoped and authenticated; never exposes
  * repository tokens or raw Jira payloads.
  */
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  const projectId = new URL(request.url).searchParams.get("projectId");
   const [run, profile] = await Promise.all([
-    latestBaseline(user.companyId),
-    readBaselineProfile(user.companyId),
+    latestBaseline(user.companyId, projectId === null ? undefined : projectId),
+    resolveBaselineProfile(user.companyId, projectId),
   ]);
 
   const design = (profile?.designSystem ?? {}) as {
     count?: number;
     components?: string[];
+  };
+  const figma = (profile?.figma ?? {}) as {
+    connected?: boolean;
+    fileName?: string;
+    components?: string[];
+    styles?: string[];
+    screens?: Array<{ id: string; name: string; type: string }>;
+    prototypeUrl?: string;
   };
   const requirements = (profile?.requirementsStyle ?? {}) as {
     found?: number;
@@ -45,6 +57,7 @@ export async function GET() {
       run,
       profile: profile
         ? {
+            projectId: profile.projectId,
             repoFullName: profile.repoFullName,
             jiraProjectKey: profile.jiraProjectKey,
             summary: profile.summary,
@@ -52,6 +65,14 @@ export async function GET() {
             design: {
               count: design.count ?? 0,
               components: design.components?.slice(0, 12) ?? [],
+            },
+            figma: {
+              connected: Boolean(figma.connected),
+              fileName: figma.fileName ?? null,
+              components: figma.components?.length ?? 0,
+              styles: figma.styles?.length ?? 0,
+              screens: figma.screens?.length ?? 0,
+              prototypeUrl: figma.prototypeUrl ?? null,
             },
             requirements: {
               found: requirements.found ?? 0,

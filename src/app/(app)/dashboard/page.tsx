@@ -187,8 +187,7 @@ export default async function Workspace({
     ? promptRuns.filter((run) => selected.roles.includes(run.role))
     : promptRuns.slice(0, 5);
   const prompting = promptRuns.some((run) => run.status === "queued" || run.status === "running");
-  const radius = 140;
-  const step = 360 / AGENTS.length;
+
 
   return (
     <div className="page">
@@ -208,29 +207,23 @@ export default async function Workspace({
       </header>
 
       <section className="agent-room" aria-label="Agents">
-        <div className="agent-ring">
-          <Link href="/requests/new" className="record-core" aria-label="Start a new request">
-            <strong>NEW REQUEST</strong>
-            <span className="small muted">brief or session</span>
+        <div className="agent-grid">
+          <Link href="/requests/new" className="agent-launch" aria-label="Start a new request">
+            <strong>New request</strong>
+            <span className="small muted">Start from a brief or a session</span>
           </Link>
-          {AGENTS.map((agent, index) => {
-            const angle = index * step - 90;
+          {AGENTS.map((agent) => {
             const active = selected?.key === agent.key;
             const busy = running ? agent.roles.includes(running.role) : false;
             return (
               <Link
                 key={agent.key}
                 href={active ? "/dashboard" : `/dashboard?agent=${agent.key}`}
-                className={`agent-node${active ? " active" : ""}${busy ? " busy" : ""}`}
-                style={{
-                  transform: `rotate(${angle}deg) translate(${radius}px) rotate(${-angle}deg)`,
-                }}
+                className={`agent-chip${active ? " active" : ""}${busy ? " busy" : ""}`}
                 aria-label={`${agent.label}: ${agent.blurb}`}
               >
-                {agent.label}
-                <span className="agent-tip" aria-hidden="true">
-                  {agent.blurb}
-                </span>
+                <span className="agent-chip-label">{agent.label}</span>
+                <span className="agent-chip-blurb small muted">{agent.blurb}</span>
               </Link>
             );
           })}

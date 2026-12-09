@@ -12,10 +12,27 @@ import { startBaseline } from "@/lib/baseline/runner";
  * screen. The worker runs the steps and writes progress; this action only
  * queues the run and sends the user back to the progress panel.
  */
-export async function startBaselineAction(): Promise<void> {
+export async function startBaselineAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   if (!can.manageCompany(user.role) && !can.runPipeline(user.role)) {
     redirect("/connections?baseline=denied");
+  }
+
+  const projectId = String(formData.get("projectId") ?? "").trim() || null;
+  if (projectId) {
+    const project = await db.project.findFirst({
+      where: { id: projectId, companyId: user.companyId },
+      select: { repoFullName: true, jiraProjectKey: true },
+    });
+    if (!project) redirect("/projects?baseline=missing");
+    await startBaseline(user.companyId, {
+      projectId,
+      repo: project.repoFullName ?? "",
+      jiraProjectKey: project.jiraProjectKey,
+    });
+    revalidatePath("/connections");
+    revalidatePath("/projects");
+    redirect("/projects?baseline=started");
   }
 
   const company = await db.company.findUnique({
@@ -26,14 +43,9 @@ export async function startBaselineAction(): Promise<void> {
     redirect("/connections?scan=not-connected");
   }
 
-  const project = await db.project.findFirst({
-    where: { companyId: user.companyId, repoFullName: company.githubDefaultRepo },
-    select: { jiraProjectKey: true },
-  });
-
   await startBaseline(user.companyId, {
     repo: company.githubDefaultRepo,
-    jiraProjectKey: project?.jiraProjectKey ?? null,
+    projectId: null,
   });
 
   revalidatePath("/connections");

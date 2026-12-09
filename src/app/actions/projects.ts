@@ -25,7 +25,17 @@ const projectSchema = z.object({
     .max(120, "Keep the project name under 120 characters"),
   repoFullName: z.string().trim().max(200).optional(),
   jiraProjectKey: z.string().trim().max(20).optional(),
+  figmaFileKey: z.string().trim().max(200).optional(),
+  figmaPrototypeUrl: z.string().trim().max(500).optional(),
 });
+
+function normalizeFigmaKey(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return null;
+  const match = value.match(/\/(?:file|design)\/([A-Za-z0-9]+)/);
+  if (match) return match[1];
+  return /^[A-Za-z0-9]+$/.test(value) ? value : null;
+}
 
 /** URL-safe slug base; uniqueness per company is enforced by uniqueSlug(). */
 function slugify(input: string): string {
@@ -63,12 +73,16 @@ function readProjectFields(formData: FormData):
       name: string;
       repoFullName: string | null;
       jiraProjectKey: string | null;
+      figmaFileKey: string | null;
+      figmaPrototypeUrl: string | null;
     }
   | { ok: false; error: string } {
   const parsed = projectSchema.safeParse({
     name: String(formData.get("name") ?? ""),
     repoFullName: String(formData.get("repoFullName") ?? ""),
     jiraProjectKey: String(formData.get("jiraProjectKey") ?? ""),
+    figmaFileKey: String(formData.get("figmaFileKey") ?? ""),
+    figmaPrototypeUrl: String(formData.get("figmaPrototypeUrl") ?? ""),
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid project." };
@@ -92,7 +106,24 @@ function readProjectFields(formData: FormData):
     jiraProjectKey = rawKey;
   }
 
-  return { ok: true, name: parsed.data.name, repoFullName, jiraProjectKey };
+  const rawFigma = (parsed.data.figmaFileKey ?? "").trim();
+  let figmaFileKey: string | null = null;
+  if (rawFigma) {
+    figmaFileKey = normalizeFigmaKey(rawFigma);
+    if (!figmaFileKey) {
+      return { ok: false, error: "Figma must be a file URL or a Figma file key." };
+    }
+  }
+  const figmaPrototypeUrl = (parsed.data.figmaPrototypeUrl ?? "").trim() || null;
+
+  return {
+    ok: true,
+    name: parsed.data.name,
+    repoFullName,
+    jiraProjectKey,
+    figmaFileKey,
+    figmaPrototypeUrl,
+  };
 }
 
 export async function createProject(
@@ -115,6 +146,8 @@ export async function createProject(
       slug,
       repoFullName: fields.repoFullName,
       jiraProjectKey: fields.jiraProjectKey,
+      figmaFileKey: fields.figmaFileKey,
+      figmaPrototypeUrl: fields.figmaPrototypeUrl,
     },
   });
 
@@ -150,6 +183,8 @@ export async function updateProject(
       name: fields.name,
       repoFullName: fields.repoFullName,
       jiraProjectKey: fields.jiraProjectKey,
+      figmaFileKey: fields.figmaFileKey,
+      figmaPrototypeUrl: fields.figmaPrototypeUrl,
     },
   });
 

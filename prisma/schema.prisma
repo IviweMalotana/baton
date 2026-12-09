@@ -95,11 +95,12 @@ model Company {
   repos              Repo[]
   projects           Project[]
   jira               JiraConnection?
+  figma              FigmaConnection?
   releases           Release[]
   stakeholderLinks   StakeholderLink[]
   assets             CompanyAsset[]
   baselineRuns       BaselineRun[]
-  baselineProfile    BaselineProfile?
+  baselineProfiles   BaselineProfile[]
 }
 
 // ---------------------------------------------------------------------------
@@ -201,6 +202,8 @@ model Project {
   slug           String
   repoFullName   String? // owner/name
   jiraProjectKey String? // "ENG"
+  figmaFileKey   String? // project-level Figma file; company default otherwise
+  figmaPrototypeUrl String? // optional existing clickable prototype
   baselineAt     DateTime? // when the baseline last ran
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -216,6 +219,8 @@ model Project {
   decisions     Decision[]
   releases      Release[]
   requests      Request[]
+  baselineRuns  BaselineRun[]
+  baselineProfiles BaselineProfile[]
 
   @@unique([companyId, slug])
   @@index([companyId])
@@ -1095,6 +1100,8 @@ model BaselineRun {
   id             String    @id @default(cuid())
   companyId      String
   company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId      String?
+  project        Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   repoFullName   String    @default("")
   jiraProjectKey String?
   status         String    @default("queued") // queued | running | done | failed
@@ -1108,21 +1115,40 @@ model BaselineRun {
   updatedAt      DateTime  @updatedAt
 
   @@index([companyId, createdAt])
+  @@index([projectId, createdAt])
 }
 
-// What the baseline learned about this workspace. The profile is injected into
-// later discovery/BRD/story prompts so Baton writes in the team's language
-// instead of starting bare.
+// What the baseline learned about this workspace. One company-level profile
+// (projectId null) and one per project; the resolver layers project over
+// company so a product overrides the shared defaults without duplicating them.
 model BaselineProfile {
   id                    String   @id @default(cuid())
-  companyId             String   @unique
+  companyId             String
   company               Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId             String?
+  project               Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   repoFullName          String   @default("")
   jiraProjectKey        String?
   designSystemJson      String   @default("{}")
   requirementsStyleJson String   @default("{}")
   jiraLanguageJson      String   @default("{}")
+  figmaJson             String   @default("{}")
   systemMapJson         String   @default("{}")
   summary               String   @default("")
   updatedAt             DateTime @updatedAt
+
+  @@unique([companyId, projectId])
+}
+
+// A company-level Figma account. The token is encrypted; a default file can be
+// overridden per project via Project.figmaFileKey.
+model FigmaConnection {
+  id                  String   @id @default(cuid())
+  companyId           String   @unique
+  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tokenCipher         String
+  defaultFileKey      String?
+  defaultPrototypeUrl String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }

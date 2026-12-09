@@ -76,7 +76,7 @@ export async function buildContext(request: Request): Promise<AgentContext> {
   return {
     request,
     repo,
-    baseline: await baselinePrompt(request.companyId),
+    baseline: await baselinePrompt(request.companyId, request.projectId),
     appBaseUrl: company?.appBaseUrl ?? null,
     previewUrlTemplate: company?.previewUrlTemplate ?? null,
     appLoginPath: company?.appLoginPath ?? null,

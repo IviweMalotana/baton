@@ -20,7 +20,13 @@ function ProjectFields({
   project,
   compact,
 }: {
-  project?: { name: string; repoFullName: string | null; jiraProjectKey: string | null };
+  project?: {
+    name: string;
+    repoFullName: string | null;
+    jiraProjectKey: string | null;
+    figmaFileKey?: string | null;
+    figmaPrototypeUrl?: string | null;
+  };
   compact?: boolean;
 }) {
   return (
@@ -43,6 +49,22 @@ function ProjectFields({
           name="jiraProjectKey"
           defaultValue={project?.jiraProjectKey ?? ""}
           placeholder="ACME"
+        />
+      </label>
+      <label className="field">
+        <span>Figma file</span>
+        <input
+          name="figmaFileKey"
+          defaultValue={project?.figmaFileKey ?? ""}
+          placeholder="https://www.figma.com/file/..."
+        />
+      </label>
+      <label className="field">
+        <span>Existing prototype URL</span>
+        <input
+          name="figmaPrototypeUrl"
+          defaultValue={project?.figmaPrototypeUrl ?? ""}
+          placeholder="https://www.figma.com/proto/..."
         />
       </label>
     </div>
@@ -79,6 +101,8 @@ export function EditProjectForm({
     name: string;
     repoFullName: string | null;
     jiraProjectKey: string | null;
+    figmaFileKey?: string | null;
+    figmaPrototypeUrl?: string | null;
   };
 }) {
   const [state, action] = useFormState<ProjectFormState, FormData>(

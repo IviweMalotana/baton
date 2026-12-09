@@ -52,11 +52,12 @@ export async function connectJira(formData: FormData): Promise<void> {
     if (company?.githubConnected && company.githubDefaultRepo) {
       const project = await db.project.findFirst({
         where: { companyId: user.companyId, repoFullName: company.githubDefaultRepo },
-        select: { jiraProjectKey: true },
+        select: { id: true, jiraProjectKey: true },
       });
       const { startBaseline } = await import("@/lib/baseline/runner");
       await startBaseline(user.companyId, {
         repo: company.githubDefaultRepo,
+        projectId: project?.id ?? null,
         jiraProjectKey: project?.jiraProjectKey ?? null,
       });
       revalidatePath("/connections");

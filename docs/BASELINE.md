@@ -21,6 +21,7 @@ starting again while one is queued/running returns the active run.
 | --- | --- | --- |
 | Scan | Routes, screens, APIs, components, Prisma entities, modules | `BaselineProfile.systemMapJson`, Project knowledge model |
 | Design | Reads CSS/components/page markup, opens a PR with `design/components.md` + design requirements | `designSystemJson` (components, PR, doc excerpt) |
+| Figma | Reads the company/project Figma file: components, styles, frames and prototype link | `figmaJson` |
 | Requirements | Reads the codebase and seeds the Gherkin corpus in a PR | `requirementsStyleJson`, requirements index |
 | Jira | Reads project metadata and recent issues: issue types, statuses, summary style, description structure, acceptance criteria, story-point field | `jiraLanguageJson` |
 | Style | Reads existing `requirements/**/*.feature`: categories, tags, scenarios, Given/When/Then and narrative usage | `requirementsStyleJson` |
@@ -28,6 +29,22 @@ starting again while one is queued/running returns the active run.
 
 A failed step does not throw away the others. The run ends with the successful
 steps recorded and the failure shown in the panel.
+
+## Company and project layers
+
+The profile is layered, like the connections:
+
+- **Company profile** (`projectId = null`): shared accounts, default repo, Jira
+  workflow conventions, default Figma file, shared design system/brand.
+- **Project profile** (`projectId = <id>`): the project's repo, Jira project key,
+  Figma file, components/screens and requirements corpus.
+
+`resolveBaselineProfile(companyId, projectId)` merges company first and project
+second, so a product overrides the shared defaults without duplicating them.
+Discovery, BRD, stories and planning all receive the resolved profile.
+
+Connections configures the company accounts; the project form configures the
+repo, Jira key and Figma file per product.
 
 ## Progress
 
@@ -63,15 +80,14 @@ conventions instead of inventing a new template.
 - A default repository selected in Settings.
 - **Jira (optional):** connect it in Integrations. Without it the Jira step is
   skipped, not failed.
+- **Figma (optional):** connect a company-level personal access token and a
+  default file in Connections; override the file per project. Without it the
+  Figma step is skipped, not failed.
 
 ## Not in this run yet
 
-This baseline records the system map, design system, requirements style and
-Jira language. It does **not** generate a clickable prototype, full UML suite
-or story backlog for the entire existing codebase. Those remain per-request
-artefacts.
-
-The next extension is a baseline artefact pack: use the scanned routes/screens
-to generate architecture/ERD/journey diagrams, a screen inventory and an
-epic/story map for the existing product. That is a separate feature, not part
-of this learning pass.
+This baseline records the system map, design system, Figma components/styles/
+frames, requirements style and Jira language. It does **not** render Figma
+frames into a new clickable prototype; it records the existing prototype link
+when one is supplied. Screen-image capture and a generated click-through gallery
+are the next extension.

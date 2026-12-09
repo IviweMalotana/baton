@@ -1026,3 +1026,43 @@ pre {
 .admin-stat strong { font-size: 28px; font-weight: 500; letter-spacing: -0.04em; }
 @media (max-width: 900px) { .admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Agent launcher: rectangular chips, no radial layout --------------------- */
+.agent-room { display: block; padding: 28px 0 8px; }
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.agent-launch,
+.agent-chip {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 92px;
+  padding: 16px 18px;
+  border: 1px solid #e6e6e6;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+  text-decoration: none;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.agent-launch {
+  background: #111;
+  border-color: #111;
+  color: #fff;
+}
+.agent-launch .muted { color: #cfcfcf; }
+.agent-launch strong { font-size: 15px; font-weight: 500; letter-spacing: -0.02em; }
+.agent-chip:hover,
+.agent-launch:hover { border-color: #111; }
+.agent-chip.active { background: #111; border-color: #111; color: #fff; }
+.agent-chip.active .muted { color: #cfcfcf; }
+.agent-chip.busy { border-style: dashed; }
+.agent-chip-label { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+.agent-chip-blurb { font-size: 10px; line-height: 1.35; }
+.agent-blurb { text-align: left; max-width: 1040px; margin: 14px auto 40px; }

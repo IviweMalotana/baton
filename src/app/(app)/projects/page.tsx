@@ -95,9 +95,24 @@ export default async function ProjectsPage() {
           </p>
           <BaselineProgress />
           {githubReady && canRun && (
-            <form action={startBaselineAction}>
+            <form action={startBaselineAction} className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              {projects.length > 0 && (
+                <select
+                  name="projectId"
+                  className="form-select"
+                  defaultValue={projects[0].id}
+                  aria-label="Project to baseline"
+                  style={{ maxWidth: 280 }}
+                >
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button className="btn small" type="submit">
-                Run full baseline
+                Run project baseline
               </button>
             </form>
           )}

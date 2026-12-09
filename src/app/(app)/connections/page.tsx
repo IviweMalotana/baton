@@ -5,6 +5,7 @@ import { features } from "@/lib/env";
 import { can } from "@/lib/auth";
 import { disconnectGithub, scanCodebase } from "@/app/actions/company";
 import { startBaselineAction } from "@/app/actions/baseline";
+import { connectFigma, disconnectFigma } from "@/app/actions/figma";
 import { ConnectGithubButton } from "@/components/ConnectGithubButton";
 import { BaselineProgress } from "@/components/BaselineProgress";
 
@@ -13,10 +14,10 @@ export const dynamic = "force-dynamic";
 export default async function ConnectionsPage({
   searchParams,
 }: {
-  searchParams?: { scan?: string };
+  searchParams?: { scan?: string; figma?: string };
 }) {
   const user = await requireUser();
-  const [company, jira] = await Promise.all([
+  const [company, jira, figma] = await Promise.all([
     db.company.findUnique({
       where: { id: user.companyId },
       select: {
@@ -28,6 +29,10 @@ export default async function ConnectionsPage({
     db.jiraConnection.findUnique({
       where: { companyId: user.companyId },
       select: { baseUrl: true },
+    }),
+    db.figmaConnection.findUnique({
+      where: { companyId: user.companyId },
+      select: { defaultFileKey: true, defaultPrototypeUrl: true },
     }),
   ]);
   const manage = can.manageCompany(user.role);
@@ -155,6 +160,89 @@ export default async function ConnectionsPage({
               {jira ? "Manage Jira" : "Connect Jira"}
             </Link>
           </div>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 14 }}>
+        <div className="panel-head">
+          <h2>Figma</h2>
+          {figma ? (
+            <span className="badge ok">Connected</span>
+          ) : (
+            <span className="badge">Not connected</span>
+          )}
+        </div>
+        <div className="panel-body stack">
+          <p className="small muted" style={{ margin: 0 }}>
+            The token is company-level. A project can override the file with its
+            own Figma file key. Baton reads components, styles, screens and the
+            prototype link, never edits the file.
+          </p>
+          {figma?.defaultFileKey && (
+            <p className="small">
+              Default file: <span className="mono">{figma.defaultFileKey}</span>
+            </p>
+          )}
+          {searchParams?.figma === "connected" && (
+            <p className="small">Figma connected. The next baseline will read it.</p>
+          )}
+          {searchParams?.figma === "invalid" && (
+            <p className="small">That token could not read the file. Check the token and file.</p>
+          )}
+          {searchParams?.figma === "file-required" && (
+            <p className="small">Add the Figma file URL or key.</p>
+          )}
+          {searchParams?.figma === "token-required" && (
+            <p className="small">Add a Figma token the first time.</p>
+          )}
+          {manage && (
+            <form action={connectFigma} className="stack">
+              <label className="small" htmlFor="figma-token">
+                Figma personal access token{figma ? " (leave blank to keep the current one)" : ""}
+              </label>
+              <input
+                id="figma-token"
+                className="form-input"
+                name="token"
+                type="password"
+                autoComplete="off"
+                placeholder={figma ? "••••••••" : "figd_..."}
+              />
+              <label className="small" htmlFor="figma-file">
+                Figma file URL or key
+              </label>
+              <input
+                id="figma-file"
+                className="form-input"
+                name="file"
+                required
+                defaultValue={figma?.defaultFileKey ?? ""}
+                placeholder="https://www.figma.com/file/..."
+              />
+              <label className="small" htmlFor="figma-prototype">
+                Existing prototype URL (optional)
+              </label>
+              <input
+                id="figma-prototype"
+                className="form-input"
+                name="prototype"
+                defaultValue={figma?.defaultPrototypeUrl ?? ""}
+                placeholder="https://www.figma.com/proto/..."
+              />
+              <div>
+                <button className="btn small" type="submit">
+                  Save Figma connection
+                </button>
+              </div>
+            </form>
+          )}
+          {figma && manage && (
+            <form action={disconnectFigma}>
+              <button className="btn secondary small" type="submit">
+                Disconnect Figma
+              </button>
+            </form>
+          )}
         </div>
       </section>
 

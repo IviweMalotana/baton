@@ -1,16 +1,21 @@
 import type { JiraLanguageProfile } from "./jira";
+import type { FigmaProfile } from "./figma";
 import type { RequirementsStyleProfile } from "./style";
-import { readBaselineProfile } from "./runner";
+import { resolveBaselineProfile } from "./runner";
 
 /**
  * The baseline block injected into discovery, BRD, story and planning prompts.
  *
  * It is evidence, not instruction copy: the agents are told to reuse this
  * team's existing structure and vocabulary instead of inventing a new one.
- * Kept bounded so it cannot crowd out the request itself.
+ * Company defaults are layered under project overrides. Kept bounded so it
+ * cannot crowd out the request itself.
  */
-export async function baselinePrompt(companyId: string): Promise<string> {
-  const profile = await readBaselineProfile(companyId);
+export async function baselinePrompt(
+  companyId: string,
+  projectId?: string | null
+): Promise<string> {
+  const profile = await resolveBaselineProfile(companyId, projectId);
   if (!profile) return "";
 
   const design = profile.designSystem as {
@@ -21,6 +26,7 @@ export async function baselinePrompt(companyId: string): Promise<string> {
   };
   const requirements = profile.requirementsStyle as RequirementsStyleProfile;
   const jira = profile.jiraLanguage as JiraLanguageProfile;
+  const figma = profile.figma as FigmaProfile;
   const map = profile.systemMap as {
     routes?: number;
     screens?: number;
@@ -56,6 +62,33 @@ export async function baselinePrompt(companyId: string): Promise<string> {
           .replace(/\s+/g, " ")
           .slice(0, 1600)}`
       );
+    }
+  }
+
+  if (figma?.connected && (figma.components?.length || figma.styles?.length)) {
+    lines.push(
+      `- Figma${figma.fileName ? ` (${figma.fileName})` : ""}: ${
+        figma.components?.length ?? 0
+      } components, ${figma.styles?.length ?? 0} styles, ${
+        figma.screens?.length ?? 0
+      } screens. Reuse these components and styles for new UI.`
+    );
+    if (figma.components?.length) {
+      lines.push(`- Figma components: ${figma.components.slice(0, 24).join(", ")}.`);
+    }
+    if (figma.styles?.length) {
+      lines.push(`- Figma styles: ${figma.styles.slice(0, 24).join(", ")}.`);
+    }
+    if (figma.screens?.length) {
+      lines.push(
+        `- Figma screens: ${figma.screens
+          .slice(0, 20)
+          .map((screen) => screen.name)
+          .join(", ")}.`
+      );
+    }
+    if (figma.prototypeUrl) {
+      lines.push(`- Existing prototype: ${figma.prototypeUrl}`);
     }
   }
 

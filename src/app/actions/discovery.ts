@@ -193,7 +193,7 @@ async function advance(
   const { baselinePrompt } = await import("@/lib/baseline/context");
   const companyContext = [
     await getCompanyContext(companyId),
-    await baselinePrompt(companyId),
+    await baselinePrompt(companyId, request.projectId),
   ]
     .filter(Boolean)
     .join("\n\n");

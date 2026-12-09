@@ -24,11 +24,20 @@ interface BaselineRun {
 }
 
 interface BaselineProfile {
+  projectId: string | null;
   repoFullName: string;
   jiraProjectKey: string | null;
   summary: string;
   updatedAt: string;
   design: { count: number; components: string[] };
+  figma: {
+    connected: boolean;
+    fileName: string | null;
+    components: number;
+    styles: number;
+    screens: number;
+    prototypeUrl: string | null;
+  };
   requirements: { found: number; scenarios: number };
   jira: { project: { key: string; name: string } | null; examples: number };
   map: { routes: number; screens: number; apis: number; entities: number };
@@ -197,9 +206,12 @@ export function BaselineProgress() {
       {profile && run.status === "done" && (
         <div style={{ marginTop: 14 }}>
           <p className="small" style={{ margin: 0 }}>
-            <strong>Learned:</strong> {profile.design.count} design component
+            <strong>Learned:</strong> {profile.design.count} code component
             {profile.design.count === 1 ? "" : "s"} ·{" "}
-            {profile.requirements.found} requirement
+            {profile.figma.connected
+              ? `${profile.figma.components} Figma components, ${profile.figma.styles} styles, ${profile.figma.screens} screens`
+              : "Figma not connected"}{" "}
+            · {profile.requirements.found} requirement
             {profile.requirements.found === 1 ? "" : "s"} ·{" "}
             {profile.map.routes} routes · {profile.map.apis} APIs ·{" "}
             {profile.map.entities} entities
@@ -208,6 +220,13 @@ export function BaselineProgress() {
               : " · Jira not connected"}
             .
           </p>
+          {profile.figma.prototypeUrl && (
+            <p className="small" style={{ marginTop: 6 }}>
+              <a href={profile.figma.prototypeUrl} target="_blank" rel="noreferrer">
+                Open the recorded prototype
+              </a>
+            </p>
+          )}
           {profile.summary && (
             <p className="small muted" style={{ marginTop: 6 }}>
               {profile.summary}

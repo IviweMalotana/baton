@@ -5,6 +5,7 @@ import { extractDesignSystem } from "../agents/design";
 import { seedRequirementsForCompany } from "../requirements/seed";
 import { getFile } from "../github";
 import { learnJira, type JiraLanguageProfile } from "./jira";
+import { learnFigma, type FigmaProfile } from "./figma";
 import { learnRequirementsStyle, type RequirementsStyleProfile } from "./style";
 
 /**
@@ -34,7 +35,8 @@ export interface BaselineStep {
 
 export const BASELINE_STEPS: Array<{ key: string; label: string }> = [
   { key: "scan", label: "Reading the repository" },
-  { key: "design", label: "Learning the design system" },
+  { key: "design", label: "Learning the design system from code" },
+  { key: "figma", label: "Reading the Figma file" },
   { key: "requirements", label: "Reading the requirements corpus" },
   { key: "jira", label: "Learning your Jira language" },
   { key: "style", label: "Recording your house style" },
@@ -52,6 +54,7 @@ export function initialSteps(): BaselineStep[] {
 export interface BaselineOptions {
   repo: string;
   jiraProjectKey?: string | null;
+  projectId?: string | null;
 }
 
 /** Create a run and queue it. The worker reports progress into `stepsJson`. */
@@ -60,16 +63,32 @@ export async function startBaseline(
   options: BaselineOptions
 ) {
   const active = await db.baselineRun.findFirst({
-    where: { companyId, status: { in: ["queued", "running"] } },
+    where: {
+      companyId,
+      projectId: options.projectId ?? null,
+      status: { in: ["queued", "running"] },
+    },
     orderBy: { createdAt: "desc" },
   });
   if (active) return active;
 
+  let repo = options.repo;
+  let jiraProjectKey = options.jiraProjectKey ?? null;
+  if (options.projectId) {
+    const project = await db.project.findUnique({
+      where: { id: options.projectId },
+      select: { repoFullName: true, jiraProjectKey: true },
+    });
+    if (project?.repoFullName) repo = project.repoFullName;
+    if (project?.jiraProjectKey) jiraProjectKey = project.jiraProjectKey;
+  }
+
   const run = await db.baselineRun.create({
     data: {
       companyId,
-      repoFullName: options.repo,
-      jiraProjectKey: options.jiraProjectKey ?? null,
+      projectId: options.projectId ?? null,
+      repoFullName: repo,
+      jiraProjectKey,
       stepsJson: JSON.stringify(initialSteps()),
       status: "queued",
     },
@@ -97,42 +116,108 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
 }
 
 export interface BaselineProfileShape {
+  projectId: string | null;
   repoFullName: string;
   jiraProjectKey: string | null;
   designSystem: Record<string, unknown>;
   requirementsStyle: RequirementsStyleProfile | Record<string, never>;
   jiraLanguage: JiraLanguageProfile | Record<string, never>;
+  figma: FigmaProfile | Record<string, never>;
   systemMap: Record<string, unknown>;
   summary: string;
   updatedAt: string | null;
 }
 
-export async function readBaselineProfile(
-  companyId: string
-): Promise<BaselineProfileShape | null> {
-  const profile = await db.baselineProfile.findUnique({ where: { companyId } });
-  if (!profile) return null;
+function profileShape(profile: {
+  projectId: string | null;
+  repoFullName: string;
+  jiraProjectKey: string | null;
+  designSystemJson: string;
+  requirementsStyleJson: string;
+  jiraLanguageJson: string;
+  figmaJson: string;
+  systemMapJson: string;
+  summary: string;
+  updatedAt: Date;
+}): BaselineProfileShape {
   return {
+    projectId: profile.projectId,
     repoFullName: profile.repoFullName,
     jiraProjectKey: profile.jiraProjectKey,
     designSystem: parseJson(profile.designSystemJson, {}),
     requirementsStyle: parseJson(profile.requirementsStyleJson, {}),
     jiraLanguage: parseJson(profile.jiraLanguageJson, {}),
+    figma: parseJson(profile.figmaJson, {}),
     systemMap: parseJson(profile.systemMapJson, {}),
     summary: profile.summary,
     updatedAt: profile.updatedAt.toISOString(),
   };
 }
 
-export async function latestBaseline(companyId: string) {
+export async function readBaselineProfile(
+  companyId: string,
+  projectId?: string | null
+): Promise<BaselineProfileShape | null> {
+  const profile = await db.baselineProfile.findFirst({
+    where: { companyId, projectId: projectId ?? null },
+  });
+  return profile ? profileShape(profile) : null;
+}
+
+/**
+ * Layered profile: company defaults first, project overrides second. Used by
+ * every prompt so a product can override the shared defaults without copying
+ * the whole profile.
+ */
+export async function resolveBaselineProfile(
+  companyId: string,
+  projectId?: string | null
+): Promise<BaselineProfileShape | null> {
+  const [company, project] = await Promise.all([
+    readBaselineProfile(companyId, null),
+    projectId ? readBaselineProfile(companyId, projectId) : Promise.resolve(null),
+  ]);
+  if (!company && !project) return null;
+  const base = company ?? project!;
+  const override = project;
+  const merge = (key: "designSystem" | "figma" | "systemMap") => ({
+    ...(base[key] ?? {}),
+    ...(override?.[key] ?? {}),
+  });
+  return {
+    projectId: projectId ?? null,
+    repoFullName: override?.repoFullName || base.repoFullName,
+    jiraProjectKey: override?.jiraProjectKey || base.jiraProjectKey,
+    designSystem: merge("designSystem"),
+    requirementsStyle:
+      (override?.requirementsStyle as RequirementsStyleProfile) ||
+      (base.requirementsStyle as RequirementsStyleProfile),
+    jiraLanguage:
+      (override?.jiraLanguage as JiraLanguageProfile) ||
+      (base.jiraLanguage as JiraLanguageProfile),
+    figma: merge("figma") as FigmaProfile,
+    systemMap: merge("systemMap"),
+    summary: [base.summary, override?.summary].filter(Boolean).join(" "),
+    updatedAt: override?.updatedAt ?? base.updatedAt,
+  };
+}
+
+export async function latestBaseline(
+  companyId: string,
+  projectId?: string | null
+) {
   const run = await db.baselineRun.findFirst({
-    where: { companyId },
+    where:
+      projectId === undefined
+        ? { companyId }
+        : { companyId, projectId: projectId ?? null },
     orderBy: { createdAt: "desc" },
   });
   if (!run) return null;
   return {
     id: run.id,
     status: run.status,
+    projectId: run.projectId,
     repoFullName: run.repoFullName,
     jiraProjectKey: run.jiraProjectKey,
     currentStep: run.currentStep,
@@ -174,7 +259,20 @@ export async function runBaselineJob(payload: string): Promise<string> {
     },
   });
   const token = decryptSecret(company?.githubAccessToken);
-  const repo = run.repoFullName || company?.githubDefaultRepo || "";
+  const project = run.projectId
+    ? await db.project.findUnique({
+        where: { id: run.projectId },
+        select: {
+          repoFullName: true,
+          jiraProjectKey: true,
+          figmaFileKey: true,
+          figmaPrototypeUrl: true,
+        },
+      })
+    : null;
+  const repo =
+    run.repoFullName || project?.repoFullName || company?.githubDefaultRepo || "";
+  const jiraProjectKey = run.jiraProjectKey ?? project?.jiraProjectKey ?? null;
 
   const save = async (currentStep: string | null) => {
     const settled = steps.filter(
@@ -230,17 +328,17 @@ export async function runBaselineJob(payload: string): Promise<string> {
   }
 
   // Make sure the scanner has a Project row to attach routes and entities to.
-  let project = await db.project.findFirst({
+  let scanProject = await db.project.findFirst({
     where: { companyId: run.companyId, repoFullName: repo },
     select: { id: true, name: true },
   });
-  if (!project) {
+  if (!scanProject) {
     const base =
       (repo.split("/")[1] ?? "project")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "project";
-    project = await db.project.create({
+    scanProject = await db.project.create({
       data: {
         companyId: run.companyId,
         name: repo.split("/")[1] ?? repo,
@@ -262,6 +360,7 @@ export async function runBaselineJob(payload: string): Promise<string> {
   } | null = null;
   let requirementsStyle: RequirementsStyleProfile | null = null;
   let jiraLanguage: JiraLanguageProfile | null = null;
+  let figma: FigmaProfile | null = null;
   let requirementsResult: { count: number; categories: Record<string, number>; prUrl: string | null } | null =
     null;
 
@@ -315,6 +414,33 @@ export async function runBaselineJob(payload: string): Promise<string> {
   }
 
   try {
+    await set("figma", "running", "Reading components, styles, frames and prototype…");
+    const profile = await learnFigma(
+      run.companyId,
+      project?.figmaFileKey ?? null,
+      project?.figmaPrototypeUrl ?? null
+    );
+    figma = profile;
+    if (!profile.connected) {
+      await set("figma", "skipped", profile.note ?? "Figma is not connected.");
+    } else if (profile.note) {
+      await set("figma", "skipped", profile.note);
+    } else {
+      await set(
+        "figma",
+        "done",
+        `${profile.components?.length ?? 0} components · ${
+          profile.styles?.length ?? 0
+        } styles · ${profile.screens?.length ?? 0} screens${
+          profile.prototypeUrl ? " · prototype linked" : ""
+        }.`
+      );
+    }
+  } catch (error) {
+    await set("figma", "failed", (error as Error).message);
+  }
+
+  try {
     await set("requirements", "running", "Reading source and existing Gherkin…");
     const seeded = await seedRequirementsForCompany({
       companyId: run.companyId,
@@ -337,7 +463,7 @@ export async function runBaselineJob(payload: string): Promise<string> {
 
   try {
     await set("jira", "running", "Reading project metadata and recent issues…");
-    const jira = await learnJira(run.companyId, run.jiraProjectKey);
+    const jira = await learnJira(run.companyId, jiraProjectKey);
     jiraLanguage = jira;
     if (!jira.connected) {
       await set("jira", "skipped", jira.note ?? "Jira is not connected.");
@@ -373,12 +499,17 @@ export async function runBaselineJob(payload: string): Promise<string> {
 
   try {
     await set("summary", "running", "Writing the baseline profile…");
-    const existing = await db.baselineProfile.findUnique({
-      where: { companyId: run.companyId },
+    const existing = await db.baselineProfile.findFirst({
+      where: { companyId: run.companyId, projectId: run.projectId ?? null },
     });
     const summaryParts = [
       `Baseline for ${repo}.`,
       designSystem?.count ? `${designSystem.count} design components recorded.` : "",
+      figma?.components?.length
+        ? `Figma ${figma.fileName ?? ""}: ${figma.components.length} components, ${
+            figma.styles?.length ?? 0
+          } styles, ${figma.screens?.length ?? 0} screens.`
+        : "",
       requirementsResult?.count
         ? `${requirementsResult.count} baseline requirements across ${Object.keys(
             requirementsResult.categories
@@ -392,36 +523,36 @@ export async function runBaselineJob(payload: string): Promise<string> {
         : "",
     ].filter(Boolean);
 
-    await db.baselineProfile.upsert({
-      where: { companyId: run.companyId },
-      create: {
-        companyId: run.companyId,
-        repoFullName: repo,
-        jiraProjectKey: run.jiraProjectKey,
-        designSystemJson: designSystem ? JSON.stringify(designSystem) : "{}",
-        requirementsStyleJson: JSON.stringify(requirementsStyle ?? {}),
-        jiraLanguageJson: JSON.stringify(jiraLanguage ?? {}),
-        systemMapJson: systemMap ? JSON.stringify(systemMap) : "{}",
-        summary: summaryParts.join(" "),
-      },
-      update: {
-        repoFullName: repo,
-        jiraProjectKey: run.jiraProjectKey,
-        designSystemJson: designSystem
-          ? JSON.stringify(designSystem)
-          : existing?.designSystemJson ?? "{}",
-        requirementsStyleJson: requirementsStyle
-          ? JSON.stringify(requirementsStyle)
-          : existing?.requirementsStyleJson ?? "{}",
-        jiraLanguageJson: jiraLanguage
-          ? JSON.stringify(jiraLanguage)
-          : existing?.jiraLanguageJson ?? "{}",
-        systemMapJson: systemMap
-          ? JSON.stringify(systemMap)
-          : existing?.systemMapJson ?? "{}",
-        summary: summaryParts.join(" "),
-      },
-    });
+    const data = {
+      repoFullName: repo,
+      jiraProjectKey,
+      designSystemJson: designSystem
+        ? JSON.stringify(designSystem)
+        : existing?.designSystemJson ?? "{}",
+      requirementsStyleJson: requirementsStyle
+        ? JSON.stringify(requirementsStyle)
+        : existing?.requirementsStyleJson ?? "{}",
+      jiraLanguageJson: jiraLanguage
+        ? JSON.stringify(jiraLanguage)
+        : existing?.jiraLanguageJson ?? "{}",
+      figmaJson: figma ? JSON.stringify(figma) : existing?.figmaJson ?? "{}",
+      systemMapJson: systemMap
+        ? JSON.stringify(systemMap)
+        : existing?.systemMapJson ?? "{}",
+      summary: summaryParts.join(" "),
+    };
+
+    if (existing) {
+      await db.baselineProfile.update({ where: { id: existing.id }, data });
+    } else {
+      await db.baselineProfile.create({
+        data: {
+          companyId: run.companyId,
+          projectId: run.projectId ?? null,
+          ...data,
+        },
+      });
+    }
     await set("summary", "done", "Baseline profile saved. Future briefs and stories will use it.");
   } catch (error) {
     await set("summary", "failed", (error as Error).message);
