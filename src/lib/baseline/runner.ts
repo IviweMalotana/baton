@@ -1,0 +1,453 @@
+import { db } from "../db";
+import { decryptSecret } from "../crypto";
+import { scanRepoBaseline } from "../knowledge/scanner";
+import { extractDesignSystem } from "../agents/design";
+import { seedRequirementsForCompany } from "../requirements/seed";
+import { getFile } from "../github";
+import { learnJira, type JiraLanguageProfile } from "./jira";
+import { learnRequirementsStyle, type RequirementsStyleProfile } from "./style";
+
+/**
+ * The repository/project baseline: one run that reads the existing product and
+ * records what later agents need so they don't start bare.
+ *
+ * Steps are persisted as JSON after each transition, which is what the
+ * onboarding screen polls. A failed step does not throw away the others; the
+ * run ends with the steps that worked and a clear reason for the rest.
+ */
+
+export type BaselineStepStatus =
+  | "pending"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
+
+export interface BaselineStep {
+  key: string;
+  label: string;
+  status: BaselineStepStatus;
+  message?: string;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
+export const BASELINE_STEPS: Array<{ key: string; label: string }> = [
+  { key: "scan", label: "Reading the repository" },
+  { key: "design", label: "Learning the design system" },
+  { key: "requirements", label: "Reading the requirements corpus" },
+  { key: "jira", label: "Learning your Jira language" },
+  { key: "style", label: "Recording your house style" },
+  { key: "summary", label: "Writing the baseline profile" },
+];
+
+export function initialSteps(): BaselineStep[] {
+  return BASELINE_STEPS.map((step) => ({
+    key: step.key,
+    label: step.label,
+    status: "pending",
+  }));
+}
+
+export interface BaselineOptions {
+  repo: string;
+  jiraProjectKey?: string | null;
+}
+
+/** Create a run and queue it. The worker reports progress into `stepsJson`. */
+export async function startBaseline(
+  companyId: string,
+  options: BaselineOptions
+) {
+  const active = await db.baselineRun.findFirst({
+    where: { companyId, status: { in: ["queued", "running"] } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (active) return active;
+
+  const run = await db.baselineRun.create({
+    data: {
+      companyId,
+      repoFullName: options.repo,
+      jiraProjectKey: options.jiraProjectKey ?? null,
+      stepsJson: JSON.stringify(initialSteps()),
+      status: "queued",
+    },
+  });
+  await db.job.create({
+    data: {
+      kind: "baseline",
+      companyId,
+      payload: JSON.stringify({ runId: run.id }),
+    },
+  });
+  // Dynamic import avoids a queue -> baseline -> queue module cycle.
+  const { ensureWorker } = await import("../queue");
+  ensureWorker();
+  return run;
+}
+
+function parseJson<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export interface BaselineProfileShape {
+  repoFullName: string;
+  jiraProjectKey: string | null;
+  designSystem: Record<string, unknown>;
+  requirementsStyle: RequirementsStyleProfile | Record<string, never>;
+  jiraLanguage: JiraLanguageProfile | Record<string, never>;
+  systemMap: Record<string, unknown>;
+  summary: string;
+  updatedAt: string | null;
+}
+
+export async function readBaselineProfile(
+  companyId: string
+): Promise<BaselineProfileShape | null> {
+  const profile = await db.baselineProfile.findUnique({ where: { companyId } });
+  if (!profile) return null;
+  return {
+    repoFullName: profile.repoFullName,
+    jiraProjectKey: profile.jiraProjectKey,
+    designSystem: parseJson(profile.designSystemJson, {}),
+    requirementsStyle: parseJson(profile.requirementsStyleJson, {}),
+    jiraLanguage: parseJson(profile.jiraLanguageJson, {}),
+    systemMap: parseJson(profile.systemMapJson, {}),
+    summary: profile.summary,
+    updatedAt: profile.updatedAt.toISOString(),
+  };
+}
+
+export async function latestBaseline(companyId: string) {
+  const run = await db.baselineRun.findFirst({
+    where: { companyId },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!run) return null;
+  return {
+    id: run.id,
+    status: run.status,
+    repoFullName: run.repoFullName,
+    jiraProjectKey: run.jiraProjectKey,
+    currentStep: run.currentStep,
+    progress: run.progress,
+    steps: parseJson<BaselineStep[]>(run.stepsJson, []),
+    error: run.error,
+    startedAt: run.startedAt?.toISOString() ?? null,
+    finishedAt: run.finishedAt?.toISOString() ?? null,
+    createdAt: run.createdAt.toISOString(),
+  };
+}
+
+export async function runBaselineJob(payload: string): Promise<string> {
+  const { runId } = parseJson<{ runId?: string }>(payload, {});
+  if (!runId) throw new Error("baseline job has no run id");
+
+  const run = await db.baselineRun.findUnique({ where: { id: runId } });
+  if (!run) throw new Error("baseline run not found");
+
+  const steps = parseJson<BaselineStep[]>(run.stepsJson, initialSteps());
+  const startedAt = new Date();
+  await db.baselineRun.update({
+    where: { id: run.id },
+    data: {
+      status: "running",
+      startedAt,
+      currentStep: null,
+      error: null,
+      stepsJson: JSON.stringify(steps),
+    },
+  });
+
+  const company = await db.company.findUnique({
+    where: { id: run.companyId },
+    select: {
+      githubConnected: true,
+      githubAccessToken: true,
+      githubDefaultRepo: true,
+    },
+  });
+  const token = decryptSecret(company?.githubAccessToken);
+  const repo = run.repoFullName || company?.githubDefaultRepo || "";
+
+  const save = async (currentStep: string | null) => {
+    const settled = steps.filter(
+      (step) => step.status === "done" || step.status === "failed" || step.status === "skipped"
+    ).length;
+    await db.baselineRun.update({
+      where: { id: run.id },
+      data: {
+        stepsJson: JSON.stringify(steps),
+        currentStep,
+        progress: Math.round((settled / steps.length) * 100),
+      },
+    });
+  };
+
+  const set = async (
+    key: string,
+    status: BaselineStepStatus,
+    message?: string
+  ) => {
+    const step = steps.find((item) => item.key === key);
+    if (!step) return;
+    step.status = status;
+    step.message = message;
+    if (status === "running") step.startedAt = new Date().toISOString();
+    if (status !== "running" && !step.finishedAt) {
+      step.finishedAt = new Date().toISOString();
+    }
+    await save(status === "running" ? key : null);
+  };
+
+  if (!company?.githubConnected || !token || !repo) {
+    await set("scan", "failed", "Connect GitHub and choose a default repository first.");
+    for (const step of steps) {
+      if (step.key !== "scan" && step.status === "pending") {
+        step.status = "skipped";
+        step.message = "Skipped because the repository is not connected.";
+        step.finishedAt = new Date().toISOString();
+      }
+    }
+    await save(null);
+    await db.baselineRun.update({
+      where: { id: run.id },
+      data: {
+        status: "failed",
+        error: "Connect GitHub and choose a default repository first.",
+        finishedAt: new Date(),
+        progress: 100,
+        stepsJson: JSON.stringify(steps),
+      },
+    });
+    return JSON.stringify({ runId: run.id, ok: false });
+  }
+
+  // Make sure the scanner has a Project row to attach routes and entities to.
+  let project = await db.project.findFirst({
+    where: { companyId: run.companyId, repoFullName: repo },
+    select: { id: true, name: true },
+  });
+  if (!project) {
+    const base =
+      (repo.split("/")[1] ?? "project")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "project";
+    project = await db.project.create({
+      data: {
+        companyId: run.companyId,
+        name: repo.split("/")[1] ?? repo,
+        slug: `${base}-${run.id.slice(0, 6)}`,
+        repoFullName: repo,
+        jiraProjectKey: run.jiraProjectKey,
+      },
+      select: { id: true, name: true },
+    });
+  }
+
+  let systemMap: Awaited<ReturnType<typeof scanRepoBaseline>> | null = null;
+  let designSystem: {
+    count: number;
+    components: string[];
+    prUrl: string | null;
+    branch: string;
+    doc?: string;
+  } | null = null;
+  let requirementsStyle: RequirementsStyleProfile | null = null;
+  let jiraLanguage: JiraLanguageProfile | null = null;
+  let requirementsResult: { count: number; categories: Record<string, number>; prUrl: string | null } | null =
+    null;
+
+  try {
+    await set("scan", "running", "Reading routes, screens, APIs, components and entities…");
+    const scanned = await scanRepoBaseline({
+      client: { token, repo },
+      companyId: run.companyId,
+      repoFullName: repo,
+    });
+    systemMap = scanned;
+    await set(
+      "scan",
+      "done",
+      `${scanned.routes} routes · ${scanned.screens} screens · ${scanned.apis} APIs · ${scanned.components} components · ${scanned.entities} entities.`
+    );
+  } catch (error) {
+    await set("scan", "failed", (error as Error).message);
+  }
+
+  try {
+    await set("design", "running", "Reading CSS, components and page markup…");
+    const design = await extractDesignSystem({
+      companyId: run.companyId,
+      repo,
+      token,
+    });
+    designSystem = {
+      count: design.count,
+      components: design.components,
+      prUrl: design.prUrl,
+      branch: design.branch,
+    };
+    try {
+      const doc = await getFile(
+        { token, repo },
+        "design/components.md",
+        design.branch
+      );
+      if (doc) designSystem.doc = doc.contents.slice(0, 8000);
+    } catch {
+      // The PR is the source of truth; a missing doc must not fail the step.
+    }
+    await set(
+      "design",
+      "done",
+      `${design.count} component(s) recorded${design.prUrl ? " · design PR opened" : ""}.`
+    );
+  } catch (error) {
+    await set("design", "failed", (error as Error).message);
+  }
+
+  try {
+    await set("requirements", "running", "Reading source and existing Gherkin…");
+    const seeded = await seedRequirementsForCompany({
+      companyId: run.companyId,
+      repo,
+      token,
+    });
+    requirementsResult = {
+      count: seeded.count,
+      categories: seeded.categories,
+      prUrl: seeded.prUrl,
+    };
+    await set(
+      "requirements",
+      "done",
+      `${seeded.count} baseline requirement(s)${seeded.prUrl ? " · seed PR opened" : ""}.`
+    );
+  } catch (error) {
+    await set("requirements", "failed", (error as Error).message);
+  }
+
+  try {
+    await set("jira", "running", "Reading project metadata and recent issues…");
+    const jira = await learnJira(run.companyId, run.jiraProjectKey);
+    jiraLanguage = jira;
+    if (!jira.connected) {
+      await set("jira", "skipped", jira.note ?? "Jira is not connected.");
+    } else if (jira.note) {
+      await set("jira", "skipped", jira.note);
+    } else {
+      await set(
+        "jira",
+        "done",
+        `${jira.project?.key ?? "Jira"} · ${jira.issueTypes?.length ?? 0} issue types · ${jira.examples?.length ?? 0} examples read.`
+      );
+    }
+  } catch (error) {
+    await set("jira", "failed", (error as Error).message);
+  }
+
+  try {
+    await set("style", "running", "Reading the existing .feature files…");
+    const style = await learnRequirementsStyle({ repo, token });
+    requirementsStyle = style;
+    if (style.found === 0) {
+      await set("style", "skipped", style.note ?? "No requirements corpus found yet.");
+    } else {
+      await set(
+        "style",
+        "done",
+        `${style.found} feature(s) · ${style.scenarios} scenario(s) · ${style.tags.length} tag pattern(s).`
+      );
+    }
+  } catch (error) {
+    await set("style", "failed", (error as Error).message);
+  }
+
+  try {
+    await set("summary", "running", "Writing the baseline profile…");
+    const existing = await db.baselineProfile.findUnique({
+      where: { companyId: run.companyId },
+    });
+    const summaryParts = [
+      `Baseline for ${repo}.`,
+      designSystem?.count ? `${designSystem.count} design components recorded.` : "",
+      requirementsResult?.count
+        ? `${requirementsResult.count} baseline requirements across ${Object.keys(
+            requirementsResult.categories
+          ).join(", ")}.`
+        : "",
+      jiraLanguage?.project
+        ? `Jira ${jiraLanguage.project.key} read; ${jiraLanguage.examples?.length ?? 0} example issues retained.`
+        : "Jira not connected or not readable.",
+      systemMap
+        ? `${systemMap.routes} routes, ${systemMap.apis} APIs, ${systemMap.entities} entities indexed.`
+        : "",
+    ].filter(Boolean);
+
+    await db.baselineProfile.upsert({
+      where: { companyId: run.companyId },
+      create: {
+        companyId: run.companyId,
+        repoFullName: repo,
+        jiraProjectKey: run.jiraProjectKey,
+        designSystemJson: designSystem ? JSON.stringify(designSystem) : "{}",
+        requirementsStyleJson: JSON.stringify(requirementsStyle ?? {}),
+        jiraLanguageJson: JSON.stringify(jiraLanguage ?? {}),
+        systemMapJson: systemMap ? JSON.stringify(systemMap) : "{}",
+        summary: summaryParts.join(" "),
+      },
+      update: {
+        repoFullName: repo,
+        jiraProjectKey: run.jiraProjectKey,
+        designSystemJson: designSystem
+          ? JSON.stringify(designSystem)
+          : existing?.designSystemJson ?? "{}",
+        requirementsStyleJson: requirementsStyle
+          ? JSON.stringify(requirementsStyle)
+          : existing?.requirementsStyleJson ?? "{}",
+        jiraLanguageJson: jiraLanguage
+          ? JSON.stringify(jiraLanguage)
+          : existing?.jiraLanguageJson ?? "{}",
+        systemMapJson: systemMap
+          ? JSON.stringify(systemMap)
+          : existing?.systemMapJson ?? "{}",
+        summary: summaryParts.join(" "),
+      },
+    });
+    await set("summary", "done", "Baseline profile saved. Future briefs and stories will use it.");
+  } catch (error) {
+    await set("summary", "failed", (error as Error).message);
+  }
+
+  const failed = steps.filter((step) => step.status === "failed");
+  const done = steps.filter((step) => step.status === "done");
+  const status = failed.length > 0 && done.length === 0 ? "failed" : "done";
+
+  await db.baselineRun.update({
+    where: { id: run.id },
+    data: {
+      status,
+      currentStep: null,
+      progress: 100,
+      error: failed.length
+        ? failed.map((step) => `${step.label}: ${step.message}`).join(" | ").slice(0, 500)
+        : null,
+      finishedAt: new Date(),
+      stepsJson: JSON.stringify(steps),
+    },
+  });
+
+  return JSON.stringify({
+    runId: run.id,
+    ok: status === "done",
+    failed: failed.map((step) => step.key),
+  });
+}

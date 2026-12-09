@@ -340,6 +340,7 @@ export async function runStories(
           "Indexed codebase (the only code you may reference):",
           codebaseContextText(context),
           "",
+          ctx.baseline ? `Existing product style and conventions (follow them):\n${ctx.baseline}` : "",
           "Write the stories.",
         ].join("\n"),
         maxTokens: 2600,

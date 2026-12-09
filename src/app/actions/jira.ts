@@ -42,6 +42,30 @@ export async function connectJira(formData: FormData): Promise<void> {
     update: { baseUrl, email, apiTokenCipher: cipher },
   });
 
+  // If the repo is already connected, refresh the baseline so the new Jira
+  // language is learned in the same run the user is watching.
+  try {
+    const company = await db.company.findUnique({
+      where: { id: user.companyId },
+      select: { githubConnected: true, githubDefaultRepo: true },
+    });
+    if (company?.githubConnected && company.githubDefaultRepo) {
+      const project = await db.project.findFirst({
+        where: { companyId: user.companyId, repoFullName: company.githubDefaultRepo },
+        select: { jiraProjectKey: true },
+      });
+      const { startBaseline } = await import("@/lib/baseline/runner");
+      await startBaseline(user.companyId, {
+        repo: company.githubDefaultRepo,
+        jiraProjectKey: project?.jiraProjectKey ?? null,
+      });
+      revalidatePath("/connections");
+    }
+  } catch {
+    // The Jira connection is already saved; a baseline start failure must not
+    // undo it. The user can run the baseline from Connections.
+  }
+
   revalidatePath("/integrations");
   redirect("/integrations");
 }

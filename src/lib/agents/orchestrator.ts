@@ -72,9 +72,11 @@ export async function buildContext(request: Request): Promise<AgentContext> {
     request.repoFullName && connected.has(request.repoFullName)
       ? request.repoFullName
       : company?.githubDefaultRepo ?? null;
+  const { baselinePrompt } = await import("../baseline/context");
   return {
     request,
     repo,
+    baseline: await baselinePrompt(request.companyId),
     appBaseUrl: company?.appBaseUrl ?? null,
     previewUrlTemplate: company?.previewUrlTemplate ?? null,
     appLoginPath: company?.appLoginPath ?? null,
@@ -157,7 +159,11 @@ export async function runToApproval(requestId: string): Promise<void> {
     await logEvent(requestId, "brd", "BRD agent started.");
     const { getCompanyContext } = await import("../knowledge/context");
     const companyContext = await getCompanyContext(request.companyId);
-    const brd = await runBrd(ctx, ux, companyContext);
+    const brd = await runBrd(
+      ctx,
+      ux,
+      [companyContext, ctx.baseline].filter(Boolean).join("\n\n")
+    );
     await db.brd.upsert({
       where: { requestId },
       create: {

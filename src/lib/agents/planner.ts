@@ -51,6 +51,8 @@ Company writing style:
 ${writingStyle}
 """
 
+${ctx.baseline ? `Existing product style and conventions (follow them):\n"""\n${ctx.baseline}\n"""\n` : ""}
+
 Approved acceptance criteria:
 ${brd.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 

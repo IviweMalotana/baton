@@ -98,6 +98,8 @@ model Company {
   releases           Release[]
   stakeholderLinks   StakeholderLink[]
   assets             CompanyAsset[]
+  baselineRuns       BaselineRun[]
+  baselineProfile    BaselineProfile?
 }
 
 // ---------------------------------------------------------------------------
@@ -1083,4 +1085,44 @@ model ProductSnapshot {
 
   @@unique([product, day])
   @@index([day])
+}
+
+// One run of the repository/project baseline. Steps are stored as JSON so the
+// onboarding screen can show "reading repo", "learning design", "learning Jira"
+// and so on while the job runs. A run is company-scoped and writes against the
+// company's default repository (or the repo in the payload).
+model BaselineRun {
+  id             String    @id @default(cuid())
+  companyId      String
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  repoFullName   String    @default("")
+  jiraProjectKey String?
+  status         String    @default("queued") // queued | running | done | failed
+  currentStep    String?
+  progress       Int       @default(0)
+  stepsJson      String    @default("[]")
+  error          String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([companyId, createdAt])
+}
+
+// What the baseline learned about this workspace. The profile is injected into
+// later discovery/BRD/story prompts so Baton writes in the team's language
+// instead of starting bare.
+model BaselineProfile {
+  id                    String   @id @default(cuid())
+  companyId             String   @unique
+  company               Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  repoFullName          String   @default("")
+  jiraProjectKey        String?
+  designSystemJson      String   @default("{}")
+  requirementsStyleJson String   @default("{}")
+  jiraLanguageJson      String   @default("{}")
+  systemMapJson         String   @default("{}")
+  summary               String   @default("")
+  updatedAt             DateTime @updatedAt
 }

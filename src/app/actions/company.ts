@@ -16,6 +16,7 @@ import {
 } from "@/lib/repos";
 import { listUserRepos } from "@/lib/github";
 import { enqueue } from "@/lib/queue";
+import { startBaseline } from "@/lib/baseline/runner";
 import {
   AI_PROVIDERS,
   isHttpUrl,
@@ -445,12 +446,18 @@ export async function scanCodebase(): Promise<void> {
     where: { id: user.companyId },
     select: { githubConnected: true, githubDefaultRepo: true },
   });
-  if (!company?.githubConnected) {
+  if (!company?.githubConnected || !company.githubDefaultRepo) {
     redirect("/connections?scan=not-connected");
   }
 
-  await enqueue("extract_design", user.companyId);
-  await enqueue("seed_requirements", user.companyId);
+  const project = await db.project.findFirst({
+    where: { companyId: user.companyId, repoFullName: company.githubDefaultRepo },
+    select: { jiraProjectKey: true },
+  });
+  await startBaseline(user.companyId, {
+    repo: company.githubDefaultRepo,
+    jiraProjectKey: project?.jiraProjectKey ?? null,
+  });
   revalidatePath("/connections");
   redirect("/connections?scan=started");
 }

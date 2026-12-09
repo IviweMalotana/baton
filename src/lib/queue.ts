@@ -7,6 +7,7 @@ import { extractDesignSystem } from "./agents/design";
 import { runValidationRun } from "./agents/validation";
 import { runPromptRun } from "./agents/prompt";
 import { scanRepoBaseline } from "./knowledge/scanner";
+import { runBaselineJob } from "./baseline/runner";
 import { decryptSecret } from "./crypto";
 import { MAX_ATTEMPTS, retryDecision } from "./queue-policy";
 import { withAiUsage } from "./ai/usage";
@@ -28,6 +29,7 @@ export type JobKind =
   | "after_approval"
   | "seed_requirements"
   | "extract_design"
+  | "baseline"
   | "validate"
   | "prompt";
 
@@ -122,6 +124,7 @@ async function loop(): Promise<void> {
           else if (job.kind === "after_approval") await runAfterApproval(job.requestId);
           else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
           else if (job.kind === "extract_design") result = await runDesignJob(job.companyId);
+          else if (job.kind === "baseline") result = await runBaselineJob(job.payload ?? "");
           else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
           else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
         }

@@ -3,8 +3,10 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { can } from "@/lib/auth";
 import { deleteProject } from "@/app/actions/projects";
+import { startBaselineAction } from "@/app/actions/baseline";
 import { CompanyJobButton } from "@/components/CompanyJobForms";
 import { CreateProjectForm, EditProjectForm } from "@/components/ProjectForms";
+import { BaselineProgress } from "@/components/BaselineProgress";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +81,33 @@ export default async function ProjectsPage() {
           Living requirements
         </Link>
       </header>
+
+      <section className="panel" style={{ marginBottom: 14 }}>
+        <div className="panel-head">
+          <h2>Full baseline</h2>
+          <span className="badge">Learn first</span>
+        </div>
+        <div className="panel-body stack">
+          <p className="small muted" style={{ margin: 0 }}>
+            Run this once after connecting the repo and Jira. Baton reads the
+            codebase, design system, existing requirements and Jira language,
+            then writes the profile every later brief and story uses.
+          </p>
+          <BaselineProgress />
+          {githubReady && canRun && (
+            <form action={startBaselineAction}>
+              <button className="btn small" type="submit">
+                Run full baseline
+              </button>
+            </form>
+          )}
+          {!githubReady && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Connect GitHub and choose a default repository first.
+            </p>
+          )}
+        </div>
+      </section>
 
       <section className="panel">
         <div className="panel-head">

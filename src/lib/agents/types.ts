@@ -40,6 +40,8 @@ export interface AgentContext {
   methodology?: ResolvedMethodology;
   /** Company tone, person, length, terms and sample voice. */
   writingStyle?: ResolvedWritingStyle;
+  /** What the repo/Jira baseline learned about this team; injected into prompts. */
+  baseline?: string;
   /** JSON `Company.modelRouting`, so role-based agents can pick their model. */
   modelRouting?: string | null;
   /**

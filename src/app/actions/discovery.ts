@@ -190,7 +190,13 @@ async function advance(
     },
   });
   const { getCompanyContext } = await import("@/lib/knowledge/context");
-  const companyContext = await getCompanyContext(companyId);
+  const { baselinePrompt } = await import("@/lib/baseline/context");
+  const companyContext = [
+    await getCompanyContext(companyId),
+    await baselinePrompt(companyId),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const methodology = resolveMethodology(
     parseMethodologySelection(company?.methodologyConfig)
   );

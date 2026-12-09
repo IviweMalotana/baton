@@ -25,6 +25,13 @@ export interface JiraProjectSummary {
   projectTypeKey: string;
 }
 
+export interface JiraField {
+  id: string;
+  name: string;
+  custom: boolean;
+  schema?: { type?: string; items?: string; custom?: string };
+}
+
 export interface JiraIssueSummary {
   key: string;
   issueType: string;
@@ -108,6 +115,13 @@ export async function listProjects(
     "/rest/api/3/project/search?orderBy=name"
   );
   return page.values ?? [];
+}
+
+/** Field metadata, used to find the story-point and acceptance-criteria fields. */
+export async function listFields(
+  cfg: JiraConnectionConfig
+): Promise<JiraField[]> {
+  return get<JiraField[]>(cfg, "/rest/api/3/field");
 }
 
 /**

@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { features } from "@/lib/env";
 import { can } from "@/lib/auth";
 import { disconnectGithub, scanCodebase } from "@/app/actions/company";
+import { startBaselineAction } from "@/app/actions/baseline";
 import { ConnectGithubButton } from "@/components/ConnectGithubButton";
+import { BaselineProgress } from "@/components/BaselineProgress";
 
 export const dynamic = "force-dynamic";
 
@@ -52,10 +54,12 @@ export default async function ConnectionsPage({
         <div className="panel-body stack">
           <p className="small muted">
             Baton reads the repository, indexes its components, routes and data,
-            and uses that index to size stories before development.
+            learns the design system and the existing requirements, and (when
+            connected) the Jira language — so later briefs and stories start
+            from how this team already works.
           </p>
           {searchParams?.scan === "started" && (
-            <p className="small">Indexing started. Stories will be grounded in the code.</p>
+            <p className="small">Baseline started. Progress is below; this can take a few minutes.</p>
           )}
           {searchParams?.scan === "not-connected" && (
             <p className="small">Connect GitHub first.</p>
@@ -70,7 +74,7 @@ export default async function ConnectionsPage({
                 {manage && (
                   <form action={scanCodebase}>
                     <button className="btn small" type="submit">
-                      Scan codebase
+                      Run baseline
                     </button>
                   </form>
                 )}
@@ -103,6 +107,33 @@ export default async function ConnectionsPage({
                 </p>
               )}
             </>
+          )}
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 14 }}>
+        <div className="panel-head">
+          <h2>Baseline</h2>
+          <span className="badge">Learn first</span>
+        </div>
+        <div className="panel-body stack">
+          <p className="small muted" style={{ margin: 0 }}>
+            Baton reads the repository, its design system, the existing
+            requirements corpus and the Jira language once, before the first
+            request. You can leave this page while it runs.
+          </p>
+          <BaselineProgress />
+          {manage && githubConnected && (
+            <form action={startBaselineAction}>
+              <button className="btn small" type="submit">
+                Run full baseline
+              </button>
+            </form>
+          )}
+          {!githubConnected && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Connect GitHub first. The baseline needs a repository to read.
+            </p>
           )}
         </div>
       </section>
