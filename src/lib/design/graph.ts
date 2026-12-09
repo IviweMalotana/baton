@@ -109,7 +109,9 @@ export async function buildDesignGraph(
 export function graphHash(graph: DesignGraph): string {
   // Pure, deterministic hash (FNV-1a x2) so this module stays safe in every
   // bundle. It is an identity for "did the graph change", not a security hash.
-  const text = JSON.stringify(graph);
+  // The capture time is excluded so an unchanged scan keeps the same version.
+  const { capturedAt: _capturedAt, ...stable } = graph;
+  const text = JSON.stringify(stable);
   let a = 0x811c9dc5;
   let b = 0x01000193;
   for (let i = 0; i < text.length; i += 1) {
