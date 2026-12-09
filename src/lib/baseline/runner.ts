@@ -381,6 +381,21 @@ export async function runBaselineJob(payload: string): Promise<string> {
     await set("scan", "failed", (error as Error).message);
   }
 
+  let designVersionId: string | null = null;
+  try {
+    const { recordDesignVersion } = await import("../design/graph");
+    const recorded = await recordDesignVersion({
+      companyId: run.companyId,
+      projectId: scanProject.id,
+      repo,
+    });
+    designVersionId = recorded.version.id;
+  } catch (error) {
+    // The design graph is a snapshot of the scan; a failure must not lose the
+    // scan itself. It will be retried on the next baseline.
+    console.warn("[baseline] design version failed:", (error as Error).message);
+  }
+
   try {
     await set("design", "running", "Reading CSS, components and page markup…");
     const design = await extractDesignSystem({
@@ -504,6 +519,9 @@ export async function runBaselineJob(payload: string): Promise<string> {
     });
     const summaryParts = [
       `Baseline for ${repo}.`,
+      designVersionId
+        ? `Design version ${designVersionId.slice(0, 8)} recorded from the code.`
+        : "",
       designSystem?.count ? `${designSystem.count} design components recorded.` : "",
       figma?.components?.length
         ? `Figma ${figma.fileName ?? ""}: ${figma.components.length} components, ${

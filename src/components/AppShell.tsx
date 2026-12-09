@@ -8,6 +8,7 @@ import { APP_NAME } from "@/lib/brand";
 
 const NAV = [
   { href: "/dashboard", label: "Home" },
+  { href: "/design", label: "Design" },
   { href: "/activity", label: "Activity" },
   { href: "/settings", label: "Settings" },
 ] as const;

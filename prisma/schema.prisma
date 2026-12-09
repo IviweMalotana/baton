@@ -101,6 +101,7 @@ model Company {
   assets             CompanyAsset[]
   baselineRuns       BaselineRun[]
   baselineProfiles   BaselineProfile[]
+  designVersions     DesignVersion[]
 }
 
 // ---------------------------------------------------------------------------
@@ -221,6 +222,7 @@ model Project {
   requests      Request[]
   baselineRuns  BaselineRun[]
   baselineProfiles BaselineProfile[]
+  designVersions DesignVersion[]
 
   @@unique([companyId, slug])
   @@index([companyId])
@@ -1151,4 +1153,25 @@ model FigmaConnection {
   defaultPrototypeUrl String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+}
+
+// An immutable, code-derived design truth at a point in time. The graph is a
+// snapshot of screens, routes, components, entities and APIs; the hash makes
+// identical scans idempotent. There is no manual editor: a new version comes
+// from code changes (baseline) and, later, from a user story proposal.
+model DesignVersion {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  commitSha  String?
+  label      String   @default("")
+  source     String   @default("code") // code | proposal
+  graphJson  String   @default("{}")
+  hash       String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([projectId, createdAt])
 }
