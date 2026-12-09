@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
+import { db } from "@/lib/db";
 import { DesignPrototype } from "@/components/DesignPrototype";
 import {
   designVersionById,
@@ -25,15 +26,52 @@ export default async function DesignPage({
   searchParams?: { version?: string };
 }) {
   const user = await requireUser();
-  const [requested, latest, history] = await Promise.all([
+  const [requested, latest, history, proposalRows] = await Promise.all([
     searchParams?.version
       ? designVersionById(user.companyId, searchParams.version)
       : Promise.resolve(null),
     latestDesignVersion(user.companyId),
     designVersionHistory(user.companyId),
+    db.designProposal.findMany({
+      where: { companyId: user.companyId },
+      orderBy: { updatedAt: "desc" },
+      take: 25,
+      select: {
+        id: true,
+        requestId: true,
+        status: true,
+        version: true,
+        summary: true,
+        diffJson: true,
+        model: true,
+        baseVersionId: true,
+        createdAt: true,
+        request: { select: { title: true } },
+      },
+    }),
   ]);
   const version = requested ?? latest;
   const graph = version?.graph ?? null;
+
+  // One row per request: the latest proposal is the live proposed truth.
+  const seenRequests = new Set<string>();
+  const proposals = proposalRows
+    .filter((proposal) => {
+      if (seenRequests.has(proposal.requestId)) return false;
+      seenRequests.add(proposal.requestId);
+      return true;
+    })
+    .slice(0, 8)
+    .map((proposal) => {
+      let changes = 0;
+      try {
+        const parsed = JSON.parse(proposal.diffJson) as unknown;
+        changes = Array.isArray(parsed) ? parsed.length : 0;
+      } catch {
+        changes = 0;
+      }
+      return { ...proposal, changes };
+    });
 
   return (
     <div className="page">
@@ -229,6 +267,67 @@ export default async function DesignPage({
           </section>
         </>
       )}
+
+      <section className="panel" style={{ marginTop: 14 }}>
+        <div className="panel-head">
+          <div>
+            <h2>Proposals</h2>
+            <p className="small muted" style={{ margin: 0 }}>
+              Proposed truth per request, generated from the request text on top
+              of a code version. No manual design editing.
+            </p>
+          </div>
+          <span className="badge">{proposals.length}</span>
+        </div>
+        <div style={{ overflowX: "auto" }}>
+          {proposals.length === 0 ? (
+            <div className="panel-body">
+              <p className="small muted" style={{ margin: 0 }}>
+                No proposals yet. One is generated when a request's BRD is ready.
+              </p>
+            </div>
+          ) : (
+            <table className="audit-table">
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>Proposal</th>
+                  <th>Changes</th>
+                  <th>Base</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {proposals.map((proposal) => (
+                  <tr key={proposal.id}>
+                    <td>
+                      <Link href={`/requests/${proposal.requestId}`}>
+                        {proposal.request.title}
+                      </Link>
+                    </td>
+                    <td className="small">
+                      {proposal.status} · v{proposal.version}
+                    </td>
+                    <td className="small">{proposal.changes}</td>
+                    <td className="small">
+                      {proposal.baseVersionId ? (
+                        <Link href={`/design?version=${proposal.baseVersionId}`}>
+                          {proposal.baseVersionId.slice(0, 8)}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="small">
+                      {proposal.model === "fallback" ? "deterministic" : "model"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
 
       <section className="panel" style={{ marginTop: 14 }}>
         <div className="panel-head">
