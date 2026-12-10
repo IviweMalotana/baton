@@ -867,6 +867,9 @@ model AuditEvent {
   action     String // login.succeeded | role.changed | export.requested | deletion.requested | ...
   target     String?
   metadata   String   @default("{}")
+  // Hash chain: hash = sha256(prevHash + payload). Empty on legacy rows.
+  prevHash   String   @default("")
+  hash       String   @default("")
   createdAt  DateTime @default(now())
 
   @@index([companyId, createdAt])

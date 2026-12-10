@@ -21,7 +21,7 @@ runtime verification unless it says so.
 | B-10 | Flat session lifecycle | 7-day absolute expiry plus a 12-hour idle timeout refreshed by middleware; `__Host-` cookie names in production (legacy names still read so sessions survive the switch); `iss`/`aud` on new tokens; role changes and member removal bump `sessionVersion`, invalidating existing sessions. |
 | B-12 | No central CSRF/Origin check | Middleware rejects state-changing requests whose `Origin` host differs from the request host, for custom route handlers as well as pages. Webhooks (identified by their signature headers) and non-browser clients without `Origin` are unaffected. |
 | B-15 | Container ran as root | The image now runs as the Playwright image's `pwuser`; Chromium already launches with `--no-sandbox`. |
-| B-18 (partial) | No alerting on sensitive actions | Paystack amount/currency mismatches now write a `billing.mismatch` audit event, and MFA failures/lockouts are audited. Hash-chained audit storage is still deferred. |
+| B-18 | Audit trail was editable | Rows are now hash-chained (`hash = sha256(prevHash + payload)`) and appends are serialised per process. `verifyAuditChain()` recomputes the chain; editing or deleting a hashed row breaks verification. Paystack mismatches and MFA failures also write events. |
 | B-22 (partial) | No dependency gate | CI prints a production audit at high severity (non-blocking until Next is upgraded) and Dependabot is configured, with Next/React grouped into one PR. |
 | B-24 | Console host defaulted to a real domain | The default is empty and `CONSOLE_HOST` is now set explicitly on Railway, so a missing value cannot silently expose the host. |
 
@@ -36,7 +36,7 @@ lock), plus the existing auth/security suites.
 | B-05 | The finding assumes the agent writes code and opens PRs. That path is **not reachable**: Baton stops at `READY_FOR_DEV` in `runAfterApproval`, and `runBuilder` is imported but never invoked. Ingestion hardening (provenance, delimiter wrapping, diff gate) is still worth doing if code writing is ever re-enabled; until then the exposure is prompt quality, not repository compromise. |
 | B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Needs a Redis/Upstash instance; the limiter is written so it can be swapped without touching call sites. |
 | B-13 | Postgres row-level security. Requires a session-variable layer around every query; the documentation should stop claiming RLS until it exists. |
-| B-18 | Tamper-evident audit storage (hash chain or external sink). Alerting for billing/MFA is done; the trail itself is still editable by anyone with DB access. |
+| B-18 | Tamper-evident audit storage is now in place; external streaming/alerting beyond billing and MFA is still open. |
 | B-19/20/21/23 | Hygiene batch. B-21 adds COOP and `X-Permitted-Cross-Domain-Policies` now; a nonce-based `script-src` should land with the Next upgrade because Next 14's CSP-nonce support has its own advisory. |
 
 ## Verification performed
