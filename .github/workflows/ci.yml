@@ -27,11 +27,10 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
-      # Visibility for new advisories. Non-blocking while the Next.js major
-      # upgrade is outstanding; make it blocking once that lands.
+      # Blocking: the Next 16 upgrade cleared the advisory backlog. Keep this
+      # failing the build so a new high/critical cannot reach production.
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
 
       - name: Typecheck
         run: npx tsc --noEmit

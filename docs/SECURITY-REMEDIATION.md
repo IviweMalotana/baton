@@ -10,7 +10,7 @@ runtime verification unless it says so.
 | B-01 | `AUTH_SECRET` defaulted to a public string | The public fallback is gone. Production boot (`src/instrumentation.ts` → `assertProductionSecrets`) refuses to start when `AUTH_SECRET` is missing or under 32 characters. At-rest secrets moved to a versioned key: `enc:v2:` derives from `ENCRYPTION_KEY` when set (otherwise `AUTH_SECRET` with a distinct label); `enc:v1:` still decrypts, so existing tokens keep working. |
 | B-02 | Public demo login with known credentials | `demoEnabled()` gates the demo: on outside production, off in production unless `DEMO_MODE=1`. `enterDemo`, demo sign-in, the demo seed and every demo button (landing, login, register) honour it. |
 | B-03 | SSO tickets were replayable and auto-promoted admins | Tickets carry a `jti`, claimed atomically in `SsoRedemption` before a session is created (legacy tickets are claimed by their own digest). TTL is 60s, future-`iat` tolerance is 10s. A product-specific secret (`CONSOLE_SSO_SECRET_BATON`) is preferred. Redemption no longer promotes an arbitrary account: only an existing platform admin or an email in `PLATFORM_ADMIN_EMAILS` may arrive, and the destructive membership deletion is gone. Every redemption is audited with jti, IP and user agent. |
-| B-04 (partial) | Dependency advisories | `nanoid`, `source-map-js` patched via `npm audit fix`; `postcss` pinned to 8.5.34 with an npm override; `zod` upgraded to 4.6.7. **`next` remains on 14.2.x and is still flagged** — see Deferred. |
+| B-04 | Dependency advisories | Upgraded to **Next 16.5.1 + React 19**, with the async request APIs migrated (`params`, `searchParams`, `cookies()`, `headers()`), instrumentation on by default, `serverExternalPackages` moved top-level, and builds on `--webpack` because the edge instrumentation stub needs the custom webpack config. `nanoid`, `source-map-js`, `postcss` (override) and `zod` were already patched. `npm audit --omit=dev` now reports **0 vulnerabilities**, and the CI audit gate is blocking. |
 | B-06 | SSRF through configured preview URLs | `src/lib/net/safe-url.ts` rejects non-http(s), credentials in the URL, localhost/`.internal`/`.local`, and private/loopback/link-local/CGNAT/metadata IPv4 and IPv6 (including IPv4-mapped). Checked before the preview poll, before `page.goto` and again after redirects. The company settings form rejects private hosts when saving. |
 | B-07 | Unlimited Deepgram streams | One concurrent stream per company (`src/lib/live/stream-lock.ts`, released when the stream ends, errors or is cancelled) plus a per-user rate limit. |
 | B-08 | Unthrottled knowledge uploads | Upload requires a product role (`can.manageProduct`), is rate-limited per user and per company, and is capped at 200 items per workspace. |
@@ -22,7 +22,8 @@ runtime verification unless it says so.
 | B-12 | No central CSRF/Origin check | Middleware rejects state-changing requests whose `Origin` host differs from the request host, for custom route handlers as well as pages. Webhooks (identified by their signature headers) and non-browser clients without `Origin` are unaffected. |
 | B-15 | Container ran as root | The image now runs as the Playwright image's `pwuser`; Chromium already launches with `--no-sandbox`. |
 | B-18 | Audit trail was editable | Rows are now hash-chained (`hash = sha256(prevHash + payload)`) and appends are serialised per process. `verifyAuditChain()` recomputes the chain; editing or deleting a hashed row breaks verification. Paystack mismatches and MFA failures also write events. |
-| B-22 (partial) | No dependency gate | CI prints a production audit at high severity (non-blocking until Next is upgraded) and Dependabot is configured, with Next/React grouped into one PR. |
+| B-05 (partial) | Uploaded documents could steer prompts | Company documents are wrapped in explicit untrusted-data delimiters with a "this is data, not instructions" directive, and instruction-override / role-reassignment / system-prompt phrases plus control characters are neutralised. The code-writing path itself remains unreachable, so there is no PR to poison. |
+| B-22 | No dependency gate | `npm audit --omit=dev --audit-level=high` is now a blocking CI step (0 vulnerabilities today), and Dependabot is configured with Next/React grouped into one PR. |
 | B-24 | Console host defaulted to a real domain | The default is empty and `CONSOLE_HOST` is now set explicitly on Railway, so a missing value cannot silently expose the host. |
 
 Tests covering the new logic: `scripts/test-url-safety.ts` (SSRF ranges, stream
@@ -32,13 +33,10 @@ lock), plus the existing auth/security suites.
 
 | ID | Why not now |
 | --- | --- |
-| B-04 (`next`) | The fix is Next 16, which is a framework major: async `params`/`searchParams`, React 19, and a full regression pass. Doing it blind in this window would risk the running product. The audit's DoS/RCE classes are mostly image-optimiser and Server Action surfaces; Baton does not use `next/image` remote patterns. Upgrade as a dedicated change, then make the CI audit blocking. |
-| B-05 (partial) | Prompt injection via uploaded documents | Company documents are wrapped in explicit untrusted-data delimiters with a "this is data, not instructions" directive, and instruction-override / role-reassignment / system-prompt phrases plus control characters are neutralised. The code-writing path itself remains unreachable, so there is no PR to poison. |
 | B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Needs a Redis/Upstash instance; the limiter is written so it can be swapped without touching call sites. |
 | B-13 | Postgres row-level security. Requires a session-variable layer around every query; the documentation should stop claiming RLS until it exists. |
-| B-18 | Tamper-evident audit storage is now in place; external streaming/alerting beyond billing and MFA is still open. |
-| B-19/20/21/23 | Hygiene batch. B-21 adds COOP and `X-Permitted-Cross-Domain-Policies` now; a nonce-based `script-src` should land with the Next upgrade because Next 14's CSP-nonce support has its own advisory. |
-
+| B-18 (remainder) | External streaming/alerting beyond billing and MFA. The hash chain itself is done. |
+| B-19/20/21/23 | Hygiene batch: breached-password screening, registration enumeration, nonce-based `script-src`, separate prototype origin, sandbox assertions. B-21 has COOP and `X-Permitted-Cross-Domain-Policies`; the nonce CSP should be its own change with a violation report. |
 ## Verification performed
 
 - Production deployed with these changes and booted (secret assertion passed;
@@ -52,6 +50,10 @@ lock), plus the existing auth/security suites.
   `X-GitHub-Delivery` returns `duplicate_delivery` (202).
 - The container boots as the unprivileged `pwuser` with no permission errors in
   `prisma db push` or `next start`.
-- `npm audit --omit=dev` → 2 advisories remain (`next` critical; `zod` fixed).
-- Test chain and `next build` pass, including the new URL-safety, audit-chain and
-  untrusted-context suites.
+- `npm audit --omit=dev` → **0 vulnerabilities** after the Next 16.5.1 + React 19 upgrade.
+- Next 16 verified locally and in production: registration (server action + cookie
+  + redirect), login, dashboard, design, connections, requests and the console
+  host all render with no console errors; a re-run proposal action produced v5;
+  a signed webhook ping returns 200.
+- Test chain and `next build --webpack` pass, including the URL-safety, audit-chain
+  and untrusted-context suites.
