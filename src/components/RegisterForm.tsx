@@ -14,7 +14,7 @@ function SubmitButton() {
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ demo = false }: { demo?: boolean }) {
   const [state, action] = useFormState<ActionState, FormData>(registerCompany, undefined);
 
   return (
@@ -56,15 +56,19 @@ export function RegisterForm() {
           <SubmitButton />
         </form>
 
-        <div className="auth-divider">
-          <span>just looking?</span>
-        </div>
+        {demo && (
+          <>
+            <div className="auth-divider">
+              <span>just looking?</span>
+            </div>
 
-        <form action={enterDemo}>
-          <button className="btn auth-demo" type="submit">
-            Open the demo instead
-          </button>
-        </form>
+            <form action={enterDemo}>
+              <button className="btn auth-demo" type="submit">
+                Open the demo instead
+              </button>
+            </form>
+          </>
+        )}
       </div>
 
       <p className="auth-switch">
