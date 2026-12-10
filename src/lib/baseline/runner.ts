@@ -259,6 +259,10 @@ export async function runBaselineJob(payload: string): Promise<string> {
     },
   });
   const token = decryptSecret(company?.githubAccessToken);
+  const repoFromRun =
+    run.repoFullName || (run.projectId ? "" : company?.githubDefaultRepo) || "";
+  // A company-level run has no projectId. Resolve the project that owns this
+  // repository so its Jira key and Figma overrides still apply.
   const project = run.projectId
     ? await db.project.findUnique({
         where: { id: run.projectId },
@@ -269,9 +273,17 @@ export async function runBaselineJob(payload: string): Promise<string> {
           figmaPrototypeUrl: true,
         },
       })
-    : null;
+    : await db.project.findFirst({
+        where: { companyId: run.companyId, repoFullName: run.repoFullName },
+        select: {
+          repoFullName: true,
+          jiraProjectKey: true,
+          figmaFileKey: true,
+          figmaPrototypeUrl: true,
+        },
+      });
   const repo =
-    run.repoFullName || project?.repoFullName || company?.githubDefaultRepo || "";
+    run.repoFullName || project?.repoFullName || company?.githubDefaultRepo || repoFromRun;
   const jiraProjectKey = run.jiraProjectKey ?? project?.jiraProjectKey ?? null;
 
   const save = async (currentStep: string | null) => {

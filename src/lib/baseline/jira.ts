@@ -97,10 +97,14 @@ export async function learnJira(
   }
 
   const projects = await listProjects(cfg).catch(() => []);
+  // A configured key always wins, even if the project list is incomplete or
+  // paginated: reading the wrong project teaches the wrong language.
+  const matched = projectKey ? projects.find((p) => p.key === projectKey) : null;
   const chosen =
-    (projectKey && projects.find((p) => p.key === projectKey)) ||
-    projects[0] ||
-    (projectKey ? { key: projectKey, name: projectKey, projectTypeKey: "software" } : null);
+    matched ||
+    (projectKey
+      ? { key: projectKey, name: projectKey, projectTypeKey: "software" }
+      : projects[0] || null);
 
   if (!chosen) {
     return { connected: true, note: "No Jira project was available to read." };
