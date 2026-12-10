@@ -1550,13 +1550,15 @@ export default async function RequestDetail({
             designProposal.status !== "released" &&
             designProposal.status !== "rejected" && (
               <>
-                <form action={decideDesignProposal}>
-                  <input type="hidden" name="proposalId" value={designProposal.id} />
-                  <input type="hidden" name="decision" value="approve" />
-                  <button className="btn small" type="submit">
-                    Approve proposal
-                  </button>
-                </form>
+                {designProposal.status !== "approved" && (
+                  <form action={decideDesignProposal}>
+                    <input type="hidden" name="proposalId" value={designProposal.id} />
+                    <input type="hidden" name="decision" value="approve" />
+                    <button className="btn small" type="submit">
+                      Approve proposal
+                    </button>
+                  </form>
+                )}
                 <form action={decideDesignProposal}>
                   <input type="hidden" name="proposalId" value={designProposal.id} />
                   <input type="hidden" name="decision" value="reject" />
