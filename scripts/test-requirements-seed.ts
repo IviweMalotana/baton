@@ -105,6 +105,12 @@ function main() {
   console.log("\nspecToRequirement + serialize/parse round-trip");
   const feature = specToRequirement(specs[0]);
   check("id looks like REQ-xxxxxxxx", /^REQ-[0-9a-f]{8}$/.test(feature.id), feature.id);
+  const again = specToRequirement(specs[0]);
+  check("the same requirement keeps the same id", feature.id === again.id, `${feature.id} vs ${again.id}`);
+  check(
+    "different requirements get different ids",
+    feature.id !== specToRequirement({ ...specs[0], title: `${specs[0].title} (copy)` }).id
+  );
   check("status accepted, version 1", feature.status === "accepted" && feature.version === 1);
 
   const serialized = serializeRequirement(feature);

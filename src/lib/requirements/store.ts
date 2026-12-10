@@ -49,7 +49,6 @@ export async function indexRequirementCorpus(args: {
   repo: string;
   files: Array<{ path: string; contents: string }>;
 }): Promise<number> {
-  const seen: string[] = [];
   let count = 0;
 
   for (const file of args.files) {
@@ -60,7 +59,6 @@ export async function indexRequirementCorpus(args: {
     } catch {
       continue;
     }
-    seen.push(parsed.id);
     const data = {
       repo: args.repo,
       category: parsed.category,
@@ -81,16 +79,13 @@ export async function indexRequirementCorpus(args: {
     count += 1;
   }
 
-  if (seen.length > 0) {
-    await db.requirementDoc.deleteMany({
-      where: { companyId: args.companyId, repo: args.repo, reqId: { notIn: seen } },
-    });
-  }
-
+  // Learning mode: keep older requirements. A model run that returns fewer
+  // items must not erase what was already learned.
   return count;
 }
 
-/** Mirror the repo's requirements into the DB index. Returns the count synced. */export async function syncRequirementIndex(args: {
+/** Mirror the repo's requirements into the DB index. Returns the count synced. */
+export async function syncRequirementIndex(args: {
   companyId: string;
   repo: string;
   client: GhClient;

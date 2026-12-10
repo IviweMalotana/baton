@@ -11,7 +11,7 @@ import {
 } from "../github";
 import {
   inline,
-  newRequirementId,
+  stableRequirementId,
   requirementPath,
   serializeRequirement,
   REQUIREMENT_CATEGORIES,
@@ -214,7 +214,7 @@ export function buildRequirementBody(spec: SeedRequirementSpec): string {
 /** Turn a validated spec into a RequirementFeature (assigns a fresh id). Pure. */
 export function specToRequirement(spec: SeedRequirementSpec): RequirementFeature {
   return {
-    id: newRequirementId(),
+    id: stableRequirementId(spec.category, spec.title.trim() || "(untitled)"),
     title: spec.title.trim() || "(untitled)",
     category: spec.category,
     status: "accepted",

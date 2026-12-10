@@ -11,7 +11,7 @@ import {
 } from "../github";
 import {
   inline,
-  newRequirementId,
+  stableRequirementId,
   requirementPath,
   serializeRequirement,
   type RequirementFeature,
@@ -158,7 +158,7 @@ export function componentToScenarios(c: ComponentSpec): SeedScenario[] {
 export function componentToFeature(c: ComponentSpec): RequirementFeature {
   const narrativeParts = [c.description, c.className ? `Canonical class: \`${c.className}\`.` : ""].filter(Boolean);
   return {
-    id: newRequirementId(),
+    id: stableRequirementId("design", `${c.name} component`),
     title: `${c.name} component`,
     category: "design",
     status: "accepted",

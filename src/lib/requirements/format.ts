@@ -39,6 +39,21 @@ export function newRequirementId(): string {
   return `REQ-${crypto.randomBytes(4).toString("hex")}`;
 }
 
+/**
+ * A requirement id derived from its category and title.
+ *
+ * Generated corpora are re-learned on every baseline; a random id would create
+ * a new document each run and delete the previous one. A stable id makes a
+ * re-learn update the same requirement instead of churning the index.
+ */
+export function stableRequirementId(category: string, title: string): string {
+  return `REQ-${crypto
+    .createHash("sha1")
+    .update(`${category}|${title.trim().toLowerCase()}`)
+    .digest("hex")
+    .slice(0, 8)}`;
+}
+
 export function requirementPath(category: RequirementCategory, id: string): string {
   return `requirements/${category}/${id}.feature`;
 }
