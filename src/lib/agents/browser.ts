@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import type { Browser, Page } from "playwright-core";
 import { CHROMIUM_LAUNCH, chromiumExecutablePath } from "./chromium";
+import { assertPublicHttpUrl } from "../net/safe-url";
 import type { AgentContext } from "./types";
 
 /**
@@ -156,10 +157,45 @@ export async function reproduceInBrowser(
     }
 
     steps.push(`Navigate to ${targetUrl}`);
+    // SSRF guard: the target is tenant-configured. Check before navigation and
+    // again after redirects, since a public host can redirect to an internal one.
+    try {
+      await assertPublicHttpUrl(targetUrl);
+    } catch (error) {
+      return {
+        url: targetUrl,
+        ok: false,
+        status: null,
+        title: null,
+        consoleErrors,
+        pageErrors,
+        errorTextFound: false,
+        screenshotWebPath: null,
+        steps,
+        error: `Refused to open ${targetUrl}: ${(error as Error).message}`,
+      };
+    }
     const response = await page.goto(targetUrl, {
       waitUntil: "domcontentloaded",
       timeout: 20000,
     });
+    try {
+      await assertPublicHttpUrl(page.url());
+    } catch (error) {
+      await page.close().catch(() => undefined);
+      return {
+        url: targetUrl,
+        ok: false,
+        status: null,
+        title: null,
+        consoleErrors,
+        pageErrors,
+        errorTextFound: false,
+        screenshotWebPath: null,
+        steps,
+        error: `Redirect target is not allowed: ${(error as Error).message}`,
+      };
+    }
     const status = response?.status() ?? null;
     const title = await page.title().catch(() => null);
 

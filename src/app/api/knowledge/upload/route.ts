@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { can } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { transcribeAudio } from "@/lib/deepgram";
 import { features } from "@/lib/env";
+import { consume } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,6 +12,8 @@ export const maxDuration = 120;
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const TEXT_EXT = /\.(txt|md|markdown|csv|json|html?|xml|ya?ml)$/i;
+/** Per-company ceiling on stored knowledge items. */
+const MAX_ITEMS_PER_COMPANY = 200;
 
 function stripHtml(html: string): string {
   return html
@@ -32,6 +36,39 @@ function stripHtml(html: string): string {
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  // Knowledge feeds every downstream agent, so only product roles may change it.
+  if (!can.manageProduct(user.role)) {
+    return NextResponse.json(
+      { error: "Your role cannot add company knowledge." },
+      { status: 403 }
+    );
+  }
+
+  const perUser = consume(`knowledge:user:${user.id}`, 10, 10 * 60 * 1000);
+  if (!perUser.allowed) {
+    return NextResponse.json(
+      { error: "Too many uploads. Try again shortly." },
+      { status: 429 }
+    );
+  }
+  const perCompany = consume(`knowledge:company:${user.companyId}`, 60, 60 * 60 * 1000);
+  if (!perCompany.allowed) {
+    return NextResponse.json(
+      { error: "This workspace has hit its upload rate. Try again later." },
+      { status: 429 }
+    );
+  }
+
+  const stored = await db.knowledgeItem.count({ where: { companyId: user.companyId } });
+  if (stored >= MAX_ITEMS_PER_COMPANY) {
+    return NextResponse.json(
+      {
+        error: `This workspace has reached its ${MAX_ITEMS_PER_COMPANY}-item knowledge limit. Remove old items first.`,
+      },
+      { status: 409 }
+    );
+  }
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "Invalid upload." }, { status: 400 });

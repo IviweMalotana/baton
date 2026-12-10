@@ -1,4 +1,5 @@
 import type { AgentContext } from "./types";
+import { assertPublicHttpUrl, UnsafeUrlError } from "../net/safe-url";
 
 /**
  * Per-branch preview URLs.
@@ -46,6 +47,13 @@ export async function waitForUrl(
   url: string,
   opts: { timeoutMs: number; onTick?: () => void }
 ): Promise<boolean> {
+  // Refuse private/loopback/metadata targets before the worker connects: the
+  // URL comes from tenant configuration.
+  try {
+    await assertPublicHttpUrl(url);
+  } catch {
+    return false;
+  }
   const deadline = Date.now() + opts.timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -84,6 +92,16 @@ export async function resolveTestTarget(
   const template = ctx.previewUrlTemplate;
   if (template) {
     const url = buildPreviewUrl(template, branch, ctx.repo);
+    try {
+      await assertPublicHttpUrl(url);
+    } catch (error) {
+      const reason =
+        error instanceof UnsafeUrlError
+          ? `the preview URL ${url} is not allowed: ${error.message}`
+          : `the preview URL ${url} could not be validated`;
+      await log(`Refusing to browse ${url} — ${reason}.`);
+      return { url: null, source: "none", reason };
+    }
     await log(`Waiting for the branch preview to come live at ${url}…`);
     const ready = await waitForUrl(url, { timeoutMs: 180000 });
     if (ready) {

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
 import { can } from "@/lib/auth";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
+import { isUnsafeHostname } from "@/lib/net/safe-url";
 import { AGENT_ROLES, type AgentRole } from "@/lib/domain";
 import {
   addCompanyRepo,
@@ -77,6 +78,38 @@ const runtimeSchema = z
         path: ["appBaseUrl"],
         message: "App base URL must be a full http(s) URL, e.g. https://app.acme.com.",
       });
+    }
+    if (value.appBaseUrl) {
+      try {
+        const url = new URL(value.appBaseUrl);
+        if (url.username || url.password || isUnsafeHostname(url.hostname)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["appBaseUrl"],
+            message: "App base URL must be a public host, not a private or local address.",
+          });
+        }
+      } catch {
+        // Reported by the isHttpUrl check above.
+      }
+    }
+    if (value.previewUrlTemplate) {
+      try {
+        const probe = value.previewUrlTemplate
+          .replace(/\{branch\}/g, "branch")
+          .replace(/\{repoName\}/g, "repo")
+          .replace(/\{repo\}/g, "owner/repo");
+        const url = new URL(probe);
+        if (url.username || url.password || isUnsafeHostname(url.hostname)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["previewUrlTemplate"],
+            message: "Preview template must point at a public host.",
+          });
+        }
+      } catch {
+        // Reported by the isValidPreviewTemplate check above.
+      }
     }
     if (value.previewUrlTemplate && !isValidPreviewTemplate(value.previewUrlTemplate)) {
       ctx.addIssue({

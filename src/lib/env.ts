@@ -3,9 +3,25 @@
  * makes it obvious which features degrade gracefully when a secret is missing.
  */
 
+const PRODUCTION = process.env.NODE_ENV === "production";
+
+/**
+ * In production a missing AUTH_SECRET is fatal: the session JWT and the
+ * at-rest encryption key are both derived from it. Outside production we keep a
+ * fixed development value so local work and tests stay frictionless.
+ */
+const AUTH_SECRET =
+  process.env.AUTH_SECRET?.trim() || (PRODUCTION ? "" : "dev-insecure-secret-change-me");
+
 export const env = {
   APP_URL: process.env.APP_URL ?? "http://localhost:3000",
-  AUTH_SECRET: process.env.AUTH_SECRET ?? "dev-insecure-secret-change-me",
+  AUTH_SECRET,
+  // Separate key material for secrets at rest. Optional: when absent, the v2
+  // encryption key is derived from AUTH_SECRET with a distinct label.
+  ENCRYPTION_KEY: process.env.ENCRYPTION_KEY ?? "",
+  // The public demo is opt-in in production (DEMO_MODE=1) and always available
+  // outside it.
+  DEMO_MODE: process.env.DEMO_MODE === "1",
   // Comma-separated emails that can access /admin without a DB flag.
   PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
 
@@ -59,6 +75,9 @@ export const env = {
   // verifies the same short-lived ticket, so the owner signs in once at the
   // console and each product opens with its own session.
   CONSOLE_SSO_SECRET: process.env.CONSOLE_SSO_SECRET ?? "",
+  // Preferred: a product-specific SSO secret, so one leaked product cannot
+  // mint tickets for the others. Falls back to the shared secret for rollouts.
+  CONSOLE_SSO_SECRET_BATON: process.env.CONSOLE_SSO_SECRET_BATON ?? "",
   // Hostname that serves the console through the middleware rewrite. Set it to
   // an empty string to keep the console at /console only (no host rewrite).
   CONSOLE_HOST: process.env.CONSOLE_HOST ?? "admin.bedifferentpackaging.com",
@@ -99,3 +118,30 @@ export const features = {
   /** Paystack checkout is usable only when a secret key is configured. */
   paystack: Boolean(env.PAYSTACK_SECRET_KEY),
 };
+
+/** True when the public demo workspace may be entered or signed into. */
+export function demoEnabled(): boolean {
+  return env.DEMO_MODE || !PRODUCTION;
+}
+
+/**
+ * Fail fast on a production boot with missing or weak security configuration.
+ *
+ * Called from instrumentation (server start), never from the module scope: the
+ * build also runs with NODE_ENV=production and must not need runtime secrets.
+ */
+export function assertProductionSecrets(): void {
+  if (!PRODUCTION) return;
+  const problems: string[] = [];
+  if (env.AUTH_SECRET.length < 32) {
+    problems.push(
+      "AUTH_SECRET must be set to at least 32 characters (session signing and at-rest encryption depend on it)."
+    );
+  }
+  if (env.ENCRYPTION_KEY && env.ENCRYPTION_KEY.length < 32) {
+    problems.push("ENCRYPTION_KEY must be at least 32 characters when set.");
+  }
+  if (problems.length > 0) {
+    throw new Error(`Insecure production configuration:\n- ${problems.join("\n- ")}`);
+  }
+}

@@ -83,7 +83,10 @@ check("prefix is the first eight chars", shareTokenPrefix(token) === token.slice
 const columns = shareTokenColumns(token);
 check("plaintext token is not stored", columns.token === null);
 check("hash is stored for lookup", columns.tokenHash === hashShareToken(token));
-check("ciphertext is encrypted at rest", columns.tokenCipher.startsWith("enc:v1:") && !columns.tokenCipher.includes(token));
+check(
+  "ciphertext is encrypted at rest",
+  /^enc:v[12]:/.test(columns.tokenCipher) && !columns.tokenCipher.includes(token)
+);
 check("display decrypts back to the token", revealShareToken({ tokenCipher: columns.tokenCipher }) === token);
 check("legacy plaintext rows still display", revealShareToken({ token }) === token);
 check("revoked/empty rows yield nothing", revealShareToken({}) === null);

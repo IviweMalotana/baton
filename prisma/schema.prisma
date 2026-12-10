@@ -1203,3 +1203,26 @@ model DesignProposal {
   @@index([requestId, createdAt])
   @@index([companyId, createdAt])
 }
+
+// One row per redeemed console SSO ticket. The ticket's jti is the primary key,
+// so a replay fails at the database instead of relying on a time window.
+model SsoRedemption {
+  jti        String   @id
+  product    String
+  email      String
+  redeemedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([expiresAt])
+}
+
+// One row per GitHub webhook delivery. GitHub retries on any non-2xx and an
+// attacker can replay a captured body; the delivery id is the dedupe key.
+model WebhookDelivery {
+  id          String   @id
+  event       String
+  repo        String   @default("")
+  receivedAt  DateTime @default(now())
+
+  @@index([receivedAt])
+}

@@ -68,6 +68,31 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const event = req.headers.get("x-github-event") ?? "unknown";
+
+  // Replay and retry protection. GitHub sends a stable X-GitHub-Delivery id;
+  // the insert is the atomic claim, so a duplicate delivery is acknowledged
+  // without running the handler twice (no double sync, no double AI spend).
+  const delivery = req.headers.get("x-github-delivery");
+  if (delivery) {
+    try {
+      await db.webhookDelivery.create({
+        data: {
+          id: delivery.slice(0, 100),
+          event: event.slice(0, 50),
+          repo: (payload.repository?.full_name ?? "").slice(0, 200),
+        },
+      });
+      await db.webhookDelivery
+        .deleteMany({ where: { receivedAt: { lt: new Date(Date.now() - 7 * 24 * 3600_000) } } })
+        .catch(() => undefined);
+    } catch {
+      return NextResponse.json(
+        { ok: true, event, ignored: "duplicate_delivery" },
+        { status: 202 }
+      );
+    }
+  }
+
   try {
     switch (event) {
       case "ping":

@@ -12,6 +12,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
+import { demoEnabled } from "@/lib/env";
 import { consume, reset } from "@/lib/rate-limit";
 import { auditEvent } from "@/lib/audit";
 import { safeNext } from "@/lib/safe-next";
@@ -152,6 +153,12 @@ export async function login(
     return { error: "Incorrect email or password" };
   }
 
+  // The demo account has a published password. Outside an explicit demo mode it
+  // must not be able to sign in, otherwise it is a known-credential back door.
+  if (user.email.toLowerCase() === DEMO.email.toLowerCase() && !demoEnabled()) {
+    return { error: "Incorrect email or password" };
+  }
+
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     const minutes = Math.max(
       1,
@@ -229,6 +236,7 @@ export async function login(
  * so the button always works.
  */
 export async function enterDemo(): Promise<void> {
+  if (!demoEnabled()) redirect("/login?demo=disabled");
   let user = await db.user.findUnique({ where: { email: DEMO.email } });
   if (!user) {
     await seedDemoWorkspace();

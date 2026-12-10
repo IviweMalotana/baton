@@ -6,6 +6,11 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
+  // Refuse to boot in production with an unset or weak AUTH_SECRET: it signs
+  // sessions and derives the at-rest encryption key.
+  const { assertProductionSecrets } = await import("./lib/env");
+  assertProductionSecrets();
+
   // The console's daily snapshot is a light in-process loop. It is skipped on
   // serverless and when no metrics secret is set.
   const { startConsoleSnapshotLoop } = await import("./lib/console/scheduler");

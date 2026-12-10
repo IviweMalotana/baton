@@ -60,23 +60,27 @@ export function shareTokenColumns(raw: string): {
 
 /**
  * Resolve a presented token to a link id, upgrading a legacy plaintext row on
- * first use. Returns null when the token matches nothing.
+ * first use. Returns null when the token matches nothing, has expired or was
+ * revoked — enforcement lives here, so every read path inherits it.
  */
 export async function resolveShareLinkId(raw: string | null | undefined): Promise<string | null> {
   if (!raw) return null;
   const hash = hashShareToken(raw);
+  const now = Date.now();
+  const usable = (row: { expiresAt: Date; revokedAt: Date | null } | null) =>
+    Boolean(row && !row.revokedAt && row.expiresAt.getTime() > now);
 
   const byHash = await db.stakeholderLink.findUnique({
     where: { tokenHash: hash },
-    select: { id: true },
+    select: { id: true, expiresAt: true, revokedAt: true },
   });
-  if (byHash) return byHash.id;
+  if (byHash) return usable(byHash) ? byHash.id : null;
 
   const legacy = await db.stakeholderLink.findFirst({
     where: { token: raw },
-    select: { id: true },
+    select: { id: true, expiresAt: true, revokedAt: true },
   });
-  if (!legacy) return null;
+  if (!legacy || !usable(legacy)) return null;
 
   await db.stakeholderLink
     .update({

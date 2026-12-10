@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { db } from "./db";
+import { demoEnabled } from "./env";
 
 /**
  * The public demo workspace.
@@ -80,6 +81,7 @@ const CSV_GHERKIN = `Feature: Export rejected expenses as CSV
     And no empty file is downloaded`;
 
 export async function seedDemoWorkspace(): Promise<boolean> {
+  if (!demoEnabled()) return false;
   const existing = await db.user.findUnique({ where: { email: DEMO.email } });
   if (existing) {
     // Older demo workspaces were created before plans existed. Keep the public

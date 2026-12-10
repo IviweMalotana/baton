@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
  * The console's single sign-on ticket.
@@ -18,13 +18,14 @@ export type SsoProduct = "baton" | "bdp" | "sales";
 
 export const SSO_PRODUCTS: SsoProduct[] = ["baton", "bdp", "sales"];
 
-const TTL_SECONDS = 120;
+const TTL_SECONDS = 60;
 
 export interface SsoTicket {
   v: 1;
   email: string;
   name?: string;
   product: SsoProduct;
+  jti: string;
   iat: number;
   exp: number;
 }
@@ -56,6 +57,7 @@ export function signSsoTicket(input: {
     email: input.email.trim().toLowerCase(),
     name: input.name,
     product: input.product,
+    jti: randomBytes(16).toString("base64url"),
     iat: now,
     exp: now + (input.ttlSeconds ?? TTL_SECONDS),
   };
@@ -91,8 +93,15 @@ export function verifySsoTicket(input: VerifySsoInput): SsoTicket | null {
   if (ticket.v !== 1) return null;
   if (typeof ticket.email !== "string" || !ticket.email) return null;
   if (ticket.product !== input.product) return null;
+  // Older signers did not send a jti. Fall back to the ticket's own digest, so
+  // every ticket (old or new) is still single-use.
+  if (typeof ticket.jti !== "string" || ticket.jti.length < 8) {
+    ticket.jti = createHash("sha256").update(input.ticket).digest("hex").slice(0, 32);
+  }
   if (!Number.isFinite(ticket.exp) || ticket.exp < now) return null;
-  if (Number.isFinite(ticket.iat) && ticket.iat > now + 120) return null;
+  // A ticket may be minted a moment in the past; anything further ahead is a
+  // clock-tampering or forged-ticket signal.
+  if (Number.isFinite(ticket.iat) && ticket.iat > now + 10) return null;
 
   return ticket;
 }

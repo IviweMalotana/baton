@@ -23,6 +23,20 @@ export const dynamic = "force-dynamic";
 
 const SIGNATURE_HEADER = "x-paystack-signature";
 
+/** Configured price for a plan, in Paystack minor units. */
+function expectedAmountMinor(plan: string): number {
+  const raw =
+    plan === "pro"
+      ? env.PAYSTACK_AMOUNT_PRO
+      : plan === "team"
+        ? env.PAYSTACK_AMOUNT_TEAM
+        : plan === "business"
+          ? env.PAYSTACK_AMOUNT_BUSINESS
+          : "0";
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = env.PAYSTACK_SECRET_KEY;
   if (!secret) {
@@ -86,13 +100,27 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   try {
     if (event.event === "charge.success" && companyId && plan) {
-      await activateCompanyPlan({
-        companyId,
-        plan,
-        customerCode,
-        subscriptionCode,
-        planCode,
-      });
+      // Defence in depth: metadata is server-generated today, but the webhook is
+      // the last place that decides a company is paid. Never activate a plan for
+      // less than its configured price or in the wrong currency.
+      const expected = expectedAmountMinor(plan);
+      const paid = Number(data.amount);
+      const currency = String(data.currency ?? "").toUpperCase();
+      const wrongCurrency =
+        Boolean(currency) && currency !== env.PAYSTACK_CURRENCY.toUpperCase();
+      if (!Number.isFinite(paid) || paid < expected || wrongCurrency) {
+        console.error(
+          `[paystack-webhook] refusing activation for ${companyId}: paid=${data.amount} ${currency} expected>=${expected} ${env.PAYSTACK_CURRENCY}`
+        );
+      } else {
+        await activateCompanyPlan({
+          companyId,
+          plan,
+          customerCode,
+          subscriptionCode,
+          planCode,
+        });
+      }
     } else if (event.event === "subscription.create" && companyId && plan) {
       await activateCompanyPlan({
         companyId,
