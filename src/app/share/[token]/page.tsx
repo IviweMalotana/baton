@@ -62,13 +62,14 @@ function Unavailable() {
  * activity, costs, model routing, delivery tickets and provider credentials are
  * not loaded or rendered here.
  */
-export default async function StakeholderSharePage({
-  params,
-  searchParams,
-}: {
-  params: { token: string };
-  searchParams?: { [key: string]: string | string[] | undefined };
-}) {
+export default async function StakeholderSharePage(
+  props: {
+    params: Promise<{ token: string }>;
+    searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const token = params.token;
   const linkId = await resolveShareLinkId(token);
   const link = linkId

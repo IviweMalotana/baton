@@ -50,11 +50,12 @@ function UsageRow({
   );
 }
 
-export default async function BillingPage({
-  searchParams,
-}: {
-  searchParams?: { [key: string]: string | string[] | undefined };
-}) {
+export default async function BillingPage(
+  props: {
+    searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const manage = can.manageCompany(user.role);
   const company = await db.company.findUnique({

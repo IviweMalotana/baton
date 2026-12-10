@@ -134,7 +134,7 @@ export async function confirmMfaSetup(formData: FormData): Promise<void> {
   });
 
   // One-time display. The cookie is short-lived and never stored in the DB.
-  cookies().set(RECOVERY_COOKIE, JSON.stringify(recoveryCodes), {
+  (await cookies()).set(RECOVERY_COOKIE, JSON.stringify(recoveryCodes), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

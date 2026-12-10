@@ -11,10 +11,8 @@ export const dynamic = "force-dynamic";
  * expected to be embedded in a sandboxed iframe without `allow-same-origin`, so
  * it can run its own inline JS but cannot read cookies, storage or the parent.
  */
-export async function GET(
-  _req: Request,
-  { params }: { params: { id: string } }
-): Promise<NextResponse> {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

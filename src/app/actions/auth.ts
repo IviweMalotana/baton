@@ -18,13 +18,11 @@ import { auditEvent } from "@/lib/audit";
 import { safeNext } from "@/lib/safe-next";
 
 function slugify(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40) || "workspace"
-  );
+  return (name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "workspace");
 }
 
 async function uniqueSlug(base: string): Promise<string> {
@@ -36,9 +34,10 @@ async function uniqueSlug(base: string): Promise<string> {
   return slug;
 }
 
-function clientIp(): string {
-  const forwarded = headers().get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || headers().get("x-real-ip") || "local";
+async function clientIp(): Promise<string> {
+  const store = await headers();
+  const forwarded = store.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || store.get("x-real-ip") || "local";
 }
 
 const registerSchema = z
@@ -82,7 +81,7 @@ export async function registerCompany(
   }
   const { accountType, companyName, name, email, password } = parsed.data;
 
-  const gate = consume(`register:${clientIp()}`, 10, 60 * 60 * 1000);
+  const gate = consume(`register:${await clientIp()}`, 10, 60 * 60 * 1000);
   if (!gate.allowed) {
     return { error: "Too many accounts created from here. Try again later." };
   }
@@ -139,7 +138,7 @@ export async function login(
   }
   const { email, password } = parsed.data;
   const next = safeNext(formData.get("next"));
-  const ip = clientIp();
+  const ip = await clientIp();
 
   const gate = consume(`login:${ip}:${email}`, 8, LOCK_MINUTES * 60 * 1000);
   if (!gate.allowed) {

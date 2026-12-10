@@ -6,10 +6,8 @@ import { createZip } from "@/lib/zip";
 export const dynamic = "force-dynamic";
 
 /** Download the developer handover pack for a request. */
-export async function GET(
-  _req: Request,
-  { params }: { params: { id: string } }
-): Promise<NextResponse> {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

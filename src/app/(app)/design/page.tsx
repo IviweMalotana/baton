@@ -20,11 +20,12 @@ function shortDate(iso: string): string {
   });
 }
 
-export default async function DesignPage({
-  searchParams,
-}: {
-  searchParams?: { version?: string };
-}) {
+export default async function DesignPage(
+  props: {
+    searchParams?: Promise<{ version?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const [requested, latest, history, proposalRows] = await Promise.all([
     searchParams?.version

@@ -24,11 +24,12 @@ function recoveryCodes(raw: string | undefined): string[] {
   }
 }
 
-export default async function ConsoleMfaSetupPage({
-  searchParams,
-}: {
-  searchParams: { done?: string; error?: string };
-}) {
+export default async function ConsoleMfaSetupPage(
+  props: {
+    searchParams: Promise<{ done?: string; error?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   if (!user.isPlatformAdmin) notFound();
 
@@ -41,7 +42,7 @@ export default async function ConsoleMfaSetupPage({
   if (dbUser.mfaEnabledAt) {
     if (searchParams.done) {
       const codes = recoveryCodes(
-        cookies().get("baton_console_mfa_recovery")?.value
+        (await cookies()).get("baton_console_mfa_recovery")?.value
       );
       return (
         <div className="auth-page">

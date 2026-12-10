@@ -11,11 +11,12 @@ import { BaselineProgress } from "@/components/BaselineProgress";
 
 export const dynamic = "force-dynamic";
 
-export default async function ConnectionsPage({
-  searchParams,
-}: {
-  searchParams?: { scan?: string; figma?: string };
-}) {
+export default async function ConnectionsPage(
+  props: {
+    searchParams?: Promise<{ scan?: string; figma?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const [company, jira, figma] = await Promise.all([
     db.company.findUnique({

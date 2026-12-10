@@ -57,14 +57,14 @@ export async function createSession(payload: SessionPayload): Promise<void> {
     .setExpirationTime("7d")
     .sign(secret);
 
-  cookies().set(SESSION_COOKIE, token, {
+  (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: PRODUCTION,
     path: "/",
     maxAge: SESSION_MAX_SECONDS,
   });
-  cookies().set(ACTIVE_COOKIE, String(Date.now()), {
+  (await cookies()).set(ACTIVE_COOKIE, String(Date.now()), {
     httpOnly: true,
     sameSite: "lax",
     secure: PRODUCTION,
@@ -84,7 +84,7 @@ export async function createMfaPending(userId: string): Promise<void> {
     .setIssuedAt()
     .setExpirationTime("10m")
     .sign(secret);
-  cookies().set(MFA_COOKIE, token, {
+  (await cookies()).set(MFA_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -96,7 +96,7 @@ export async function createMfaPending(userId: string): Promise<void> {
 }
 
 export async function readMfaPending(): Promise<string | null> {
-  const token = cookies().get(MFA_COOKIE)?.value;
+  const token = (await cookies()).get(MFA_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret);
@@ -107,18 +107,19 @@ export async function readMfaPending(): Promise<string | null> {
   }
 }
 
-export function clearMfaPending(): void {
-  cookies().delete(MFA_COOKIE);
+export async function clearMfaPending(): Promise<void> {
+  (await cookies()).delete(MFA_COOKIE);
 }
 
-export function destroySession(): void {
-  cookies().delete(SESSION_COOKIE);
-  cookies().delete(SESSION_COOKIE_LEGACY);
-  cookies().delete(ACTIVE_COOKIE);
+export async function destroySession(): Promise<void> {
+  const store = await cookies();
+  store.delete(SESSION_COOKIE);
+  store.delete(SESSION_COOKIE_LEGACY);
+  store.delete(ACTIVE_COOKIE);
 }
 
 export async function readSession(): Promise<SessionPayload | null> {
-  const store = cookies();
+  const store = await cookies();
   const token =
     store.get(SESSION_COOKIE)?.value ??
     store.get(SESSION_COOKIE_LEGACY)?.value;

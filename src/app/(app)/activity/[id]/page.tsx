@@ -10,11 +10,12 @@ function formatTime(date: Date): string {
   return date.toISOString().replace("T", " ").slice(0, 19);
 }
 
-export default async function ActivityDetail({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function ActivityDetail(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const user = await requireUser();
   const run = await db.agentRun.findFirst({
     where: { id: params.id, request: { companyId: user.companyId } },

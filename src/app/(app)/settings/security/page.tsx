@@ -16,11 +16,12 @@ export const dynamic = "force-dynamic";
 
 const RECOVERY_COOKIE = "baton_mfa_recovery";
 
-export default async function SecurityPage({
-  searchParams,
-}: {
-  searchParams?: { [key: string]: string | string[] | undefined };
-}) {
+export default async function SecurityPage(
+  props: {
+    searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const dbUser = await db.user.findUnique({
     where: { id: user.id },
@@ -33,7 +34,7 @@ export default async function SecurityPage({
       : null;
 
   let recoveryCodes: string[] = [];
-  const rawCodes = cookies().get(RECOVERY_COOKIE)?.value;
+  const rawCodes = (await cookies()).get(RECOVERY_COOKIE)?.value;
   if (rawCodes) {
     try {
       const parsed = JSON.parse(rawCodes);

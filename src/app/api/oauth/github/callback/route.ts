@@ -19,8 +19,8 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const savedState = cookies().get("gh_oauth_state")?.value;
-  cookies().delete("gh_oauth_state");
+  const savedState = (await cookies()).get("gh_oauth_state")?.value;
+  (await cookies()).delete("gh_oauth_state");
 
   if (!code || !state || state !== savedState) {
     return NextResponse.redirect(new URL("/settings?error=oauth_state", env.APP_URL));

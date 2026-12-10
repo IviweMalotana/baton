@@ -88,13 +88,14 @@ const DECISION_CLASS: Record<string, string> = {
   REVIEW: "note",
 };
 
-export default async function RequestDetail({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams?: { [key: string]: string | string[] | undefined };
-}) {
+export default async function RequestDetail(
+  props: {
+    params: Promise<{ id: string }>;
+    searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const user = await requireUser();
   const request = await db.request.findFirst({
     where: { id: params.id, companyId: user.companyId },

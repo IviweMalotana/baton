@@ -19,7 +19,7 @@ export async function GET() {
   }
 
   const state = crypto.randomBytes(16).toString("hex");
-  cookies().set("gh_oauth_state", state, {
+  (await cookies()).set("gh_oauth_state", state, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

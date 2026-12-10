@@ -49,11 +49,12 @@ function decisionTone(decision: string): string {
   return "role";
 }
 
-export default async function DeliveryPage({
-  searchParams,
-}: {
-  searchParams?: { triage?: string };
-}) {
+export default async function DeliveryPage(
+  props: {
+    searchParams?: Promise<{ triage?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
 
   const requests = await db.request.findMany({

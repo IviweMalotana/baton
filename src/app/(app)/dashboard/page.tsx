@@ -111,11 +111,12 @@ function timeAgo(date: Date): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-export default async function Workspace({
-  searchParams,
-}: {
-  searchParams?: { agent?: string };
-}) {
+export default async function Workspace(
+  props: {
+    searchParams?: Promise<{ agent?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const selected = AGENTS.find((agent) => agent.key === searchParams?.agent) ?? null;
 

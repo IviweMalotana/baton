@@ -47,11 +47,12 @@ function parseStringArray(json: string | null | undefined): string[] {
   }
 }
 
-export default async function RequirementsPage({
-  searchParams,
-}: {
-  searchParams?: SearchParams;
-}) {
+export default async function RequirementsPage(
+  props: {
+    searchParams?: Promise<SearchParams>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const canRun = can.manageCompany(user.role) || can.runPipeline(user.role);
 

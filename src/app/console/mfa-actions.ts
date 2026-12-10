@@ -74,7 +74,7 @@ export async function confirmConsoleMfa(formData: FormData): Promise<void> {
     action: "mfa.enabled",
   });
 
-  cookies().set(RECOVERY_COOKIE, JSON.stringify(recoveryCodes), {
+  (await cookies()).set(RECOVERY_COOKIE, JSON.stringify(recoveryCodes), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -85,6 +85,6 @@ export async function confirmConsoleMfa(formData: FormData): Promise<void> {
 }
 
 export async function finishConsoleMfa(): Promise<void> {
-  cookies().delete({ name: RECOVERY_COOKIE, path: "/console" });
+  (await cookies()).delete({ name: RECOVERY_COOKIE, path: "/console" });
   redirect("/console");
 }

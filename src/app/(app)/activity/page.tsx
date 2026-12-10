@@ -24,11 +24,12 @@ function timeAgo(date: Date): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-export default async function ActivityPage({
-  searchParams,
-}: {
-  searchParams?: { role?: string };
-}) {
+export default async function ActivityPage(
+  props: {
+    searchParams?: Promise<{ role?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUser();
   const role = typeof searchParams?.role === "string" ? searchParams.role : "all";
 
