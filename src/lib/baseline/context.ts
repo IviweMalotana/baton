@@ -171,5 +171,39 @@ export async function baselinePrompt(
     lines.push(`- Baseline summary: ${profile.summary}`);
   }
 
-  return lines.join("\n").slice(0, 5000);
+  // The current design truth, so stories and plans name real screens instead of
+  // inventing them. Bounded to the most useful rows.
+  try {
+    const { latestDesignVersion } = await import("../design/graph");
+    const truth = await latestDesignVersion(companyId, projectId ?? undefined);
+    if (truth && truth.graph) {
+      const graph = truth.graph;
+      lines.push(
+        `- Current design truth (code version ${truth.hash.slice(0, 8)}): ${graph.counts.screens} screens, ${graph.counts.components} components.`
+      );
+      const screens = graph.screens
+        .filter((screen) => screen.route)
+        .slice(0, 30)
+        .map((screen) => `${screen.name} (${screen.route})`)
+        .join(", ");
+      if (screens) {
+        lines.push(
+          `- Existing screens (reuse or extend them before proposing new ones): ${screens}.`
+        );
+      }
+      if (graph.components.length) {
+        lines.push(
+          `- Existing components: ${graph.components
+            .slice(0, 24)
+            .map((component) => component.name)
+            .join(", ")}.`
+        );
+      }
+    }
+  } catch (error) {
+    // Prompt context must never fail a stage.
+    console.warn("[baseline] design truth context skipped:", (error as Error).message);
+  }
+
+  return lines.join("\n").slice(0, 7000);
 }

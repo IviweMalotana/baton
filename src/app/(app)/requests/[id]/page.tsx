@@ -1594,6 +1594,21 @@ export default async function RequestDetail({
               screens={designProposed.screens}
               components={designProposed.components.map((component) => component.name)}
             />
+            {designProposed.components.length > 0 && (
+              <div style={{ marginTop: 14 }}>
+                <h4 className="small" style={{ margin: "0 0 6px" }}>
+                  Components
+                </h4>
+                <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
+                  {designProposed.components.map((component, index) => (
+                    <li key={`${component.name}-${index}`}>
+                      <strong>{component.change}</strong> {component.name}
+                      {component.detail ? ` — ${component.detail}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {designProposed.flows.length > 0 && (
               <p className="small muted" style={{ marginBottom: 0 }}>
                 Flows: {designProposed.flows.join(" · ")}
