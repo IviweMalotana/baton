@@ -6,7 +6,24 @@ import { db } from "./db";
 import type { Role } from "./domain";
 import { isPlatformAdmin } from "./platform-admin";
 
-const SESSION_COOKIE = "baton_session";
+const PRODUCTION = process.env.NODE_ENV === "production";
+/**
+ * `__Host-` cookies are origin-locked: secure, path=/, no Domain. Production
+ * uses the prefixed name; the unprefixed name is still read so existing
+ * sessions survive the switch.
+ */
+const SESSION_COOKIE = PRODUCTION ? "__Host-baton_session" : "baton_session";
+const SESSION_COOKIE_LEGACY = "baton_session";
+const ACTIVE_COOKIE = PRODUCTION ? "__Host-baton_active" : "baton_active";
+
+/** Absolute session lifetime (JWT + cookie). */
+const SESSION_MAX_SECONDS = 60 * 60 * 24 * 7;
+/** Idle timeout: a session unused for this long is rejected. */
+const IDLE_SECONDS = 60 * 60 * 12;
+
+const ISSUER = "baton";
+const AUDIENCE = "baton-web";
+
 const secret = new TextEncoder().encode(env.AUTH_SECRET);
 
 export interface SessionPayload {
@@ -34,6 +51,8 @@ export async function createSession(payload: SessionPayload): Promise<void> {
   });
   const token = await new SignJWT({ ...payload, sv: user?.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
+    .setIssuer(ISSUER)
+    .setAudience(AUDIENCE)
     .setIssuedAt()
     .setExpirationTime("7d")
     .sign(secret);
@@ -41,9 +60,16 @@ export async function createSession(payload: SessionPayload): Promise<void> {
   cookies().set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: PRODUCTION,
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_MAX_SECONDS,
+  });
+  cookies().set(ACTIVE_COOKIE, String(Date.now()), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: PRODUCTION,
+    path: "/",
+    maxAge: SESSION_MAX_SECONDS,
   });
 }
 
@@ -87,13 +113,37 @@ export function clearMfaPending(): void {
 
 export function destroySession(): void {
   cookies().delete(SESSION_COOKIE);
+  cookies().delete(SESSION_COOKIE_LEGACY);
+  cookies().delete(ACTIVE_COOKIE);
 }
 
 export async function readSession(): Promise<SessionPayload | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const store = cookies();
+  const token =
+    store.get(SESSION_COOKIE)?.value ??
+    store.get(SESSION_COOKIE_LEGACY)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    let payload;
+    try {
+      ({ payload } = await jwtVerify(token, secret, {
+        issuer: ISSUER,
+        audience: AUDIENCE,
+      }));
+    } catch {
+      // Session issued before issuer/audience were added: accept it until it
+      // expires, then every new session is constrained.
+      ({ payload } = await jwtVerify(token, secret));
+    }
+
+    // Idle timeout. The active cookie is refreshed by middleware on use; a
+    // session untouched for 12 hours is rejected even inside the 7-day window.
+    const activeRaw = store.get(ACTIVE_COOKIE)?.value;
+    const activeAt = activeRaw ? Number(activeRaw) : NaN;
+    if (Number.isFinite(activeAt) && Date.now() - activeAt > IDLE_SECONDS * 1000) {
+      return null;
+    }
+
     return {
       userId: payload.userId as string,
       email: payload.email as string,

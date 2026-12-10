@@ -8,16 +8,22 @@ runtime verification unless it says so.
 | ID | Finding | What changed |
 | --- | --- | --- |
 | B-01 | `AUTH_SECRET` defaulted to a public string | The public fallback is gone. Production boot (`src/instrumentation.ts` → `assertProductionSecrets`) refuses to start when `AUTH_SECRET` is missing or under 32 characters. At-rest secrets moved to a versioned key: `enc:v2:` derives from `ENCRYPTION_KEY` when set (otherwise `AUTH_SECRET` with a distinct label); `enc:v1:` still decrypts, so existing tokens keep working. |
-| B-02 | Public demo login with known credentials | `demoEnabled()` gates the demo: on outside production, off in production unless `DEMO_MODE=1`. `enterDemo`, demo sign-in and the demo seed all honour it, and the register page hides the demo button when it is off. |
+| B-02 | Public demo login with known credentials | `demoEnabled()` gates the demo: on outside production, off in production unless `DEMO_MODE=1`. `enterDemo`, demo sign-in, the demo seed and every demo button (landing, login, register) honour it. |
 | B-03 | SSO tickets were replayable and auto-promoted admins | Tickets carry a `jti`, claimed atomically in `SsoRedemption` before a session is created (legacy tickets are claimed by their own digest). TTL is 60s, future-`iat` tolerance is 10s. A product-specific secret (`CONSOLE_SSO_SECRET_BATON`) is preferred. Redemption no longer promotes an arbitrary account: only an existing platform admin or an email in `PLATFORM_ADMIN_EMAILS` may arrive, and the destructive membership deletion is gone. Every redemption is audited with jti, IP and user agent. |
 | B-04 (partial) | Dependency advisories | `nanoid`, `source-map-js` patched via `npm audit fix`; `postcss` pinned to 8.5.34 with an npm override; `zod` upgraded to 4.6.7. **`next` remains on 14.2.x and is still flagged** — see Deferred. |
 | B-06 | SSRF through configured preview URLs | `src/lib/net/safe-url.ts` rejects non-http(s), credentials in the URL, localhost/`.internal`/`.local`, and private/loopback/link-local/CGNAT/metadata IPv4 and IPv6 (including IPv4-mapped). Checked before the preview poll, before `page.goto` and again after redirects. The company settings form rejects private hosts when saving. |
 | B-07 | Unlimited Deepgram streams | One concurrent stream per company (`src/lib/live/stream-lock.ts`, released when the stream ends, errors or is cancelled) plus a per-user rate limit. |
 | B-08 | Unthrottled knowledge uploads | Upload requires a product role (`can.manageProduct`), is rate-limited per user and per company, and is capped at 200 items per workspace. |
 | B-11 | Paystack webhook trusted metadata | `charge.success` now requires `amount >=` the configured plan price and the configured currency before a plan is activated; mismatches are logged and the company is not upgraded. |
-| B-14 | GitHub webhook had no replay protection | `X-GitHub-Delivery` is claimed in `WebhookDelivery`; duplicates are acknowledged without re-running the handler. |
+| B-14 | Webhook had no replay protection | `X-GitHub-Delivery` is claimed in `WebhookDelivery`; duplicates are acknowledged without re-running the handler. |
+| B-16 | MFA had no attempt limit | Five attempts per pending session per 10 minutes; exceeding it destroys the pending cookie and forces a fresh password step. Every failure and the lockout are audited. |
 | B-17 | Share links ignored expiry/revocation | `resolveShareLinkId` enforces `expiresAt` and `revokedAt` on both hashed and legacy rows, so every read path inherits it. |
-| B-22 (partial) | No dependency gate in CI | CI now prints a production audit at high severity. It is non-blocking until the Next.js upgrade lands. |
+| B-10 | Flat session lifecycle | 7-day absolute expiry plus a 12-hour idle timeout refreshed by middleware; `__Host-` cookie names in production (legacy names still read so sessions survive the switch); `iss`/`aud` on new tokens; role changes and member removal bump `sessionVersion`, invalidating existing sessions. |
+| B-12 | No central CSRF/Origin check | Middleware rejects state-changing requests whose `Origin` host differs from the request host, for custom route handlers as well as pages. Webhooks (identified by their signature headers) and non-browser clients without `Origin` are unaffected. |
+| B-15 | Container ran as root | The image now runs as the Playwright image's `pwuser`; Chromium already launches with `--no-sandbox`. |
+| B-18 (partial) | No alerting on sensitive actions | Paystack amount/currency mismatches now write a `billing.mismatch` audit event, and MFA failures/lockouts are audited. Hash-chained audit storage is still deferred. |
+| B-22 (partial) | No dependency gate | CI prints a production audit at high severity (non-blocking until Next is upgraded) and Dependabot is configured, with Next/React grouped into one PR. |
+| B-24 | Console host defaulted to a real domain | The default is empty and `CONSOLE_HOST` is now set explicitly on Railway, so a missing value cannot silently expose the host. |
 
 Tests covering the new logic: `scripts/test-url-safety.ts` (SSRF ranges, stream
 lock), plus the existing auth/security suites.
@@ -28,14 +34,10 @@ lock), plus the existing auth/security suites.
 | --- | --- |
 | B-04 (`next`) | The fix is Next 16, which is a framework major: async `params`/`searchParams`, React 19, and a full regression pass. Doing it blind in this window would risk the running product. The audit's DoS/RCE classes are mostly image-optimiser and Server Action surfaces; Baton does not use `next/image` remote patterns. Upgrade as a dedicated change, then make the CI audit blocking. |
 | B-05 | The finding assumes the agent writes code and opens PRs. That path is **not reachable**: Baton stops at `READY_FOR_DEV` in `runAfterApproval`, and `runBuilder` is imported but never invoked. Ingestion hardening (provenance, delimiter wrapping, diff gate) is still worth doing if code writing is ever re-enabled; until then the exposure is prompt quality, not repository compromise. |
-| B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Moving to Redis is a deployment change. |
-| B-10 | Session lifecycle (idle timeout, rotation on role change, `__Host-` cookie, `aud`/`iss`). Straightforward but touches every auth path; schedule with the Next upgrade so cookies are only migrated once. |
-| B-12 | CSRF tokens on custom route handlers. `SameSite=Lax` plus Server Action origin checks cover the main paths; the residual is a sibling-subdomain risk. |
-| B-13 | Postgres row-level security. Requires a session-variable layer in every query; the documentation should stop claiming RLS until it exists. |
-| B-15 | Non-root container. The Playwright base image makes this a Dockerfile change that needs a full QA pass. |
-| B-16 | MFA attempt limits. Cheap to add, but belongs with the B-10 session work so the pending cookie is redesigned once. |
-| B-18 | Tamper-evident audit (hash chain or external sink) plus alerting. |
-| B-19/20/21/23/24 | Hygiene batch. B-24 in particular needs `CONSOLE_HOST` set explicitly before the default can be emptied: production currently relies on the default. |
+| B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Needs a Redis/Upstash instance; the limiter is written so it can be swapped without touching call sites. |
+| B-13 | Postgres row-level security. Requires a session-variable layer around every query; the documentation should stop claiming RLS until it exists. |
+| B-18 | Tamper-evident audit storage (hash chain or external sink). Alerting for billing/MFA is done; the trail itself is still editable by anyone with DB access. |
+| B-19/20/21/23 | Hygiene batch. B-21 adds COOP and `X-Permitted-Cross-Domain-Policies` now; a nonce-based `script-src` should land with the Next upgrade because Next 14's CSP-nonce support has its own advisory. |
 
 ## Verification performed
 

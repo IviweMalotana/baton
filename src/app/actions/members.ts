@@ -92,6 +92,11 @@ export async function changeRole(formData: FormData): Promise<void> {
   }
 
   await db.membership.update({ where: { id: membershipId }, data: { role } });
+  // Changing a role must invalidate sessions issued under the old one.
+  await db.user.update({
+    where: { id: membership.userId },
+    data: { sessionVersion: { increment: 1 } },
+  });
   revalidatePath("/members");
 }
 
@@ -113,5 +118,10 @@ export async function removeMember(formData: FormData): Promise<void> {
   }
 
   await db.membership.delete({ where: { id: membershipId } });
+  // Removing a member revokes their existing sessions immediately.
+  await db.user.update({
+    where: { id: membership.userId },
+    data: { sessionVersion: { increment: 1 } },
+  });
   revalidatePath("/members");
 }

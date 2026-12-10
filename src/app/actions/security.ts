@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { auditEvent } from "@/lib/audit";
+import { consume, reset } from "@/lib/rate-limit";
 import { safeNext } from "@/lib/safe-next";
 import {
   generateRecoveryCodes,
@@ -183,6 +184,20 @@ export async function verifyMfaLogin(
   const dbUser = await db.user.findUnique({ where: { id: userId } });
   if (!dbUser) redirect("/login");
 
+  // A six-digit code has 1e6 values; without a cap the pending session can be
+  // ground through. Five attempts, then the pending cookie is destroyed.
+  const gate = consume(`mfa:${userId}`, 5, 10 * 60 * 1000);
+  if (!gate.allowed) {
+    clearMfaPending();
+    await auditEvent({
+      actorId: userId,
+      actorEmail: dbUser.email,
+      action: "mfa.failed",
+      metadata: { reason: "too_many_attempts" },
+    });
+    redirect(next.startsWith("/console") ? "/console/login" : "/login?mfa=locked");
+  }
+
   let ok = false;
   if (dbUser.mfaSecretCipher) {
     const secret = decryptSecret(dbUser.mfaSecretCipher);
@@ -212,8 +227,17 @@ export async function verifyMfaLogin(
     }
   }
 
-  if (!ok) return { error: "That code is not valid. Try the next one." };
+  if (!ok) {
+    await auditEvent({
+      actorId: userId,
+      actorEmail: dbUser.email,
+      action: "mfa.failed",
+      metadata: { reason: "invalid_code" },
+    });
+    return { error: "That code is not valid. Try the next one." };
+  }
 
+  reset(`mfa:${userId}`);
   clearMfaPending();
   await createSession({ userId, email: dbUser.email });
   redirect(next);

@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Framework and its type packages move together; a separate PR is easier
+      # to regression-test than a stream of single-package bumps.
+      next:
+        patterns:
+          - next
+          - react
+          - react-dom
+          - "@types/react*"
+    ignore:
+      # Deliberately pinned with an npm override; revisit with the Next upgrade.
+      - dependency-name: postcss
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

@@ -1,16 +1,18 @@
-import { env } from "../env";
+
 
 /**
  * The console hostname.
  *
- * Defaults to the platform admin address. `CONSOLE_HOST=""` keeps the console
- * at `/console` only; another value supports a staged move. The middleware and
- * the console links both read this so they cannot disagree.
+ * Set `CONSOLE_HOST` explicitly per environment. `CONSOLE_HOST=""` keeps the
+ * console at `/console` only; there is no built-in production default, so a
+ * missing value cannot silently expose a host. The middleware and the console
+ * links both read this so they cannot disagree.
  */
-export const DEFAULT_CONSOLE_HOST = "admin.bedifferentpackaging.com";
 
 export function consoleHost(): string {
-  return env.CONSOLE_HOST.trim().toLowerCase();
+  // Read process.env directly so a test (or a staged move) can change the host
+  // without rebuilding the env module.
+  return (process.env.CONSOLE_HOST ?? "").trim().toLowerCase();
 }
 
 /** Normalise a request host (strip port, lowercase) before comparison. */

@@ -150,7 +150,10 @@ function main() {
   check("an empty secret never matches", !verifyBearer("Bearer ", ""));
 
   console.log("\nhost");
-  check("the default console host matches", isConsoleHost("admin.bedifferentpackaging.com"));
+  // The console host has no built-in default; set it the way a deployment
+  // would, then check matching rules.
+  process.env.CONSOLE_HOST = "admin.bedifferentpackaging.com";
+  check("the configured console host matches", isConsoleHost("admin.bedifferentpackaging.com"));
   check("a port is ignored", isConsoleHost("admin.bedifferentpackaging.com:3000"));
   check("case is ignored", isConsoleHost("ADMIN.bedifferentpackaging.com"));
   check("another host does not match", !isConsoleHost("app.bedifferentpackaging.com"));

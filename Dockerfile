@@ -23,6 +23,11 @@ RUN bash scripts/db-provider.sh postgresql \
  && npx prisma generate \
  && npm run build
 
+# Run as the image's unprivileged user. The app writes only under /app (Prisma
+# generate on boot) and /tmp, and Chromium is launched with --no-sandbox.
+RUN chown -R pwuser:pwuser /app
+USER pwuser
+
 EXPOSE 3000
 ENV NODE_ENV=production
 # Loud, fail-fast start: logs boot state, applies the schema, then execs

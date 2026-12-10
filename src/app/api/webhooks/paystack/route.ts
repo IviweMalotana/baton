@@ -10,6 +10,7 @@ import {
   type PaystackEvent,
 } from "@/lib/billing/paystack";
 import { isPlanKey, planKeyForCode } from "@/lib/billing/plans";
+import { auditEvent } from "@/lib/audit";
 
 /**
  * Paystack webhook.
@@ -112,6 +113,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         console.error(
           `[paystack-webhook] refusing activation for ${companyId}: paid=${data.amount} ${currency} expected>=${expected} ${env.PAYSTACK_CURRENCY}`
         );
+        await auditEvent({
+          companyId,
+          action: "billing.mismatch",
+          target: plan,
+          metadata: {
+            event: event.event,
+            reference: data.reference ?? null,
+            paid: data.amount ?? null,
+            currency: currency || null,
+            expected,
+            expectedCurrency: env.PAYSTACK_CURRENCY,
+          },
+        }).catch(() => undefined);
       } else {
         await activateCompanyPlan({
           companyId,

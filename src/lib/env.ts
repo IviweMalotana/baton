@@ -78,9 +78,10 @@ export const env = {
   // Preferred: a product-specific SSO secret, so one leaked product cannot
   // mint tickets for the others. Falls back to the shared secret for rollouts.
   CONSOLE_SSO_SECRET_BATON: process.env.CONSOLE_SSO_SECRET_BATON ?? "",
-  // Hostname that serves the console through the middleware rewrite. Set it to
-  // an empty string to keep the console at /console only (no host rewrite).
-  CONSOLE_HOST: process.env.CONSOLE_HOST ?? "admin.bedifferentpackaging.com",
+  // Hostname that serves the console through the middleware rewrite. Empty
+  // means the console is only reachable at /console (no host rewrite). Set it
+  // explicitly per environment; there is no production default.
+  CONSOLE_HOST: process.env.CONSOLE_HOST ?? "",
   BDP_METRICS_URL:
     process.env.BDP_METRICS_URL ??
     "https://api.bedifferentpackaging.com/api/internal/metrics",
