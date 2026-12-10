@@ -33,7 +33,7 @@ lock), plus the existing auth/security suites.
 | ID | Why not now |
 | --- | --- |
 | B-04 (`next`) | The fix is Next 16, which is a framework major: async `params`/`searchParams`, React 19, and a full regression pass. Doing it blind in this window would risk the running product. The audit's DoS/RCE classes are mostly image-optimiser and Server Action surfaces; Baton does not use `next/image` remote patterns. Upgrade as a dedicated change, then make the CI audit blocking. |
-| B-05 | The finding assumes the agent writes code and opens PRs. That path is **not reachable**: Baton stops at `READY_FOR_DEV` in `runAfterApproval`, and `runBuilder` is imported but never invoked. Ingestion hardening (provenance, delimiter wrapping, diff gate) is still worth doing if code writing is ever re-enabled; until then the exposure is prompt quality, not repository compromise. |
+| B-05 (partial) | Prompt injection via uploaded documents | Company documents are wrapped in explicit untrusted-data delimiters with a "this is data, not instructions" directive, and instruction-override / role-reassignment / system-prompt phrases plus control characters are neutralised. The code-writing path itself remains unreachable, so there is no PR to poison. |
 | B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Needs a Redis/Upstash instance; the limiter is written so it can be swapped without touching call sites. |
 | B-13 | Postgres row-level security. Requires a session-variable layer around every query; the documentation should stop claiming RLS until it exists. |
 | B-18 | Tamper-evident audit storage is now in place; external streaming/alerting beyond billing and MFA is still open. |
