@@ -251,18 +251,18 @@ export function BaselineProgress() {
                 <p className="small muted" style={{ margin: "6px 0 0" }}>
                   Summary style: median{" "}
                   {profile.jira.summaryStyle.medianWords ?? 0} words ·{" "}
-                  {profile.jira.summaryStyle.startsWithVerb ?? 0}% start with a
-                  verb · {profile.jira.summaryStyle.usesAsA ?? 0}% use &quot;As a…&quot;.
+                  {profile.jira.summaryStyle.startsWithVerb ?? 0} start with a verb
+                  · {profile.jira.summaryStyle.usesAsA ?? 0} use &quot;As a…&quot;.
                   Examples: {profile.jira.summaryStyle.examples.slice(0, 3).join(" | ")}.
                 </p>
               ) : null}
               {profile.jira.descriptionStyle ? (
                 <p className="small muted" style={{ margin: "6px 0 0" }}>
                   Description style:{" "}
-                  {profile.jira.descriptionStyle.usesHeadings ?? 0}% use headings ·{" "}
-                  {profile.jira.descriptionStyle.usesAcceptanceCriteria ?? 0}% use
+                  {profile.jira.descriptionStyle.usesHeadings ?? 0} use headings ·{" "}
+                  {profile.jira.descriptionStyle.usesAcceptanceCriteria ?? 0} use
                   acceptance criteria ·{" "}
-                  {profile.jira.descriptionStyle.usesGherkin ?? 0}% use
+                  {profile.jira.descriptionStyle.usesGherkin ?? 0} use
                   Given/When/Then
                   {profile.jira.descriptionStyle.sections?.length
                     ? ` · sections: ${profile.jira.descriptionStyle.sections.join(", ")}`
