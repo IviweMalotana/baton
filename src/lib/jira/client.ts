@@ -136,7 +136,9 @@ export async function listIssues(
 ): Promise<{ raw: unknown; issues: JiraIssueSummary[] }> {
   const jql = encodeURIComponent(`project = ${projectKey} ORDER BY updated DESC`);
   const maxResults = opts.maxResults ?? 100;
-  const path = `/rest/api/3/search?jql=${jql}&maxResults=${maxResults}&fields=summary,status,issuetype,assignee,priority,parent,customfield_10020,updated`;
+  // Atlassian removed GET /rest/api/3/search in 2025; the replacement is
+  // /rest/api/3/search/jql and returns the same `issues` array.
+  const path = `/rest/api/3/search/jql?jql=${jql}&maxResults=${maxResults}&fields=summary,status,issuetype,assignee,priority,parent,customfield_10020,updated`;
   const raw = await get<{ issues: unknown[] }>(cfg, path);
   const issues = (raw.issues ?? []).map(toIssueSummary);
   return { raw, issues };

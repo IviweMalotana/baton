@@ -57,7 +57,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (method === "GET" && path === "/rest/api/3/project/search?orderBy=name") {
     return json({ values: [{ key: "ENG", name: "Engineering", projectTypeKey: "software" }] });
   }
-  if (method === "GET" && path.startsWith("/rest/api/3/search?")) {
+  if (method === "GET" && path.startsWith("/rest/api/3/search/jql?")) {
     return json({
       issues: [
         {
