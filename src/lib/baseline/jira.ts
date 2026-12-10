@@ -149,7 +149,7 @@ export async function learnJira(
   const summaries = issues.map((issue) => issue.summary).filter(Boolean);
   const words = summaries.map((summary) => summary.trim().split(/\s+/).length);
   const startsWithVerb = summaries.filter((summary) =>
-    /^(add|build|create|fix|update|remove|allow|make|support|show|hide|improve|enable|disable|move|rename|let|ensure|investigate|refactor|test)\b/i.test(
+    /^(add|allow|approve|archive|assign|build|buy|cancel|change|check|close|configure|connect|convert|create|delete|deliver|deploy|design|disable|document|download|edit|enable|ensure|export|fix|handle|hide|implement|import|improve|integrate|investigate|let|make|manage|migrate|move|notify|open|optimise|optimize|plan|publish|receive|rebuild|receive|record|refactor|reject|remove|rename|reorder|replace|report|request|reset|restore|review|save|schedule|see|send|set|show|split|submit|support|sync|test|track|update|upload|validate|verify|view)\b/i.test(
       summary
     )
   ).length;
