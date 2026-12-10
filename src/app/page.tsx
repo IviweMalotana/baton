@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { enterDemo } from "@/app/actions/auth";
+import { demoEnabled } from "@/lib/env";
 import { APP_NAME } from "@/lib/brand";
 
 export default async function Home() {
@@ -37,11 +38,13 @@ export default async function Home() {
             <Link href="/register" className="btn">
               Start free
             </Link>
-            <form action={enterDemo}>
-              <button className="btn secondary" type="submit">
-                See the demo
-              </button>
-            </form>
+            {demoEnabled() && (
+              <form action={enterDemo}>
+                <button className="btn secondary" type="submit">
+                  See the demo
+                </button>
+              </form>
+            )}
           </div>
         </div>
 
