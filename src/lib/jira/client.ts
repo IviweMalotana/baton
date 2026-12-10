@@ -124,6 +124,22 @@ export async function listFields(
   return get<JiraField[]>(cfg, "/rest/api/3/field");
 }
 
+/** Project detail, including its issue types. Used when a project has no issues. */
+export async function getProjectDetail(
+  cfg: JiraConnectionConfig,
+  key: string
+): Promise<{ key?: string; name?: string; issueTypes?: { name?: string }[] }> {
+  return get(cfg, `/rest/api/3/project/${encodeURIComponent(key)}`);
+}
+
+/** Issue types and their statuses for a project. */
+export async function listProjectStatuses(
+  cfg: JiraConnectionConfig,
+  key: string
+): Promise<Array<{ name?: string; statuses?: { name?: string }[] }>> {
+  return get(cfg, `/rest/api/3/project/${encodeURIComponent(key)}/statuses`);
+}
+
 /**
  * Pull the issues the BA pipeline is going to care about. The JQL stays
  * generous — we filter further in-app — so a project switch doesn't need

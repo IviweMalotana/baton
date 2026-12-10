@@ -1,8 +1,10 @@
 import { db } from "../db";
 import {
   getIssue,
+  getProjectDetail,
   listFields,
   listIssues,
+  listProjectStatuses,
   listProjects,
   openConnection,
   type JiraConnectionConfig,
@@ -106,6 +108,28 @@ export async function learnJira(
 
   const { issues } = await listIssues(cfg, chosen.key, { maxResults: 100 });
   const fields = await listFields(cfg).catch(() => []);
+
+  // An empty project still has a shape: read its issue types and statuses from
+  // project metadata so the learned language is not blank on day one.
+  let projectIssueTypes: string[] = [];
+  let projectStatuses: string[] = [];
+  if (issues.length === 0) {
+    const detail = await getProjectDetail(cfg, chosen.key).catch(() => null);
+    projectIssueTypes = (detail?.issueTypes ?? [])
+      .map((type) => type.name ?? "")
+      .filter(Boolean);
+    if (projectIssueTypes.length === 0) {
+      const statuses = await listProjectStatuses(cfg, chosen.key).catch(() => []);
+      projectIssueTypes = statuses.map((type) => type.name ?? "").filter(Boolean);
+      projectStatuses = [
+        ...new Set(
+          statuses.flatMap((type) =>
+            (type.statuses ?? []).map((status) => status.name ?? "")
+          )
+        ),
+      ].filter(Boolean);
+    }
+  }
   const full = await Promise.all(
     issues.slice(0, 15).map((issue) => getIssue(cfg, issue.key).catch(() => null))
   );
@@ -164,8 +188,14 @@ export async function learnJira(
   return {
     connected: true,
     project: { key: chosen.key, name: chosen.name },
-    issueTypes: top(countBy(issues.map((issue) => issue.issueType))),
-    statuses: top(countBy(issues.map((issue) => issue.status))),
+    issueTypes:
+      issues.length > 0
+        ? top(countBy(issues.map((issue) => issue.issueType)))
+        : projectIssueTypes,
+    statuses:
+      issues.length > 0
+        ? top(countBy(issues.map((issue) => issue.status)))
+        : projectStatuses,
     priorities: top(countBy(issues.map((issue) => issue.priority ?? ""))),
     summaryStyle: {
       medianWords: median(words),
