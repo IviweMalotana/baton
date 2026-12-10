@@ -35,3 +35,39 @@ export async function createDesignProposal(formData: FormData): Promise<void> {
 
   revalidatePath(`/requests/${requestId}`);
 }
+
+/**
+ * Approve or reject a design proposal. Approval makes it the reviewed proposed
+ * truth; it becomes "released" only when the code contains its screens.
+ */
+export async function decideDesignProposal(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!can.runPipeline(user.role)) return;
+
+  const id = String(formData.get("proposalId") ?? "").trim();
+  const decision = String(formData.get("decision") ?? "").trim();
+  if (!id || (decision !== "approve" && decision !== "reject")) return;
+
+  const proposal = await db.designProposal.findFirst({
+    where: { id, companyId: user.companyId },
+    select: { id: true, requestId: true, status: true },
+  });
+  if (!proposal || proposal.status === "released") return;
+
+  const status = decision === "approve" ? "approved" : "rejected";
+  await db.designProposal.update({ where: { id: proposal.id }, data: { status } });
+  await db.pipelineEvent.create({
+    data: {
+      requestId: proposal.requestId,
+      stage: "design",
+      level: "info",
+      message:
+        decision === "approve"
+          ? "Design proposal approved; it becomes the proposed truth for this request."
+          : "Design proposal rejected.",
+      data: JSON.stringify({ event: "design.decision", proposalId: proposal.id, status }),
+    },
+  });
+
+  revalidatePath(`/requests/${proposal.requestId}`);
+}

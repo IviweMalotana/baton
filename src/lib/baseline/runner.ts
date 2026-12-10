@@ -390,6 +390,22 @@ export async function runBaselineJob(payload: string): Promise<string> {
       repo,
     });
     designVersionId = recorded.version.id;
+
+    // Code has advanced: release any approved proposal whose screens now exist.
+    if (recorded.graph) {
+      const { releaseDesignProposals } = await import("../design/release");
+      const release = await releaseDesignProposals({
+        companyId: run.companyId,
+        projectId: scanProject.id,
+        graph: recorded.graph,
+        versionId: recorded.version.id,
+      });
+      if (release.released.length > 0) {
+        console.info(
+          `[baseline] released ${release.released.length} design proposal(s)`
+        );
+      }
+    }
   } catch (error) {
     // The design graph is a snapshot of the scan; a failure must not lose the
     // scan itself. It will be retried on the next baseline.

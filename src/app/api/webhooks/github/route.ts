@@ -135,7 +135,12 @@ async function handlePush(payload: GitHubWebhookPayload): Promise<NextResponse> 
     );
   }
 
-  type SyncResult = { id: string; synced: boolean; error?: string };
+  type SyncResult = {
+    id: string;
+    synced: boolean;
+    refreshQueued: boolean;
+    error?: string;
+  };
 
   // Sync matching companies in parallel; each failure is contained so one
   // company can't fail the webhook (GitHub would retry and re-sync everyone).
@@ -146,8 +151,29 @@ async function handlePush(payload: GitHubWebhookPayload): Promise<NextResponse> 
         console.warn(
           `[github-webhook] company ${company.id} matches ${repoFullName} but has no GitHub token`
         );
-        return { id: company.id, synced: false, error: "no GitHub token" };
+        return {
+          id: company.id,
+          synced: false,
+          refreshQueued: false,
+          error: "no GitHub token",
+        };
       }
+
+      // The design truth refreshes in the worker: the scan reads the tree and is
+      // too slow to hold the webhook open. It only records a new version when
+      // the code graph actually changed.
+      let refreshQueued = false;
+      try {
+        const { enqueueDesignRefresh } = await import("@/lib/queue");
+        await enqueueDesignRefresh(company.id, repoFullName);
+        refreshQueued = true;
+      } catch (err) {
+        console.error(
+          `[github-webhook] design refresh enqueue failed for company ${company.id}`,
+          err
+        );
+      }
+
       try {
         const count = await syncRequirementIndex({
           companyId: company.id,
@@ -158,7 +184,7 @@ async function handlePush(payload: GitHubWebhookPayload): Promise<NextResponse> 
         console.info(
           `[github-webhook] synced ${count} requirements for company ${company.id} from ${repoFullName}@${defaultBranch}`
         );
-        return { id: company.id, synced: true };
+        return { id: company.id, synced: true, refreshQueued };
       } catch (err) {
         console.error(
           `[github-webhook] requirement sync failed for company ${company.id}`,
@@ -167,6 +193,7 @@ async function handlePush(payload: GitHubWebhookPayload): Promise<NextResponse> 
         return {
           id: company.id,
           synced: false,
+          refreshQueued,
           error: String(err instanceof Error ? err.message : err).slice(0, 200),
         };
       }
@@ -174,6 +201,7 @@ async function handlePush(payload: GitHubWebhookPayload): Promise<NextResponse> 
   );
 
   const synced = results.filter((r) => r.synced).length;
+  const refreshed = results.filter((r) => r.refreshQueued).length;
   const failures = results
     .filter((r) => !r.synced)
     .map((r) => `${r.id}: ${r.error ?? "unknown error"}`);
@@ -186,6 +214,7 @@ async function handlePush(payload: GitHubWebhookPayload): Promise<NextResponse> 
       branch: defaultBranch,
       matched: matches.length,
       synced,
+      refreshed,
       failures,
     },
     { status: 202 }

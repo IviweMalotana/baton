@@ -24,7 +24,7 @@ import {
   type DeliveryTaskView,
 } from "@/components/DeliveryTeamPanel";
 import { retryRequest } from "@/app/actions/requests";
-import { createDesignProposal } from "@/app/actions/design";
+import { createDesignProposal, decideDesignProposal } from "@/app/actions/design";
 import { sealValidationEvidence, validateChange } from "@/app/actions/validation";
 import { generateMissingDiagrams, promptEditDiagram, restoreDiagramVersion, updateDiagram } from "@/app/actions/diagrams";
 import { promptEditStory, restoreStoryVersion, updateStory } from "@/app/actions/stories";
@@ -1546,6 +1546,26 @@ export default async function RequestDetail({
               </button>
             </form>
           )}
+          {designProposal &&
+            designProposal.status !== "released" &&
+            designProposal.status !== "rejected" && (
+              <>
+                <form action={decideDesignProposal}>
+                  <input type="hidden" name="proposalId" value={designProposal.id} />
+                  <input type="hidden" name="decision" value="approve" />
+                  <button className="btn small" type="submit">
+                    Approve proposal
+                  </button>
+                </form>
+                <form action={decideDesignProposal}>
+                  <input type="hidden" name="proposalId" value={designProposal.id} />
+                  <input type="hidden" name="decision" value="reject" />
+                  <button className="btn secondary small" type="submit">
+                    Reject
+                  </button>
+                </form>
+              </>
+            )}
         </div>
         {designProposal && designProposed ? (
           <>

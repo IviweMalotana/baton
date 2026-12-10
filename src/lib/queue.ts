@@ -32,6 +32,7 @@ export type JobKind =
   | "extract_design"
   | "baseline"
   | "design_proposal"
+  | "design_refresh"
   | "validate"
   | "prompt";
 
@@ -73,6 +74,22 @@ export async function enqueueDesignProposal(
       requestId,
       companyId: request?.companyId ?? null,
       payload: JSON.stringify({ requestId, force }),
+      status: "queued",
+    },
+  });
+  ensureWorker();
+}
+
+/** Enqueue a design-truth refresh for a repository push. */
+export async function enqueueDesignRefresh(
+  companyId: string,
+  repo: string
+): Promise<void> {
+  await db.job.create({
+    data: {
+      kind: "design_refresh",
+      companyId,
+      payload: JSON.stringify({ companyId, repo }),
       status: "queued",
     },
   });
@@ -155,6 +172,20 @@ async function loop(): Promise<void> {
             result = JSON.stringify(
               await generateDesignProposal(job.requestId, Boolean(payload.force))
             );
+          }
+          else if (job.kind === "design_refresh") {
+            const payload = job.payload
+              ? (JSON.parse(job.payload) as { companyId?: string; repo?: string })
+              : {};
+            if (payload.companyId && payload.repo) {
+              const { refreshDesignTruth } = await import("./design/refresh");
+              result = JSON.stringify(
+                await refreshDesignTruth({
+                  companyId: payload.companyId,
+                  repo: payload.repo,
+                })
+              );
+            }
           }
           else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
           else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
