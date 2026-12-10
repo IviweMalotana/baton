@@ -1,0 +1,47 @@
+# Security remediation — 10 December 2026 audit
+
+Status of every finding from the external code review. Nothing here claims a
+runtime verification unless it says so.
+
+## Fixed
+
+| ID | Finding | What changed |
+| --- | --- | --- |
+| B-01 | `AUTH_SECRET` defaulted to a public string | The public fallback is gone. Production boot (`src/instrumentation.ts` → `assertProductionSecrets`) refuses to start when `AUTH_SECRET` is missing or under 32 characters. At-rest secrets moved to a versioned key: `enc:v2:` derives from `ENCRYPTION_KEY` when set (otherwise `AUTH_SECRET` with a distinct label); `enc:v1:` still decrypts, so existing tokens keep working. |
+| B-02 | Public demo login with known credentials | `demoEnabled()` gates the demo: on outside production, off in production unless `DEMO_MODE=1`. `enterDemo`, demo sign-in and the demo seed all honour it, and the register page hides the demo button when it is off. |
+| B-03 | SSO tickets were replayable and auto-promoted admins | Tickets carry a `jti`, claimed atomically in `SsoRedemption` before a session is created (legacy tickets are claimed by their own digest). TTL is 60s, future-`iat` tolerance is 10s. A product-specific secret (`CONSOLE_SSO_SECRET_BATON`) is preferred. Redemption no longer promotes an arbitrary account: only an existing platform admin or an email in `PLATFORM_ADMIN_EMAILS` may arrive, and the destructive membership deletion is gone. Every redemption is audited with jti, IP and user agent. |
+| B-04 (partial) | Dependency advisories | `nanoid`, `source-map-js` patched via `npm audit fix`; `postcss` pinned to 8.5.34 with an npm override; `zod` upgraded to 4.6.7. **`next` remains on 14.2.x and is still flagged** — see Deferred. |
+| B-06 | SSRF through configured preview URLs | `src/lib/net/safe-url.ts` rejects non-http(s), credentials in the URL, localhost/`.internal`/`.local`, and private/loopback/link-local/CGNAT/metadata IPv4 and IPv6 (including IPv4-mapped). Checked before the preview poll, before `page.goto` and again after redirects. The company settings form rejects private hosts when saving. |
+| B-07 | Unlimited Deepgram streams | One concurrent stream per company (`src/lib/live/stream-lock.ts`, released when the stream ends, errors or is cancelled) plus a per-user rate limit. |
+| B-08 | Unthrottled knowledge uploads | Upload requires a product role (`can.manageProduct`), is rate-limited per user and per company, and is capped at 200 items per workspace. |
+| B-11 | Paystack webhook trusted metadata | `charge.success` now requires `amount >=` the configured plan price and the configured currency before a plan is activated; mismatches are logged and the company is not upgraded. |
+| B-14 | GitHub webhook had no replay protection | `X-GitHub-Delivery` is claimed in `WebhookDelivery`; duplicates are acknowledged without re-running the handler. |
+| B-17 | Share links ignored expiry/revocation | `resolveShareLinkId` enforces `expiresAt` and `revokedAt` on both hashed and legacy rows, so every read path inherits it. |
+| B-22 (partial) | No dependency gate in CI | CI now prints a production audit at high severity. It is non-blocking until the Next.js upgrade lands. |
+
+Tests covering the new logic: `scripts/test-url-safety.ts` (SSRF ranges, stream
+lock), plus the existing auth/security suites.
+
+## Deferred, with reasons
+
+| ID | Why not now |
+| --- | --- |
+| B-04 (`next`) | The fix is Next 16, which is a framework major: async `params`/`searchParams`, React 19, and a full regression pass. Doing it blind in this window would risk the running product. The audit's DoS/RCE classes are mostly image-optimiser and Server Action surfaces; Baton does not use `next/image` remote patterns. Upgrade as a dedicated change, then make the CI audit blocking. |
+| B-05 | The finding assumes the agent writes code and opens PRs. That path is **not reachable**: Baton stops at `READY_FOR_DEV` in `runAfterApproval`, and `runBuilder` is imported but never invoked. Ingestion hardening (provenance, delimiter wrapping, diff gate) is still worth doing if code writing is ever re-enabled; until then the exposure is prompt quality, not repository compromise. |
+| B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Moving to Redis is a deployment change. |
+| B-10 | Session lifecycle (idle timeout, rotation on role change, `__Host-` cookie, `aud`/`iss`). Straightforward but touches every auth path; schedule with the Next upgrade so cookies are only migrated once. |
+| B-12 | CSRF tokens on custom route handlers. `SameSite=Lax` plus Server Action origin checks cover the main paths; the residual is a sibling-subdomain risk. |
+| B-13 | Postgres row-level security. Requires a session-variable layer in every query; the documentation should stop claiming RLS until it exists. |
+| B-15 | Non-root container. The Playwright base image makes this a Dockerfile change that needs a full QA pass. |
+| B-16 | MFA attempt limits. Cheap to add, but belongs with the B-10 session work so the pending cookie is redesigned once. |
+| B-18 | Tamper-evident audit (hash chain or external sink) plus alerting. |
+| B-19/20/21/23/24 | Hygiene batch. B-24 in particular needs `CONSOLE_HOST` set explicitly before the default can be emptied: production currently relies on the default. |
+
+## Verification performed
+
+- Production deployed with these changes and booted (secret assertion passed;
+  `AUTH_SECRET` is 64 characters).
+- Existing `enc:v1:` GitHub and Jira tokens still decrypt: a full baseline ran
+  green after the crypto change (173 routes, 65 components, Jira BDP).
+- `npm audit --omit=dev` → 2 advisories remain (`next` critical, resolved zod).
+- Test chain and `next build` pass.
