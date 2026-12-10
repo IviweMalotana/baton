@@ -39,7 +39,24 @@ interface BaselineProfile {
     prototypeUrl: string | null;
   };
   requirements: { found: number; scenarios: number };
-  jira: { project: { key: string; name: string } | null; examples: number };
+  jira: {
+    project: { key: string; name: string } | null;
+    examples: number;
+    issueTypes: string[];
+    statuses: string[];
+    summaryStyle: {
+      medianWords?: number;
+      startsWithVerb?: number;
+      usesAsA?: number;
+      examples?: string[];
+    } | null;
+    descriptionStyle: {
+      usesHeadings?: number;
+      usesAcceptanceCriteria?: number;
+      usesGherkin?: number;
+      sections?: string[];
+    } | null;
+  };
   map: { routes: number; screens: number; apis: number; entities: number };
 }
 
@@ -220,6 +237,41 @@ export function BaselineProgress() {
               : " · Jira not connected"}
             .
           </p>
+          {profile.jira.project && (
+            <div style={{ marginTop: 8 }}>
+              <p className="small" style={{ margin: 0 }}>
+                <strong>Jira language — {profile.jira.project.key}:</strong>{" "}
+                {profile.jira.issueTypes.length > 0
+                  ? profile.jira.issueTypes.slice(0, 6).join(", ")
+                  : "no issue types read"}{" "}
+                · {profile.jira.examples} example
+                {profile.jira.examples === 1 ? "" : "s"} read
+              </p>
+              {profile.jira.summaryStyle && profile.jira.summaryStyle.examples?.length ? (
+                <p className="small muted" style={{ margin: "6px 0 0" }}>
+                  Summary style: median{" "}
+                  {profile.jira.summaryStyle.medianWords ?? 0} words ·{" "}
+                  {profile.jira.summaryStyle.startsWithVerb ?? 0}% start with a
+                  verb · {profile.jira.summaryStyle.usesAsA ?? 0}% use &quot;As a…&quot;.
+                  Examples: {profile.jira.summaryStyle.examples.slice(0, 3).join(" | ")}.
+                </p>
+              ) : null}
+              {profile.jira.descriptionStyle ? (
+                <p className="small muted" style={{ margin: "6px 0 0" }}>
+                  Description style:{" "}
+                  {profile.jira.descriptionStyle.usesHeadings ?? 0}% use headings ·{" "}
+                  {profile.jira.descriptionStyle.usesAcceptanceCriteria ?? 0}% use
+                  acceptance criteria ·{" "}
+                  {profile.jira.descriptionStyle.usesGherkin ?? 0}% use
+                  Given/When/Then
+                  {profile.jira.descriptionStyle.sections?.length
+                    ? ` · sections: ${profile.jira.descriptionStyle.sections.join(", ")}`
+                    : ""}
+                  .
+                </p>
+              ) : null}
+            </div>
+          )}
           {profile.figma.prototypeUrl && (
             <p className="small" style={{ marginTop: 6 }}>
               <a href={profile.figma.prototypeUrl} target="_blank" rel="noreferrer">

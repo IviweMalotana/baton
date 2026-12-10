@@ -44,6 +44,20 @@ export async function GET(request: Request) {
   const jira = (profile?.jiraLanguage ?? {}) as {
     project?: { key: string; name: string };
     examples?: unknown[];
+    issueTypes?: string[];
+    statuses?: string[];
+    summaryStyle?: {
+      medianWords?: number;
+      startsWithVerb?: number;
+      usesAsA?: number;
+      examples?: string[];
+    };
+    descriptionStyle?: {
+      usesHeadings?: number;
+      usesAcceptanceCriteria?: number;
+      usesGherkin?: number;
+      sections?: string[];
+    };
   };
   const map = (profile?.systemMap ?? {}) as {
     routes?: number;
@@ -81,6 +95,10 @@ export async function GET(request: Request) {
             jira: {
               project: jira.project ?? null,
               examples: jira.examples?.length ?? 0,
+              issueTypes: jira.issueTypes ?? [],
+              statuses: jira.statuses ?? [],
+              summaryStyle: jira.summaryStyle ?? null,
+              descriptionStyle: jira.descriptionStyle ?? null,
             },
             map: {
               routes: map.routes ?? 0,
