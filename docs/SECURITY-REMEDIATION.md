@@ -45,5 +45,13 @@ lock), plus the existing auth/security suites.
   `AUTH_SECRET` is 64 characters).
 - Existing `enc:v1:` GitHub and Jira tokens still decrypt: a full baseline ran
   green after the crypto change (173 routes, 65 components, Jira BDP).
-- `npm audit --omit=dev` → 2 advisories remain (`next` critical, resolved zod).
-- Test chain and `next build` pass.
+- The app and the console host both load after `CONSOLE_HOST` became explicit.
+- A same-origin server action (re-run design proposal) still works through the
+  new Origin check and produced v4.
+- A signed GitHub webhook ping returns 200; replaying the same
+  `X-GitHub-Delivery` returns `duplicate_delivery` (202).
+- The container boots as the unprivileged `pwuser` with no permission errors in
+  `prisma db push` or `next start`.
+- `npm audit --omit=dev` → 2 advisories remain (`next` critical; `zod` fixed).
+- Test chain and `next build` pass, including the new URL-safety, audit-chain and
+  untrusted-context suites.
