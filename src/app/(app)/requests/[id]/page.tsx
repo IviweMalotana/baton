@@ -893,7 +893,7 @@ export default async function RequestDetail(
       {request.discoveryState === "confirmed" && request.discoveryBrief && (
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Confirmed brief</h3>
-          <p className="small muted" style={{ marginTop: -8 }}>
+          <p className="small muted" style={{ margin: "4px 0 10px" }}>
             Frozen with the stakeholder before the BRD was drafted.
           </p>
           <p style={{ whiteSpace: "pre-wrap" }}>{request.discoveryBrief}</p>
@@ -954,7 +954,7 @@ export default async function RequestDetail(
           {devOpsNotes.length > 0 && (
             <>
               <h4>Needs a human or MCP tool</h4>
-              <p className="small muted" style={{ marginTop: -8 }}>
+              <p className="small muted" style={{ margin: "4px 0 10px" }}>
                 Infra/third-party work the automated pipeline can&apos;t do from a
                 pull request — tracked on its own DevOps delivery ticket.
               </p>
@@ -1813,7 +1813,7 @@ export default async function RequestDetail(
       {tickets.length > 0 && (
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Delivery tickets</h3>
-          <p className="small muted" style={{ marginTop: -8 }}>
+          <p className="small muted" style={{ margin: "4px 0 10px" }}>
             Epic → product ticket → design / backend / frontend{" "}
             {tickets.some((t) => t.kind === "devops") && "/ devops "}
             delivery tickets, filed in Jira.
