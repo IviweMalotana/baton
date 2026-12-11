@@ -37,7 +37,7 @@ lock), plus the existing auth/security suites.
 | ID | Why not now |
 | --- | --- |
 | B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Needs a Redis/Upstash instance; the limiter is written so it can be swapped without touching call sites. |
-| B-13 | Postgres row-level security. Doing it properly requires a request-scoped Prisma client that opens a transaction, runs `SET LOCAL app.company_id`, and executes every query inside that transaction — plus `ENABLE ROW LEVEL SECURITY` and policies on every tenant table. A partial rollout is worse than none: policies without a session variable return no rows, and a policy that tolerates a missing variable protects nothing. Plan it as its own branch with a cross-tenant test that must return zero rows. |
+| B-13 | Postgres row-level security. **Groundwork landed:** `prisma/rls.sql` (policies for the 25 tenant tables + `Company`, not applied), `src/lib/tenant.ts` (AsyncLocalStorage context), a `companyId` claim in the session, and the worker wrapping each job in `runWithTenant`. The cutover still needs the transaction layer, child-table policies and a two-tenant regression suite — see `docs/RLS.md`. |
 | B-18 (remainder) | External streaming/alerting beyond billing and MFA. The hash chain itself is done. |
 | B-20 / B-23 | Registration enumeration needs an email-verification flow to fix without harming honest users; serving prototypes from a separate origin needs a second subdomain and DNS. |
 ## Verification performed

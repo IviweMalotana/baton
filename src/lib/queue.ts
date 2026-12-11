@@ -157,9 +157,13 @@ async function loop(): Promise<void> {
     try {
       let result: string | undefined;
       const companyId = await jobCompanyId(job);
-      await withAiUsage(
-        { companyId, requestId: job.requestId || null, kind: job.kind },
-        async () => {
+      // Record the tenant for the lifetime of the job. Inert today; it is the
+      // hook the RLS cutover uses to set `app.company_id` per transaction.
+      const { runWithTenant } = await import("./tenant");
+      await runWithTenant(companyId, () =>
+        withAiUsage(
+          { companyId, requestId: job.requestId || null, kind: job.kind },
+          async () => {
           if (job.kind === "to_approval") await runToApproval(job.requestId);
           else if (job.kind === "after_approval") await runAfterApproval(job.requestId);
           else if (job.kind === "seed_requirements") result = await runSeedJob(job.companyId);
@@ -189,7 +193,8 @@ async function loop(): Promise<void> {
           }
           else if (job.kind === "validate") result = await runValidationRun(job.payload ?? "");
           else if (job.kind === "prompt") result = await runPromptRun(job.payload ?? "");
-        }
+          }
+        )
       );
       await db.job.update({
         where: { id: job.id },

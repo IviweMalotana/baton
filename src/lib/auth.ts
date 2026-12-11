@@ -31,6 +31,8 @@ export interface SessionPayload {
   email: string;
   /** Session version at issue time; a mismatch revokes the cookie. */
   sv?: number;
+  /** Active company at issue time; used by the tenant-scoped data layer. */
+  companyId?: string;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -47,9 +49,16 @@ export async function verifyPassword(
 export async function createSession(payload: SessionPayload): Promise<void> {
   const user = await db.user.findUnique({
     where: { id: payload.userId },
-    select: { sessionVersion: true },
+    select: {
+      sessionVersion: true,
+      memberships: { select: { companyId: true }, take: 1 },
+    },
   });
-  const token = await new SignJWT({ ...payload, sv: user?.sessionVersion ?? 0 })
+  const token = await new SignJWT({
+    ...payload,
+    companyId: payload.companyId ?? user?.memberships[0]?.companyId,
+    sv: user?.sessionVersion ?? 0,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(ISSUER)
     .setAudience(AUDIENCE)
@@ -149,6 +158,8 @@ export async function readSession(): Promise<SessionPayload | null> {
       userId: payload.userId as string,
       email: payload.email as string,
       sv: typeof payload.sv === "number" ? payload.sv : 0,
+      companyId:
+        typeof payload.companyId === "string" ? payload.companyId : undefined,
     };
   } catch {
     return null;
