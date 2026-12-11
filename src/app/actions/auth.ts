@@ -46,7 +46,15 @@ const registerSchema = z
     companyName: z.string().optional(),
     name: z.string().min(1, "Your name is required"),
     email: z.string().email("Enter a valid email"),
-    password: z.string().min(10, "Password must be at least 10 characters"),
+    password: z
+      .string()
+      .min(10, "Password must be at least 10 characters")
+      // bcrypt ignores everything past 72 bytes, so reject it rather than
+      // silently accepting a password whose tail is not part of the hash.
+      .refine(
+        (value) => Buffer.byteLength(value, "utf8") <= 72,
+        "Password must be at most 72 bytes"
+      ),
   })
   .superRefine((value, ctx) => {
     if (value.accountType === "company" && (value.companyName ?? "").trim().length < 2) {

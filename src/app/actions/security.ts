@@ -34,7 +34,15 @@ export async function updatePassword(formData: FormData): Promise<void> {
   const next = String(formData.get("newPassword") ?? "");
   const confirm = String(formData.get("confirmPassword") ?? "");
 
-  if (!current || !next || next !== confirm || next.length < MIN_PASSWORD) {
+  if (
+    !current ||
+    !next ||
+    next !== confirm ||
+    next.length < MIN_PASSWORD ||
+    // bcrypt truncates at 72 bytes; reject rather than accept a tail that is
+    // not part of the hash.
+    Buffer.byteLength(next, "utf8") > 72
+  ) {
     redirect("/settings/security?password=invalid");
   }
 

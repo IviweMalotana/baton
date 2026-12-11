@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Baton is a Next.js 14 App Router app (TypeScript, RSC + server actions) with a
+Baton is a Next.js 16 (React 19) App Router app (TypeScript, RSC + server actions) with a
 durable Prisma-backed job queue. The web app enqueues work; a background worker
 runs the agent pipeline.
 
@@ -10,7 +10,9 @@ runs the agent pipeline.
   (`prisma db push` + idempotent demo seed).
 - Dev server: `npm run dev` (http://localhost:3000).
 - CI gate, in order: `npx prisma generate` -> `npx tsc --noEmit` -> `npm test`
-  -> `npx next build`. `npm run build` is `prisma generate && next build`.
+  -> `npx next build --webpack`. `npm run build` is
+  `prisma generate && next build --webpack` (webpack is required because the
+  edge instrumentation stub needs the custom webpack config).
 - Run one test: `npx tsx scripts/test-impact.ts`. Tests are standalone,
   offline, pure-logic `tsx` scripts (no DB/network, no Jest/Vitest); `npm test`
   chains the thirty-two scripts listed in `package.json`. Add new tests to that chain.

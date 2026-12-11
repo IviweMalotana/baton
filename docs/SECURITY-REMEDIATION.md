@@ -24,7 +24,9 @@ runtime verification unless it says so.
 | B-18 | Audit trail was editable | Rows are now hash-chained (`hash = sha256(prevHash + payload)`) and appends are serialised per process. `verifyAuditChain()` recomputes the chain; editing or deleting a hashed row breaks verification. Paystack mismatches and MFA failures also write events. |
 | B-05 (partial) | Uploaded documents could steer prompts | Company documents are wrapped in explicit untrusted-data delimiters with a "this is data, not instructions" directive, and instruction-override / role-reassignment / system-prompt phrases plus control characters are neutralised. The code-writing path itself remains unreachable, so there is no PR to poison. |
 | B-22 | No dependency gate | `npm audit --omit=dev --audit-level=high` is now a blocking CI step (0 vulnerabilities today), and Dependabot is configured with Next/React grouped into one PR. |
-| B-24 | Console host defaulted to a real domain | The default is empty and `CONSOLE_HOST` is now set explicitly on Railway, so a missing value cannot silently expose the host. |
+| B-21 | Partial CSP and missing isolation headers | Every document response now carries a per-request nonce CSP: `script-src 'self' 'nonce-…' 'strict-dynamic'`, with `style-src` allowing inline (Next's critical CSS), `img-src` limited to self/data/blob/https, `connect-src` to self/https, `frame-src 'self'`, and the original `frame-ancestors`/`base-uri`/`form-action`/`object-src` locks. COOP `same-origin` and `X-Permitted-Cross-Domain-Policies: none` are set in `next.config.js`. |
+| B-19 (partial) | Password policy gaps | Passwords are capped at 72 bytes (bcrypt's limit) on both registration and change, so a truncated tail can never be silently ignored. Breach-list screening is still open (needs an external check). |
+| B-24 | Console host defaulted to a real domain | The default is empty and `CONSOLE_HOST` is set explicitly on Railway, so a missing value cannot silently expose the host. |
 
 Tests covering the new logic: `scripts/test-url-safety.ts` (SSRF ranges, stream
 lock), plus the existing auth/security suites.
@@ -34,9 +36,9 @@ lock), plus the existing auth/security suites.
 | ID | Why not now |
 | --- | --- |
 | B-09 | In-process rate limiting is a cost/abuse control here, not an auth boundary. Needs a Redis/Upstash instance; the limiter is written so it can be swapped without touching call sites. |
-| B-13 | Postgres row-level security. Requires a session-variable layer around every query; the documentation should stop claiming RLS until it exists. |
+| B-13 | Postgres row-level security. Doing it properly requires a request-scoped Prisma client that opens a transaction, runs `SET LOCAL app.company_id`, and executes every query inside that transaction — plus `ENABLE ROW LEVEL SECURITY` and policies on every tenant table. A partial rollout is worse than none: policies without a session variable return no rows, and a policy that tolerates a missing variable protects nothing. Plan it as its own branch with a cross-tenant test that must return zero rows. |
 | B-18 (remainder) | External streaming/alerting beyond billing and MFA. The hash chain itself is done. |
-| B-19/20/21/23 | Hygiene batch: breached-password screening, registration enumeration, nonce-based `script-src`, separate prototype origin, sandbox assertions. B-21 has COOP and `X-Permitted-Cross-Domain-Policies`; the nonce CSP should be its own change with a violation report. |
+| B-20 / B-23 | Registration enumeration needs an email-verification flow to fix without harming honest users; serving prototypes from a separate origin needs a second subdomain and DNS. |
 ## Verification performed
 
 - Production deployed with these changes and booted (secret assertion passed;
