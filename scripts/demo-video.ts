@@ -19,6 +19,29 @@ const EMAIL = process.env.DEMO_EMAIL ?? "alex@northwind.test";
 const PASSWORD = process.env.DEMO_PASSWORD ?? "demo-northwind-2026";
 const OUT_DIR = path.join(process.cwd(), "tmp", "demo-video");
 
+interface NarrationSegment {
+  chapter: string;
+  text: string;
+  file: string;
+  durationMs: number;
+}
+
+/** Narration timings produced by `scripts/demo-voiceover.ts`, when present. */
+function loadNarration(): NarrationSegment[] {
+  const file = path.join(OUT_DIR, "vo", "timings.json");
+  if (!fs.existsSync(file)) return [];
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as NarrationSegment[];
+  } catch {
+    return [];
+  }
+}
+
+let narration: NarrationSegment[] = [];
+let recordStart = 0;
+let chapterIndex = 0;
+const timeline: Array<{ index: number; startMs: number }> = [];
+
 function chromiumPath(): string {
   const candidates = [
     process.env.CHROMIUM_PATH,
@@ -60,6 +83,10 @@ function ffmpegPath(): string | null {
 
 /** A caption bar at the bottom of the viewport, plus a soft focus mask. */
 async function chapter(page: Page, title: string, body: string, holdMs = 4800): Promise<void> {
+  const index = chapterIndex++;
+  timeline.push({ index, startMs: Date.now() - recordStart });
+  const vo = narration[index];
+  const hold = vo ? Math.max(holdMs, vo.durationMs + 900) : holdMs;
   await page.evaluate(
     ({ title, body }) => {
       let el = document.getElementById("demo-caption");
@@ -93,7 +120,15 @@ async function chapter(page: Page, title: string, body: string, holdMs = 4800): 
     { title, body }
   );
   await page.waitForTimeout(700);
-  await page.waitForTimeout(holdMs);
+  await page.waitForTimeout(hold);
+}
+
+/** Record a narrated beat without changing the caption (used for the end card). */
+async function beat(page: Page, fallbackMs: number): Promise<void> {
+  const index = chapterIndex++;
+  timeline.push({ index, startMs: Date.now() - recordStart });
+  const vo = narration[index];
+  await page.waitForTimeout(vo ? vo.durationMs + 900 : fallbackMs);
 }
 
 async function focus(page: Page, selector: string): Promise<void> {
@@ -115,6 +150,10 @@ async function focus(page: Page, selector: string): Promise<void> {
 
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  narration = loadNarration();
+  if (narration.length > 0) {
+    console.log(`narration: ${narration.length} segment(s), voiceover will be muxed`);
+  }
   const executablePath = chromiumPath();
   const browser = await chromium.launch({
     executablePath,
@@ -143,6 +182,7 @@ async function main() {
   });
   const page = await context.newPage();
   const video = page.video();
+  recordStart = Date.now();
 
   // 1. Agent room
   await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
@@ -252,7 +292,8 @@ async function main() {
     `;
     document.body.appendChild(card);
   });
-  await page.waitForTimeout(4200);
+  await page.waitForTimeout(300);
+  await beat(page, 4200);
 
   await context.close();
   await browser.close();
@@ -291,6 +332,48 @@ async function main() {
 
   console.log(`webm: ${webm}`);
   if (fs.existsSync(mp4)) console.log(`mp4:  ${mp4}`);
+
+  // Mux the narration onto the silent cut.
+  if (ffmpeg && narration.length > 0 && fs.existsSync(mp4)) {
+    const voiced = path.join(OUT_DIR, "mylittleba-demo-voiced.mp4");
+    const inputs = ["-i", mp4];
+    const filters: string[] = [];
+    narration.forEach((segment, index) => {
+      const mark = timeline.find((entry) => entry.index === index);
+      const delay = Math.max(0, mark?.startMs ?? 0);
+      inputs.push("-i", segment.file);
+      filters.push(`[${index + 1}:a]adelay=${delay}|${delay}[a${index}]`);
+    });
+    const mix = `${narration.map((_, index) => `[a${index}]`).join("")}amix=inputs=${narration.length}:duration=longest:dropout_transition=0:normalize=0[aout]`;
+    const result = spawnSync(
+      ffmpeg,
+      [
+        "-y",
+        ...inputs,
+        "-filter_complex",
+        `${filters.join(";")};${mix}`,
+        "-map",
+        "0:v",
+        "-map",
+        "[aout]",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "160k",
+        "-movflags",
+        "+faststart",
+        voiced,
+      ],
+      { encoding: "utf8" }
+    );
+    if (result.status === 0) console.log(`voiced: ${voiced}`);
+    else {
+      console.warn("[video] voiceover mux failed:");
+      console.warn((result.stderr ?? "").split("\n").slice(-6).join("\n"));
+    }
+  }
 }
 
 void main().catch((error) => {

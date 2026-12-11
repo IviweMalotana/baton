@@ -1,0 +1,34 @@
+[
+  {
+    "chapter": "The agent room",
+    "text": "This is MyLittleBA — a little BA on tap for product owners and business analysts."
+  },
+  {
+    "chapter": "One request, one pipeline",
+    "text": "Every request runs one pipeline, from a raw ask to an approved brief."
+  },
+  {
+    "chapter": "A brief, not a blank page",
+    "text": "It interviews the stakeholder, then writes the brief in plain language."
+  },
+  {
+    "chapter": "Acceptance criteria you can test",
+    "text": "Gherkin scenarios and acceptance criteria travel with it, straight into Jira."
+  },
+  {
+    "chapter": "The design truth",
+    "text": "It also proposes the design change, grounded in the real code."
+  },
+  {
+    "chapter": "Current truth, from the code",
+    "text": "Current screens, components and states are read from the repository — never hand-drawn."
+  },
+  {
+    "chapter": "A team-ready plan",
+    "text": "And it hands the team thirteen validated tasks, with their dependencies."
+  },
+  {
+    "chapter": "Closing",
+    "text": "MyLittleBA. Your little BA, on tap."
+  }
+]
