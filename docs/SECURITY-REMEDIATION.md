@@ -57,5 +57,8 @@ lock), plus the existing auth/security suites.
   + redirect), login, dashboard, design, connections, requests and the console
   host all render with no console errors; a re-run proposal action produced v5;
   a signed webhook ping returns 200.
+- The nonce CSP is live in production: `/login`, `/connections`, `/design`, a
+  request page and the console render with no CSP violations, and the response
+  header carries a fresh `'nonce-…'` per request.
 - Test chain and `next build --webpack` pass, including the URL-safety, audit-chain
   and untrusted-context suites.
