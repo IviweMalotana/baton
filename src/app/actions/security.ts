@@ -16,6 +16,7 @@ import {
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { auditEvent } from "@/lib/audit";
 import { consumeShared, resetShared } from "@/lib/rate-limit";
+import { isBreachedPassword } from "@/lib/password-safety";
 import { safeNext } from "@/lib/safe-next";
 import {
   generateRecoveryCodes,
@@ -51,6 +52,10 @@ export async function updatePassword(formData: FormData): Promise<void> {
 
   const valid = await verifyPassword(current, dbUser.passwordHash);
   if (!valid) redirect("/settings/security?password=invalid");
+
+  if (await isBreachedPassword(next)) {
+    redirect("/settings/security?password=breached");
+  }
 
   await db.user.update({
     where: { id: user.id },

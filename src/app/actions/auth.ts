@@ -16,6 +16,7 @@ import { demoEnabled } from "@/lib/env";
 import { consumeShared, resetShared } from "@/lib/rate-limit";
 import { auditEvent } from "@/lib/audit";
 import { safeNext } from "@/lib/safe-next";
+import { isBreachedPassword } from "@/lib/password-safety";
 
 function slugify(name: string): string {
   return (name
@@ -88,6 +89,13 @@ export async function registerCompany(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
   const { accountType, companyName, name, email, password } = parsed.data;
+
+  if (await isBreachedPassword(password)) {
+    return {
+      error:
+        "That password has appeared in a known data breach. Choose a different one.",
+    };
+  }
 
   const gate = await consumeShared(`register:${await clientIp()}`, 10, 60 * 60 * 1000);
   if (!gate.allowed) {

@@ -48,7 +48,9 @@ export default async function SecurityPage(
     typeof searchParams?.password === "string"
       ? searchParams.password === "updated"
         ? "Password updated. Other devices were signed out."
-        : "Password not changed: check the current password and use 10+ characters."
+        : searchParams.password === "breached"
+          ? "Password not changed: that password appears in a known data breach. Choose a different one."
+          : "Password not changed: check the current password and use 10+ characters."
       : typeof searchParams?.mfa === "string"
         ? ((
             {
