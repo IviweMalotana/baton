@@ -27,7 +27,7 @@ function check(name: string, cond: boolean, detail?: string) {
 const OLD = `export default function LoginPage() {
   return (
     <div className="card">
-      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>
+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>
       <p className="small">Welcome back.</p>
       <form>
         <button type="submit">Sign in</button>
@@ -40,7 +40,7 @@ const OLD = `export default function LoginPage() {
 const NEW_DUPLICATE = `export default function LoginPage() {
   return (
     <div className="card">
-      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>
+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>
       <p className="small">Welcome back.</p>
       <p className="muted" style={{ marginTop: 0, marginBottom: 20, fontSize: 15 }}>
         Welcome back
@@ -56,7 +56,7 @@ const NEW_DUPLICATE = `export default function LoginPage() {
 const NEW_EDIT = `export default function LoginPage() {
   return (
     <div className="card">
-      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>
+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>
       <p className="small">Welcome back — please sign in.</p>
       <form>
         <button type="submit">Sign in</button>
@@ -69,7 +69,7 @@ const NEW_EDIT = `export default function LoginPage() {
 const NEW_DISTINCT = `export default function LoginPage() {
   return (
     <div className="card">
-      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>
+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>
       <p className="small">Welcome back.</p>
       <p className="muted">Enter your team credentials to continue.</p>
       <form>
@@ -84,7 +84,7 @@ function main() {
 
   console.log("extractVisibleText");
   const texts = extractVisibleText(OLD);
-  check("pulls JSX text nodes", texts.includes("Sign in to Baton") && texts.includes("Welcome back."));
+  check("pulls JSX text nodes", texts.includes("Sign in to MyLittleBA") && texts.includes("Welcome back."));
   check("ignores expressions/short noise", !texts.some((t) => t.includes("{")));
 
   console.log("\ndetectDuplicateCopy — the PR #28 case");

@@ -29,7 +29,7 @@ export function CompanyProfileForm({ about, voice }: { about: string; voice: str
       <div className="panel-head">
         <div>
           <h2>Company profile</h2>
-          <p className="muted small">Read before Baton asks the first question.</p>
+          <p className="muted small">Read before MyLittleBA asks the first question.</p>
         </div>
         {state?.saved && <span className="badge ok">Saved</span>}
       </div>

@@ -11,6 +11,7 @@
 import "./load-env";
 import bcrypt from "bcryptjs";
 import { db } from "../src/lib/db";
+import { encryptSecret } from "../src/lib/crypto";
 
 const DEMO = {
   company: "Northwind Coffee",
@@ -79,6 +80,16 @@ async function main() {
 
   await db.membership.create({
     data: { userId: user.id, companyId: company.id, role: "OWNER" },
+  });
+
+  // A connected Jira makes the demo read like a real workspace in screenshots.
+  await db.jiraConnection.create({
+    data: {
+      companyId: company.id,
+      baseUrl: "https://northwind.atlassian.net",
+      email: "ops@northwind.test",
+      apiTokenCipher: encryptSecret("demo-token-not-a-real-jira-key"),
+    },
   });
 
   const project = await db.project.create({

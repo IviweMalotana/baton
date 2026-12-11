@@ -11,7 +11,7 @@ import { getPlan, isPlanKey, planKeyForCode } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Billing · Baton",
+  title: "Billing · MyLittleBA",
   robots: { index: false, follow: false },
 };
 
@@ -51,7 +51,7 @@ export default async function BillingCallbackPage(
         } else {
           const plan = metadata.plan ?? planKeyForCode(transaction.plan?.plan_code);
           if (!plan || !isPlanKey(plan)) {
-            error = "This payment is not linked to a Baton plan.";
+            error = "This payment is not linked to a MyLittleBA plan.";
           } else {
             await activateCompanyPlan({
               companyId: user.companyId,

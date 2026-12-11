@@ -1,4 +1,4 @@
-# Baton Methodology Engine — Deep Plan
+# MyLittleBA Methodology Engine — Deep Plan
 
 **Status:** architecture and product plan  
 **Date:** 2026-12-01  
@@ -6,7 +6,7 @@
 
 ## 1. The shift
 
-Do not make Baton a course platform first. Make it a **methodology-driven BA
+Do not make MyLittleBA a course platform first. Make it a **methodology-driven BA
 operating system**.
 
 The user selects the standards and delivery methods their organisation follows:
@@ -17,7 +17,7 @@ The user selects the standards and delivery methods their organisation follows:
 - quality: BDD, ISTQB;
 - governance: none, PMBOK, PRINCE2, TOGAF.
 
-Baton then changes:
+MyLittleBA then changes:
 
 - the questions it asks;
 - the artefacts it requires;
@@ -126,7 +126,7 @@ history.
 
 ## 5. How methodology changes the pipeline
 
-| Baton stage | What changes |
+| MyLittleBA stage | What changes |
 | --- | --- |
 | Request intake | required fields and problem framing per framework |
 | Discovery | question pack, stakeholder map, decision log, evidence requirements |

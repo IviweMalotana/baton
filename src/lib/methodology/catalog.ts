@@ -2,14 +2,14 @@
  * Methodology process packs.
  *
  * These are executable expectations, not course content: selecting a pack changes
- * the artefacts, gates, terminology and prompt rules Baton applies to a request.
+ * the artefacts, gates, terminology and prompt rules MyLittleBA applies to a request.
  * Definitions are intentionally static in v1; custom company packs can move to
  * the database later.
  */
 
 export type MethodologyCategory = "analysis" | "delivery" | "product" | "quality" | "governance";
 
-export type BatonStage =
+export type MyLittleBAStage =
   | "intake"
   | "discovery"
   | "analysis"
@@ -25,13 +25,13 @@ export type MethodologyTier = "core" | "premium";
 export interface MethodologyArtifact {
   key: string;
   label: string;
-  stage: BatonStage;
+  stage: MyLittleBAStage;
 }
 
 export interface MethodologyGate {
   key: string;
   label: string;
-  stage: BatonStage;
+  stage: MyLittleBAStage;
   approver: string;
 }
 
@@ -45,7 +45,7 @@ export interface MethodologyProfile {
   bestFor: string[];
   artifacts: MethodologyArtifact[];
   gates: MethodologyGate[];
-  stageNotes: Partial<Record<BatonStage, string[]>>;
+  stageNotes: Partial<Record<MyLittleBAStage, string[]>>;
   promptRules: string[];
   terminology: Record<string, string>;
   qualityChecks: string[];
@@ -66,13 +66,13 @@ export interface ResolvedMethodology {
   profiles: MethodologyProfile[];
   artifacts: MethodologyArtifact[];
   gates: MethodologyGate[];
-  stageNotes: Record<BatonStage, string[]>;
+  stageNotes: Record<MyLittleBAStage, string[]>;
   promptBlock: string;
   qualityChecks: string[];
   terminology: Record<string, string>;
 }
 
-export const BATON_STAGES: BatonStage[] = [
+export const MyLittleBA_STAGES: MyLittleBAStage[] = [
   "intake",
   "discovery",
   "analysis",
@@ -755,7 +755,7 @@ export function isValidMethodologySelection(input: unknown): boolean {
   return true;
 }
 
-const STAGE_LABELS: Record<BatonStage, string> = {
+const STAGE_LABELS: Record<MyLittleBAStage, string> = {
   intake: "Request intake",
   discovery: "Discovery",
   analysis: "Analysis",
@@ -777,11 +777,11 @@ export function resolveMethodology(input: unknown): ResolvedMethodology {
   const qualityChecks = Array.from(new Set(profiles.flatMap((profile) => profile.qualityChecks)));
   const terminology = Object.assign({}, ...profiles.map((profile) => profile.terminology));
   const stageNotes = Object.fromEntries(
-    BATON_STAGES.map((stage) => [
+    MyLittleBA_STAGES.map((stage) => [
       stage,
       profiles.flatMap((profile) => profile.stageNotes[stage] ?? []),
     ])
-  ) as Record<BatonStage, string[]>;
+  ) as Record<MyLittleBAStage, string[]>;
 
   const label = profiles.map((profile) => profile.name).join(" + ");
   const tier: MethodologyTier = profiles.some((profile) => profile.tier === "premium")
@@ -811,7 +811,7 @@ export function resolveMethodology(input: unknown): ResolvedMethodology {
   };
 }
 
-export function stageLabel(stage: BatonStage): string {
+export function stageLabel(stage: MyLittleBAStage): string {
   return STAGE_LABELS[stage];
 }
 

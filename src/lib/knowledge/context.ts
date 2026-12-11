@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 
 /**
- * The company context Baton reads before it asks anyone a question.
+ * The company context MyLittleBA reads before it asks anyone a question.
  *
  * Kept deliberately short: the profile, the voice, and the most recent
  * knowledge items. A snapshot of the company, not a document dump.

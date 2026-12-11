@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
-import { gatherBatonMetrics } from "@/lib/console/baton-metrics";
+import { gatherMyLittleBAMetrics } from "@/lib/console/mylittleba-metrics";
 import { verifyBearer, verifyMetricsRequest } from "@/lib/console/signature";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    return NextResponse.json(await gatherBatonMetrics(), {
+    return NextResponse.json(await gatherMyLittleBAMetrics(), {
       headers: { "cache-control": "no-store" },
     });
   } catch (error) {

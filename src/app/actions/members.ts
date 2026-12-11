@@ -45,7 +45,7 @@ export async function addMember(
 
   if (!user) {
     // Deterministic-ish placeholder password the admin shares out-of-band.
-    tempPassword = `baton-${Buffer.from(email).toString("hex").slice(0, 8)}`;
+    tempPassword = `mylittleba-${Buffer.from(email).toString("hex").slice(0, 8)}`;
     user = await db.user.create({
       data: { email, name: name ?? null, passwordHash: await hashPassword(tempPassword) },
     });

@@ -5,7 +5,7 @@ import { APP_NAME, SECURITY_EMAIL } from "@/lib/brand";
 export const metadata: Metadata = {
   title: `Security and privacy — ${APP_NAME}`,
   description:
-    "How Baton isolates workspace data, protects secrets, handles AI subprocessors, and supports GDPR and POPIA rights — with an honest note on what is not yet certified.",
+    "How MyLittleBA isolates workspace data, protects secrets, handles AI subprocessors, and supports GDPR and POPIA rights — with an honest note on what is not yet certified.",
 };
 
 type Fact = {
@@ -27,17 +27,17 @@ const PROMISES: Fact[] = [
   {
     term: "We do not train models on your content",
     detail:
-      "Your briefs, documents and code are sent to the model provider for inference only, under API terms that exclude training. Baton itself never uses customer content to train or fine-tune a model.",
+      "Your briefs, documents and code are sent to the model provider for inference only, under API terms that exclude training. MyLittleBA itself never uses customer content to train or fine-tune a model.",
   },
   {
     term: "A person approves before development",
     detail:
-      "The pipeline stops for BRD approval, then again for BA validation of every specialist handoff. It ends at a development-ready specification: no branch, commit or pull request is ever created from Baton.",
+      "The pipeline stops for BRD approval, then again for BA validation of every specialist handoff. It ends at a development-ready specification: no branch, commit or pull request is ever created from MyLittleBA.",
   },
   {
     term: "Specifications, not code",
     detail:
-      "Baton prepares stories, diagrams, prototypes and QA rules for developers. It does not write code, push branches or open pull requests, so it cannot change your repository.",
+      "MyLittleBA prepares stories, diagrams, prototypes and QA rules for developers. It does not write code, push branches or open pull requests, so it cannot change your repository.",
   },
   {
     term: "Exit stays easy",
@@ -109,7 +109,7 @@ const RIGHTS: Fact[] = [
   {
     term: "GDPR and POPIA",
     detail:
-      "The same route covers GDPR (EU/UK) and POPIA (South Africa): access, correction, deletion, objection and portability, answered within 30 days. Baton is a processor for your business content and a controller for your account and billing data.",
+      "The same route covers GDPR (EU/UK) and POPIA (South Africa): access, correction, deletion, objection and portability, answered within 30 days. MyLittleBA is a processor for your business content and a controller for your account and billing data.",
   },
   {
     term: "International transfers",
@@ -147,7 +147,7 @@ const ACCOUNT: Fact[] = [
   {
     term: "Roles",
     detail:
-      "Baton is a single-owner workspace today: you control everything in it. Access is enforced server-side on every action; hiding a button is not the control.",
+      "MyLittleBA is a single-owner workspace today: you control everything in it. Access is enforced server-side on every action; hiding a button is not the control.",
   },
   {
     term: "Share links",
@@ -170,7 +170,7 @@ const NOT_CLAIMED: Fact[] = [
   {
     term: "Regulated data",
     detail:
-      "Do not treat Baton as cleared for regulated data — health records, card data, government classifications — without your own review and a signed DPA.",
+      "Do not treat MyLittleBA as cleared for regulated data — health records, card data, government classifications — without your own review and a signed DPA.",
   },
   {
     term: "Regional-only processing",
@@ -230,7 +230,7 @@ export default function SecurityPage() {
       <section className="site-panel info-block" aria-label="Subprocessors">
         <h2>Where your data goes</h2>
         <p className="info-note">
-          Baton is the product; these are the services that make it run. Each one
+          MyLittleBA is the product; these are the services that make it run. Each one
           receives only what its job needs. The model provider sees the material
           for the stage it is working on — not your whole workspace, and never
           your passwords or integration tokens.

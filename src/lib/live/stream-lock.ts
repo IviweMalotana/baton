@@ -3,7 +3,7 @@
  *
  * The Deepgram key is server-side and long-lived, so an authenticated member
  * could otherwise open many streams and burn the balance. This lock is
- * in-process (Baton runs one worker process); it is a cost guard, not a
+ * in-process (MyLittleBA runs one worker process); it is a cost guard, not a
  * distributed quota.
  */
 

@@ -1,4 +1,4 @@
-# Baton Phase 2 Roadmap — Demo to Paid Product
+# MyLittleBA Phase 2 Roadmap — Demo to Paid Product
 
 > **
 Historical roadmap.
@@ -10,7 +10,7 @@ Shipping moved faster than this plan: Paystack billing, security export/erasure,
 **Date:** 2026-12-01  
 **Related:** [Methodology engine](./METHODOLOGY-ENGINE.md) · [Pricing](./PRICING.md) · [Learning platform](./LEARNING-PLATFORM.md) · [Curriculum](./learning/CURRICULUM.md)
 
-## 1. Where Baton is now
+## 1. Where MyLittleBA is now
 
 Shipped:
 
@@ -43,7 +43,7 @@ Each phase has an exit gate. Do not start the next phase until the gate is met.
 ## 3. Phase 0 — Pilot readiness (2–4 weeks)
 
 ### Goal
-One real team can use Baton on one real repo without the founder driving every
+One real team can use MyLittleBA on one real repo without the founder driving every
 step.
 
 ### Deliverables
@@ -59,7 +59,7 @@ step.
 ### Exit gate
 - 1 design partner connected;
 - 5 real requests processed end to end;
-- at least 1 merged PR from Baton;
+- at least 1 merged PR from MyLittleBA;
 - ≥80% of stage failures have a clear recovery path;
 - no manual database edits.
 
@@ -116,7 +116,7 @@ A repeatable, sellable product.
 
 ### Deliverables
 - per-requirement acceptance and change control;
-- certification pilot: Baton Certified BA (Foundation/Practitioner);
+- certification pilot: MyLittleBA Certified BA (Foundation/Practitioner);
 - team skill heatmap and custom paths;
 - SSO/SAML, SCIM, audit export;
 - billing, plans, trials, usage limits;
@@ -278,7 +278,7 @@ Add in Phase 2–3:
 | First buyer | BA manager vs L&D vs agency | BA manager at a product company |
 | First vertical | SaaS vs fintech vs agency | SaaS product team, then fintech |
 | First learning path | Requirements vs Discovery | Requirements Excellence |
-| Certification | Baton vs partner | Baton pilot, partner later |
+| Certification | MyLittleBA vs partner | MyLittleBA pilot, partner later |
 | Pricing | seat vs usage vs platform | platform + active BA seats |
 | Stakeholder access | account vs magic link | magic link, no account |
 | Builder model | one-shot vs tool loop | tool loop, bounded |

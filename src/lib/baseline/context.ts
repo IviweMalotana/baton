@@ -36,7 +36,7 @@ export async function baselinePrompt(
   };
 
   const lines: string[] = [
-    "## What Baton learned from this team's existing product",
+    "## What MyLittleBA learned from this team's existing product",
     "Write the new artefact in this team's established structure and vocabulary. Do not introduce a new template when one already exists below.",
   ];
 

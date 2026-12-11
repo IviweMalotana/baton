@@ -28,18 +28,18 @@ const ticket = signSsoTicket({
   secret,
   email: "Admin@Example.com",
   name: "Ada",
-  product: "baton",
+  product: "MyLittleBA",
   now,
 });
-check("a fresh ticket verifies", verifySsoTicket({ secret, ticket, product: "baton", now }) !== null);
-check("the email is normalised", verifySsoTicket({ secret, ticket, product: "baton", now })?.email === "admin@example.com");
+check("a fresh ticket verifies", verifySsoTicket({ secret, ticket, product: "MyLittleBA", now }) !== null);
+check("the email is normalised", verifySsoTicket({ secret, ticket, product: "MyLittleBA", now })?.email === "admin@example.com");
 check("a ticket is scoped to its product", verifySsoTicket({ secret, ticket, product: "sales", now }) === null);
-check("a tampered signature is rejected", verifySsoTicket({ secret, ticket: `${ticket}x`, product: "baton", now }) === null);
-check("a wrong secret is rejected", verifySsoTicket({ secret: "other", ticket, product: "baton", now }) === null);
-check("an expired ticket is rejected", verifySsoTicket({ secret, ticket, product: "baton", now: now + 121_000 }) === null);
-check("garbage is rejected", verifySsoTicket({ secret, ticket: "nope", product: "baton", now }) === null);
-check("a missing ticket is rejected", verifySsoTicket({ secret, ticket: null, product: "baton", now }) === null);
-check("an empty secret never verifies", verifySsoTicket({ secret: "", ticket, product: "baton", now }) === null);
+check("a tampered signature is rejected", verifySsoTicket({ secret, ticket: `${ticket}x`, product: "MyLittleBA", now }) === null);
+check("a wrong secret is rejected", verifySsoTicket({ secret: "other", ticket, product: "MyLittleBA", now }) === null);
+check("an expired ticket is rejected", verifySsoTicket({ secret, ticket, product: "MyLittleBA", now: now + 121_000 }) === null);
+check("garbage is rejected", verifySsoTicket({ secret, ticket: "nope", product: "MyLittleBA", now }) === null);
+check("a missing ticket is rejected", verifySsoTicket({ secret, ticket: null, product: "MyLittleBA", now }) === null);
+check("an empty secret never verifies", verifySsoTicket({ secret: "", ticket, product: "MyLittleBA", now }) === null);
 check("products are checked", isSsoProduct("bdp") && !isSsoProduct("console"));
 
 console.log(failures === 0 ? "\nsso: ok\n" : `\nsso: ${failures} failure(s)\n`);

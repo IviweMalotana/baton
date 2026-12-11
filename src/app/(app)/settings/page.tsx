@@ -27,7 +27,7 @@ const GITHUB_ERRORS: Record<string, string> = {
   github_not_configured:
     "GitHub OAuth isn't configured on this deployment. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, then restart.",
   oauth_state:
-    "We couldn't confirm this GitHub sign-in started in Baton. Try connecting again.",
+    "We couldn't confirm this GitHub sign-in started in MyLittleBA. Try connecting again.",
   oauth_failed: "GitHub didn't complete the connection. Try connecting again.",
   token_exchange:
     "GitHub rejected the sign-in. Check the OAuth app's client secret and callback URL.",
@@ -101,7 +101,7 @@ export default async function SettingsPage(
           <p className="eyebrow">Settings</p>
           <h1>{company?.name ?? "Workspace"}</h1>
           <p className="lede">
-            Your account, the tools Baton uses, and the people who can see the work.
+            Your account, the tools MyLittleBA uses, and the people who can see the work.
           </p>
         </div>
       </header>
@@ -109,7 +109,7 @@ export default async function SettingsPage(
       {connectedParam && (
         <div className="notice" style={{ marginBottom: 14 }}>
           GitHub connected{company?.githubLogin ? ` as @${company.githubLogin}` : ""}.
-          Add a repository below so Baton knows which code to change.
+          Add a repository below so MyLittleBA knows which code to change.
         </div>
       )}
       {errorMessage && (
@@ -123,7 +123,7 @@ export default async function SettingsPage(
           <div>
             <h2>GitHub</h2>
             <p className="muted small">
-              Baton reads the repo while it plans, then commits to a branch and
+              MyLittleBA reads the repo while it plans, then commits to a branch and
               opens a PR when you approve. Nothing is written before that.
             </p>
           </div>
@@ -199,7 +199,7 @@ export default async function SettingsPage(
             <>
               <p className="muted small">
                 Connect the GitHub account that owns (or can push to) your app
-                repo. Baton asks for repo access only; it never touches anything
+                repo. MyLittleBA asks for repo access only; it never touches anything
                 until a request is approved.
               </p>
               <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
@@ -259,7 +259,7 @@ export default async function SettingsPage(
           </div>
           <div className="panel-body stack">
             <p className="muted small">
-              Jira is where Baton files delivery tickets. Connect a site URL and
+              Jira is where MyLittleBA files delivery tickets. Connect a site URL and
               API token so each request links to its issues.
             </p>
             {jira && (
@@ -287,7 +287,7 @@ export default async function SettingsPage(
           </div>
           <div className="panel-body stack">
             <p className="muted small">
-              What Baton reads before it interviews anyone: the profile, the voice,
+              What MyLittleBA reads before it interviews anyone: the profile, the voice,
               documents and call recordings.
             </p>
             <div>

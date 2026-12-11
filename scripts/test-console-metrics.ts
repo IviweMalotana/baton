@@ -29,7 +29,7 @@ function check(name: string, cond: boolean, detail?: string) {
 
 function payload(overrides: Record<string, unknown> = {}) {
   return {
-    product: "baton",
+    product: "MyLittleBA",
     version: 1,
     generatedAt: "2026-12-07T09:00:00.000Z",
     revenue: {

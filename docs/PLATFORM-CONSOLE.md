@@ -3,7 +3,7 @@
 Status: assessment + design. Nothing here is deployed yet.
 
 Goal: one console at `admin.bedifferentpackaging.com` that shows the commercial
-and operating numbers for every product, with a link into each product. Baton
+and operating numbers for every product, with a link into each product. MyLittleBA
 stays preparation-only. The console is an aggregator, not a shared database and
 not an iframe shell.
 
@@ -11,7 +11,7 @@ not an iframe shell.
 
 | Surface | Host | Stack | Platform |
 | --- | --- | --- | --- |
-| Baton (BA app) | `baton-production-18c9d813.up.railway.app` | Next.js 14, Prisma, worker | Railway `poetic-love` / `baton` |
+| MyLittleBA (BA app) | `MyLittleBA-production-18c9d813.up.railway.app` | Next.js 14, Prisma, worker | Railway `poetic-love` / `MyLittleBA` |
 | BDP API | `api.bedifferentpackaging.com` | ASP.NET Core 8, EF, Hangfire | Railway `stunning-commitment` / `bdp-api` |
 | BDP admin | `admin.bedifferentpackaging.com` | React + Vite SPA (static) | Vercel |
 | BDP storefront | `www.bedifferentpackaging.com` | Next.js 16, ISR | Vercel |
@@ -28,7 +28,7 @@ two Vercel surfaces use nothing Vercel-only.
 
 | App | Railway | Work needed | Risk |
 | --- | --- | --- | --- |
-| Baton | Already runs there | none | none |
+| MyLittleBA | Already runs there | none | none |
 | BDP API | Already runs there | none | none |
 | BDP admin (Vite) | Yes | nginx/Caddy image, SPA fallback, copy headers | low |
 | BDP storefront (Next) | Yes | Node image, npm build, ISR cache is ephemeral | low-medium |
@@ -63,7 +63,7 @@ Notes:
   storage before cutover. This is independent of the console work.
 
 Indicative Railway cost at 2026 rates ($20/vCPU-month, $10/GB-month, $0.05/GB
-egress): Baton 1 GB, BDP API 0.5 GB, storefront 0.5 GB, admin 0.25 GB, Sales
+egress): MyLittleBA 1 GB, BDP API 0.5 GB, storefront 0.5 GB, admin 0.25 GB, Sales
 0.5 GB, plus Postgres. That is roughly $25-45/month at idle and $50-80 under
 real traffic, versus Vercel Pro seats plus the existing Railway API. Consolidating
 does not make hosting free; it makes the bill one line and removes the build
@@ -77,8 +77,8 @@ Proposed (recommended, matches the brief):
 
 | Host | Serves |
 | --- | --- |
-| `admin.bedifferentpackaging.com` | Platform console (Baton codebase, host rewrite) |
-| `app.bedifferentpackaging.com` | Baton BA app (same Railway service, no rewrite) |
+| `admin.bedifferentpackaging.com` | Platform console (MyLittleBA codebase, host rewrite) |
+| `app.bedifferentpackaging.com` | MyLittleBA BA app (same Railway service, no rewrite) |
 | `bdp.bedifferentpackaging.com` | BDP admin SPA, moved off `admin` |
 | `www.bedifferentpackaging.com` | Storefront |
 | `api.bedifferentpackaging.com` | BDP API |
@@ -117,7 +117,7 @@ compare; rate-limit; never log the secret.
 
 ```json
 {
-  "product": "baton",
+  "product": "MyLittleBA",
   "version": 1,
   "generatedAt": "2026-12-07T09:00:00.000Z",
   "revenue": {
@@ -179,11 +179,11 @@ model ProductSnapshot {
 
 | Product | MRR | Cost | Usage | Source |
 | --- | --- | --- | --- | --- |
-| Baton | `Company` plan x price | `AiUsage` MTD/lifetime | `Company`, `User`, `Request`, `AgentRun` | Baton DB (new endpoint) |
+| MyLittleBA | `Company` plan x price | `AiUsage` MTD/lifetime | `Company`, `User`, `Request`, `AgentRun` | MyLittleBA DB (new endpoint) |
 | BDP | subscription `metrics` MRR (ZAR) | `AiUsage.EstimatedCostUsd` MTD | orders/revenue/customers/products | `BDP.API` (new endpoint reusing `DashboardController`, `AdminSubscriptionsController`, `AiUsageController`) |
 | Sales Assist | `PLANS[].priceUsd` x active companies | `UsageEvent.costUsd` MTD | workspaces, minutes, docs, sessions | Sales DB (new endpoint) |
 
-- Baton and BDP both bill through the same Paystack business but with different
+- MyLittleBA and BDP both bill through the same Paystack business but with different
   plan codes. Summing is safe today; verify plan codes stay disjoint.
 - Sales prices are USD. Show native USD per product, and a ZAR total at a
   configured `CONSOLE_USD_ZAR_RATE`, clearly labelled as converted.
@@ -197,9 +197,9 @@ model ProductSnapshot {
 | Metric shape, validation, totals | `src/lib/console/types.ts` |
 | Request signing | `src/lib/console/signature.ts` |
 | Registry | `src/lib/console/products.ts` |
-| Baton collector | `src/lib/console/baton-metrics.ts` |
+| MyLittleBA collector | `src/lib/console/MyLittleBA-metrics.ts` |
 | Pull, persist, read history | `src/lib/console/collect.ts` |
-| Baton metrics endpoint | `src/app/api/internal/metrics/route.ts` |
+| MyLittleBA metrics endpoint | `src/app/api/internal/metrics/route.ts` |
 | Cron endpoint | `src/app/api/console/snapshot/route.ts` |
 | Console page (platform admins) | `src/app/console/page.tsx` |
 | Console sign-in + MFA | `src/app/console/login/` |
@@ -229,7 +229,7 @@ Production env to set:
 
 | Variable | Used by |
 | --- | --- |
-| `CONSOLE_METRICS_SECRET` | Baton endpoint; also the default Baton row |
+| `CONSOLE_METRICS_SECRET` | MyLittleBA endpoint; also the default MyLittleBA row |
 | `CONSOLE_CRON_SECRET` | `/api/console/snapshot` |
 | `CONSOLE_HOST` | console host rewrite; defaults to `admin.bedifferentpackaging.com`, empty = `/console` only |
 | `CONSOLE_USD_ZAR_RATE` | ZAR totals (falls back to `USD_ZAR_RATE`) |
@@ -238,13 +238,13 @@ Production env to set:
 | `BDP_APP_URL`, `BDP_ADMIN_URL` | BDP links |
 | `SALES_METRICS_URL`, `SALES_METRICS_SECRET`, `SALES_APP_URL` | Sales row |
 
-Smoke test the Baton endpoint (the signature is HMAC-SHA256 over
+Smoke test the MyLittleBA endpoint (the signature is HMAC-SHA256 over
 `timestamp + "." + path`):
 
 ```bash
 TS=$(date +%s)
 SIG=$(printf '%s' "$TS./api/internal/metrics" | openssl dgst -sha256 -hmac "$CONSOLE_METRICS_SECRET" -hex | sed 's/^.* //')
-curl -s https://<baton-host>/api/internal/metrics \
+curl -s https://<MyLittleBA-host>/api/internal/metrics \
   -H "Authorization: Bearer $CONSOLE_METRICS_SECRET" \
   -H "X-Console-Timestamp: $TS" \
   -H "X-Console-Signature: $SIG"
@@ -252,7 +252,7 @@ curl -s https://<baton-host>/api/internal/metrics \
 
 Cron on Railway: a service running
 `curl -fsS -H "Authorization: Bearer $CONSOLE_CRON_SECRET" https://admin.bedifferentpackaging.com/api/console/snapshot`
-once a day. The console and Baton share one deployment, so this hits the same
+once a day. The console and MyLittleBA share one deployment, so this hits the same
 worker either way.
 
 ### Live deployment state
@@ -261,8 +261,8 @@ The cutover is live. Every host resolves and serves the right product:
 
 | Host | Serves | Backing |
 | --- | --- | --- |
-| `admin.bedifferentpackaging.com` | Platform console (login + `/console`) | Railway `poetic-love/baton` |
-| `app.bedifferentpackaging.com` | Baton BA app | Railway `poetic-love/baton` |
+| `admin.bedifferentpackaging.com` | Platform console (login + `/console`) | Railway `poetic-love/MyLittleBA` |
+| `app.bedifferentpackaging.com` | MyLittleBA BA app | Railway `poetic-love/MyLittleBA` |
 | `bdp.bedifferentpackaging.com` | BDP staff admin | Vercel `bdp-management` |
 | `sales.bedifferentpackaging.com` | Sales Assist | Railway `worthy-adventure/sales-assist` |
 | `www.bedifferentpackaging.com` | BDP storefront | existing |
@@ -275,7 +275,7 @@ All three products expose and answer their metrics endpoints:
 
 | Product | Service | Metrics |
 | --- | --- | --- |
-| Baton | `poetic-love/baton` | `GET /api/internal/metrics` |
+| MyLittleBA | `poetic-love/MyLittleBA` | `GET /api/internal/metrics` |
 | BDP | `stunning-commitment/bdp-api` | `GET /api/internal/metrics` |
 | Sales Assist | `worthy-adventure/sales-assist` | `GET /api/internal/metrics` |
 
@@ -284,7 +284,7 @@ are CNAMEs to Railway; `bdp` is a CNAME to Vercel; each Railway host also has
 its `_railway-verify` TXT record. `admin` no longer points at Vercel, so the
 BDP admin is reachable at `bdp` only.
 
-Baton production env now points at the real links:
+MyLittleBA production env now points at the real links:
 `BA_APP_URL=https://app.bedifferentpackaging.com`,
 `BDP_APP_URL=https://www.bedifferentpackaging.com`,
 `BDP_ADMIN_URL=https://bdp.bedifferentpackaging.com`,
@@ -304,10 +304,10 @@ to the bucket, invoices are generated on the fly, and the BDP metrics payload
 reports a `storage` health check. No invoice or artwork depends on the
 container's ephemeral disk.
 
-Each product links back to the console in its own navigation (Baton for platform
+Each product links back to the console in its own navigation (MyLittleBA for platform
 admins, Sales sidebar, BDP sidebar for Admins).
 
-Snapshot capture runs automatically: the Baton server calls
+Snapshot capture runs automatically: the MyLittleBA server calls
 `/api/console/snapshot` about 90 seconds after boot and then every 24 hours
 (`CONSOLE_SNAPSHOT_INTERVAL_HOURS`). The Refresh button still works. The loop is
 skipped on serverless and when `CONSOLE_CRON_SECRET` is unset.
@@ -327,12 +327,12 @@ Flow:
    product-scoped ticket signed with `CONSOLE_SSO_SECRET` (HMAC-SHA256 over a
    base64url JSON body).
 4. The product verifies the same ticket and opens its own normal session:
-   - **Baton**: `/api/sso` → `baton_session` → `/dashboard`.
+   - **MyLittleBA**: `/api/sso` → `MyLittleBA_session` → `/dashboard`.
    - **Sales Assist**: `/api/sso` → `sales_assist_session` → `/app`.
    - **BDP**: `/api/auth/sso` → BDP JWT + `bdp_auth` cookie → `/sso#token=…`
      → the SPA stores it and goes to `/`.
 
-Account mapping: the ticket carries `admin@bedifferentpackaging.com`. Baton
+Account mapping: the ticket carries `admin@bedifferentpackaging.com`. MyLittleBA
 uses the workspace pinned by `CONSOLE_SSO_COMPANY_SLUG` (currently
 `be-different-packaging`); Sales Assist attaches the identity to the oldest
 workspace as `OWNER`. BDP already had that email as an Admin, so SSO reuses it.
@@ -356,8 +356,8 @@ Env:
 
 | Variable | Where |
 | --- | --- |
-| `CONSOLE_SSO_SECRET` | Baton, Sales Assist, BDP API (same value) |
-| `CONSOLE_SSO_COMPANY_SLUG` | optional Baton/Sales workspace pin (`be-different-packaging` for Baton) |
+| `CONSOLE_SSO_SECRET` | MyLittleBA, Sales Assist, BDP API (same value) |
+| `CONSOLE_SSO_COMPANY_SLUG` | optional MyLittleBA/Sales workspace pin (`be-different-packaging` for MyLittleBA) |
 | `CONSOLE_SNAPSHOT_INTERVAL_HOURS` | optional, default 24 |
 | `CONSOLE_BDP_REDIRECT` | optional BDP admin base URL (defaults to `https://bdp.bedifferentpackaging.com`) |
 | `ALLOWED_ORIGINS` | BDP API must include `https://bdp.bedifferentpackaging.com` |
@@ -378,13 +378,13 @@ Phase 1 (Railway, no console yet):
    remove them so two projects do not fight over the same repo.
 
 Phase 2 (console):
-1. Baton: `ProductSnapshot`, registry, `/api/internal/metrics`, console routes,
+1. MyLittleBA: `ProductSnapshot`, registry, `/api/internal/metrics`, console routes,
    middleware host rewrite, snapshot endpoint + cron. **Done.**
 2. BDP API: `InternalMetricsController` with the shared secret filter.
    **Done and deployed on `main`.**
 3. Sales Assist: `src/app/api/internal/metrics/route.ts`. **Done.**
 4. Set `CONSOLE_METRICS_SECRET` on the three products, matching secrets on the
-   console, and `CONSOLE_CRON_SECRET` on Baton + the cron service.
+   console, and `CONSOLE_CRON_SECRET` on MyLittleBA + the cron service.
 5. Verify with real data, then flip DNS: `admin` to the console and BDP admin to
    `bdp`. `CONSOLE_HOST` already defaults to the admin host; set it only for a
    staged move.
@@ -394,7 +394,7 @@ alert thresholds (failed jobs, payment failures, spend > MRR).
 
 ## 5. Boundaries to keep
 
-- Baton remains preparation-only: no code writing, commits, branches or PRs.
+- MyLittleBA remains preparation-only: no code writing, commits, branches or PRs.
 - Console shows aggregates and links; it does not proxy customer records or
   reuse product sessions.
 - Never expose a product's database or provider payload to another product.

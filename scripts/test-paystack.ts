@@ -79,7 +79,7 @@ async function main() {
     amountMinor: 9900,
     currency: "USD",
     planCode: "PLN_pro",
-    callbackUrl: "https://baton.test/billing/callback",
+    callbackUrl: "https://MyLittleBA.test/billing/callback",
     metadata: { companyId: "company-1", plan: "pro" },
   });
   check("initializes a checkout", init.authorization_url.endsWith("/abc"));

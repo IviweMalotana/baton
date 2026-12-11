@@ -1,7 +1,7 @@
 /**
  * Unit test for the delivery-ticket agent's PURE logic — buildTicketPlan,
  * which turns a BRD + plan into the product/design/backend/frontend/devops
- * ticket drafts Baton files in Jira. No network, no database.
+ * ticket drafts MyLittleBA files in Jira. No network, no database.
  *
  * Verifies:
  *   1. The four base tickets (product/design/backend/frontend) are always

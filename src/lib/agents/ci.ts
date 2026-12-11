@@ -3,7 +3,7 @@ import { getCiChecks, type CiCheck, type GhClient } from "../github";
 /**
  * Wait for the target repository's own CI to finish on a build branch.
  *
- * Baton's builder cannot execute the target repo locally, so GitHub check-runs
+ * MyLittleBA's builder cannot execute the target repo locally, so GitHub check-runs
  * and commit statuses are the executable source of truth for "does this branch
  * build/pass its tests?". A repo with no CI is not blocked — the result reports
  * `ran: false` so the pipeline can log the gap instead of pretending it tested.

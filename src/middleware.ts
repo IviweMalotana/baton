@@ -10,17 +10,17 @@ import { isConsoleHost } from "@/lib/console/host";
  *
  * The middleware also:
  *  - refreshes the idle-timeout marker for signed-in requests (the JWT caps the
- *    session at 7 days; `baton_active` caps inactivity at 12 hours), and
+ *    session at 7 days; `MyLittleBA_active` caps inactivity at 12 hours), and
  *  - issues a per-request CSP nonce so `script-src` can be locked down without
  *    `unsafe-inline`.
  */
 
 const PRODUCTION = process.env.NODE_ENV === "production";
-const ACTIVE_COOKIE = PRODUCTION ? "__Host-baton_active" : "baton_active";
+const ACTIVE_COOKIE = PRODUCTION ? "__Host-mylittleba_active" : "mylittleba_active";
 const TOUCH_INTERVAL_MS = 60 * 1000;
 const SESSION_NAMES = PRODUCTION
-  ? ["__Host-baton_session", "baton_session"]
-  : ["baton_session"];
+  ? ["__Host-mylittleba_session", "mylittleba_session", "__Host-baton_session", "baton_session"]
+  : ["mylittleba_session", "baton_session", "MyLittleBA_session"];
 
 function withActivity(request: NextRequest, response: NextResponse): NextResponse {
   const hasSession = SESSION_NAMES.some((name) => request.cookies.get(name)?.value);

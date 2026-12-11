@@ -147,7 +147,7 @@ let keyStatusCache: { at: number; status: "ok" | "invalid" } | null = null;
  * Signature verification already happened in the receiving route, so the exact
  * raw body and the original `x-paystack-signature` are forwarded unchanged. A
  * forwarding failure is logged, never surfaced: Paystack must still get a 2xx
- * from Baton so it does not disable the endpoint.
+ * from MyLittleBA so it does not disable the endpoint.
  */
 export async function forwardPaystackWebhook(
   rawBody: Buffer,

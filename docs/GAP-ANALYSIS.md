@@ -1,4 +1,4 @@
-# Gap analysis — spec vs current Baton
+# Gap analysis — spec vs current MyLittleBA
 
 > **
 Historical snapshot.
@@ -6,7 +6,7 @@ Historical snapshot.
 The gaps recorded here were true when written; most have since been closed (delivery team, assets, audit, billing, MFA, export/deletion, retention, diagrams, prototypes). Current truth: AGENTS.md.
 
 
-**Date:** 2026-10-06. **Repo:** baton.
+**Date:** 2026-10-06. **Repo:** MyLittleBA.
 
 The grid below maps each spec section to what the repo already does and what
 is missing. The implementation plan at the bottom turns the gaps into a
@@ -25,7 +25,7 @@ sequenced work plan; this pass closes the top-of-list items.
 | 7 | Product baseline | **no** | Scaffold added (`src/lib/knowledge/baseline.ts`); generators (C4, BPMN, ERD, OpenAPI) are TODO. |
 | 8 | Existing UX model | partial | `src/lib/agents/design.ts` + `uiFixer.ts` touch UX for one request; no persistent `Screen` corpus. Added here. |
 | 9 | Project dashboard | **no** → added | `/projects` route + layout entry added. |
-| 10 | Ticket lifecycle | partial → expanded | Baton's statuses map onto the fuller lifecycle; `src/lib/domain.ts` extended with `ANALYSIS`, `QUESTIONS`, `REQUIREMENTS_DRAFT`, `BUILD_READY`. |
+| 10 | Ticket lifecycle | partial → expanded | MyLittleBA's statuses map onto the fuller lifecycle; `src/lib/domain.ts` extended with `ANALYSIS`, `QUESTIONS`, `REQUIREMENTS_DRAFT`, `BUILD_READY`. |
 | 11 | BA agent | partial | `brd.ts` writes requirements but does not ask clarifying questions. Added `questions.ts` stage. |
 | 12 | Requirements | partial | `RequirementDoc` has status + version; impact tracked. Acceptance gate exists for the BRD; per-requirement acceptance is TODO. |
 | 13 | Documentation | partial | Request has artifacts; **Project/Epic docs** absent. |
@@ -53,7 +53,7 @@ sequenced work plan; this pass closes the top-of-list items.
    run different models.
 2. **Jira integration scaffold** — `src/lib/jira/client.ts` + `JiraConnection`
    and `JiraIssue` models; `/integrations` page shows connection + project
-   picker. Linking a Baton request to a Jira issue is recorded on `Request`.
+   picker. Linking a MyLittleBA request to a Jira issue is recorded on `Request`.
 3. **Product Knowledge Model schema** — `Project`, `Module`, `Screen`,
    `Route`, `UiComponent`, `Entity`, `Api`, `BusinessRule`, `UserJourney`,
    `Decision` as first-class rows under a `Project`. One project groups a

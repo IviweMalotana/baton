@@ -17,32 +17,32 @@ function check(name: string, cond: boolean, detail?: string) {
 
 console.log("preview URL helpers\n");
 
-check("lowercases and replaces unsafe branch characters", slugBranch("Baton/Fix Login!") === "baton-fix-login");
-check("trims leading/trailing dashes", slugBranch("--baton--") === "baton");
+check("lowercases and replaces unsafe branch characters", slugBranch("MyLittleBA/Fix Login!") === "mylittleba-fix-login");
+check("trims leading/trailing dashes", slugBranch("--MyLittleBA--") === "mylittleba");
 check("caps hostname-length slugs", slugBranch("a".repeat(100)).length === 63);
 
 const branchTemplate = "https://app-{branch}.up.railway.app";
 check(
   "substitutes a sanitized branch",
-  buildPreviewUrl(branchTemplate, "baton/AB12CD34", "acme/webapp") ===
-    "https://app-baton-ab12cd34.up.railway.app"
+  buildPreviewUrl(branchTemplate, "MyLittleBA/AB12CD34", "acme/webapp") ===
+    "https://app-mylittleba-ab12cd34.up.railway.app"
 );
 
 check(
   "substitutes {repo}",
-  buildPreviewUrl("https://{repo}.preview.dev", "baton-x", "acme/webapp") ===
+  buildPreviewUrl("https://{repo}.preview.dev", "MyLittleBA-x", "acme/webapp") ===
     "https://acme/webapp.preview.dev"
 );
 
 check(
   "substitutes {repoName}",
-  buildPreviewUrl("https://{repoName}-{branch}.preview.dev", "baton-x", "acme/webapp") ===
-    "https://webapp-baton-x.preview.dev"
+  buildPreviewUrl("https://{repoName}-{branch}.preview.dev", "MyLittleBA-x", "acme/webapp") ===
+    "https://webapp-mylittleba-x.preview.dev"
 );
 
 check(
   "strips a trailing slash",
-  buildPreviewUrl("https://preview.dev/", "baton-x", null) === "https://preview.dev"
+  buildPreviewUrl("https://preview.dev/", "MyLittleBA-x", null) === "https://preview.dev"
 );
 
 console.log("");

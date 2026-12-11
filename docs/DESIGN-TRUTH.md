@@ -1,6 +1,6 @@
 # Design truth
 
-Baton's design truth is derived from code, not from a design file. There is no
+MyLittleBA's design truth is derived from code, not from a design file. There is no
 manual design editor: the only inputs are the repository (via a baseline) and a
 request/user story (via a proposal).
 

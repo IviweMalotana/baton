@@ -16,7 +16,7 @@ import { assertPublicHttpUrl, UnsafeUrlError } from "../net/safe-url";
  * when browser verification is required, fails the run.
  *
  * The template uses placeholders:
- *   {branch}   → the build branch, URL-sanitized (e.g. baton-ab12cd34)
+ *   {branch}   → the build branch, URL-sanitized (e.g. MyLittleBA-ab12cd34)
  *   {repo}     → "owner/name"
  *   {repoName} → "name"
  * e.g. "https://app-{branch}.up.railway.app"

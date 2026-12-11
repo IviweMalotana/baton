@@ -34,7 +34,7 @@ function csvResponse(type: AuditType, rows: string[]): NextResponse {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="baton-audit-${type}-${date}.csv"`,
+      "Content-Disposition": `attachment; filename="MyLittleBA-audit-${type}-${date}.csv"`,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },

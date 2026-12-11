@@ -10,7 +10,7 @@ A repeatable, genuine screen recording of the app. No generated footage.
 - `scripts/demo-video.ts` — Playwright recorder: signs in on a separate context
   (credentials never appear on screen), records at 1440×900, overlays chapter
   captions, and ends on a closing card.
-- Output: `tmp/demo-video/baton-demo.mp4` (and the raw `.webm`).
+- Output: `tmp/demo-video/mylittleba-demo.mp4` (and the raw `.webm`).
 
 ## Run
 

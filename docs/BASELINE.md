@@ -1,6 +1,6 @@
 # Repository baseline
 
-Baton should never start a workspace bare. This is the onboarding run that
+MyLittleBA should never start a workspace bare. This is the onboarding run that
 reads the existing product once and records how the team already works, before
 the first request.
 

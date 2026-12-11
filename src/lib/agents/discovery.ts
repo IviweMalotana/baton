@@ -2,7 +2,7 @@
  * Discovery agent: the senior-BA interview.
  *
  * The pipeline used to jump from a free-text request straight to a BRD. This
- * agent makes Baton behave like a real BA: it listens to the stakeholder
+ * agent makes MyLittleBA behave like a real BA: it listens to the stakeholder
  * (Deepgram live transcript or typed notes), asks one question at a time, and
  * only marks the brief ready when every decision it would otherwise have to
  * assume has been answered.
@@ -41,7 +41,7 @@ export interface DiscoveryInput {
   writingStylePrompt?: string;
 }
 
-const SYSTEM = `You are Baton, a senior business analyst interviewing a stakeholder about a change.
+const SYSTEM = `You are MyLittleBA, a senior business analyst interviewing a stakeholder about a change.
 
 Your job is to turn a rough request into a brief that is confirmed, not assumed.
 
@@ -77,7 +77,7 @@ export async function nextDiscoveryStep(input: DiscoveryInput): Promise<Discover
 
   const conversation = input.turns
     .filter((t) => t.role !== "system")
-    .map((t) => `${t.role === "agent" ? "Baton" : "Stakeholder"}: ${t.content}`)
+    .map((t) => `${t.role === "agent" ? "MyLittleBA" : "Stakeholder"}: ${t.content}`)
     .join("\n")
     .slice(-9000);
 

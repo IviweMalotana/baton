@@ -39,14 +39,14 @@ Value = (Dream outcome × Perceived likelihood)
 right thing faster.”
 
 ### Perceived likelihood
-“Baton uses BABOK/IREB/PMBOK/Scrum/BDD and enforces the artefacts our
+“MyLittleBA uses BABOK/IREB/PMBOK/Scrum/BDD and enforces the artefacts our
 organisation already requires.”
 
 ### Time delay
 “First approved BRD this week, not next quarter.”
 
 ### Effort
-“Connect GitHub/Jira, choose your methodology, file a request. Baton does the
+“Connect GitHub/Jira, choose your methodology, file a request. MyLittleBA does the
 first draft and tells us what is missing.”
 
 Every pricing and onboarding decision should increase the top and reduce the
@@ -182,15 +182,15 @@ Bonuses should solve the next objection, not add random value.
 
 Working names:
 
-- **Baton Delivery OS**
-- **Baton Method**
-- **Baton for BAs**
+- **MyLittleBA Delivery OS**
+- **MyLittleBA Method**
+- **MyLittleBA for BAs**
 - **The BA Operating System**
-- **Baton Method Packs**
+- **MyLittleBA Method Packs**
 
 Positioning line:
 
-> **Baton turns your methodology into a delivery system — so every request
+> **MyLittleBA turns your methodology into a delivery system — so every request
 > becomes an approved, traceable, build-ready change.**
 
 ## 12. Sales motion
@@ -259,7 +259,7 @@ Price floor:
 
 One sentence:
 
-> **Baton gives your team a methodology-aware AI BA that turns stakeholder
+> **MyLittleBA gives your team a methodology-aware AI BA that turns stakeholder
 > requests into approved, traceable, build-ready work — with the Jira tickets,
 > pull request and QA evidence attached — so you ship the right thing faster
 > without hiring a process consultant.**

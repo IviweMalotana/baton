@@ -96,7 +96,7 @@ export default async function AuditPage() {
           <div>
             <h2 style={{ margin: 0 }}>Pipeline activity</h2>
             <p className="muted small">
-              Every stage Baton recorded, newest first. Showing the latest{" "}
+              Every stage MyLittleBA recorded, newest first. Showing the latest{" "}
               {PIPELINE_LIMIT}.
             </p>
           </div>

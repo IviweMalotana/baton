@@ -10,13 +10,13 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  *
  * The ticket never carries a password or a long-lived token. It expires in
  * two minutes, is scoped to one product, and is only minted for a platform
- * admin with a console session. Keep this contract byte-identical in Baton,
+ * admin with a console session. Keep this contract byte-identical in MyLittleBA,
  * Sales Assist and the BDP API.
  */
 
-export type SsoProduct = "baton" | "bdp" | "sales";
+export type SsoProduct = "MyLittleBA" | "bdp" | "sales";
 
-export const SSO_PRODUCTS: SsoProduct[] = ["baton", "bdp", "sales"];
+export const SSO_PRODUCTS: SsoProduct[] = ["MyLittleBA", "bdp", "sales"];
 
 const TTL_SECONDS = 60;
 

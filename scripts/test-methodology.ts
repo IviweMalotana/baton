@@ -5,7 +5,7 @@
  */
 
 import {
-  BATON_STAGES,
+  MyLittleBA_STAGES,
   DEFAULT_METHODOLOGY,
   METHODOLOGY_PROFILES,
   isValidMethodologySelection,
@@ -78,7 +78,7 @@ check(
 );
 check(
   "every stage has a notes array",
-  BATON_STAGES.every((stage) => Array.isArray(startup.stageNotes[stage]))
+  MyLittleBA_STAGES.every((stage) => Array.isArray(startup.stageNotes[stage]))
 );
 
 const regulated = resolveMethodology({

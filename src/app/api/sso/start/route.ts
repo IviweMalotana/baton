@@ -19,7 +19,7 @@ function targetFor(product: SsoProduct, ticket: string, next: string): string {
   const encoded = encodeURIComponent(ticket);
   const after = encodeURIComponent(next);
   switch (product) {
-    case "baton":
+    case "MyLittleBA":
       return `${env.BA_APP_URL.replace(/\/$/, "")}/api/sso?ticket=${encoded}&next=${after}`;
     case "sales":
       return `${env.SALES_APP_URL.replace(/\/$/, "")}/api/sso?ticket=${encoded}&next=${after}`;
@@ -29,7 +29,7 @@ function targetFor(product: SsoProduct, ticket: string, next: string): string {
 }
 
 const DEFAULT_NEXT: Record<SsoProduct, string> = {
-  baton: "/dashboard",
+  MyLittleBA: "/dashboard",
   sales: "/app",
   bdp: "/",
 };

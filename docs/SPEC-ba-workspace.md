@@ -1,4 +1,4 @@
-# SPEC: make Baton a BA assistant first, and keep delivery plus Playwright verification
+# SPEC: make MyLittleBA a BA assistant first, and keep delivery plus Playwright verification
 
 > **
 Historical design spec.
@@ -7,7 +7,7 @@ This is the rationale for the BA-assistant shape, now implemented. Behaviour det
 
 
 **Status:** draft for implementation
-**Repo:** baton
+**Repo:** MyLittleBA
 **Relation to other docs:** extends `docs/PRODUCT-SPEC.md` sections 12 (Requirements), 14 (Traceability), 15 (Impact) and 23 (Verification gate). The build and QA sections (17 to 23) stay as they are, with the additions listed in section 6.
 
 **Read first:** the delivery-team gate is already built and must not be re-implemented. `runDeliveryTeam`, `teamGateStatus`, `ProductDecision`, `DeliveryTask`, the `AWAITING_TEAM_VALIDATION` status and `DeliveryTeamPanel` all exist. `startDeliveryBuild` and `runAfterApproval` both evaluate the team gate server-side. This spec builds on that gate; it does not replace it.
@@ -16,9 +16,9 @@ This is the rationale for the BA-assistant shape, now implemented. Behaviour det
 
 ## 1. Why
 
-Baton is an AI senior BA. The value is the requirement: elicited, written down, agreed with the people who asked, and traceable into what actually shipped.
+MyLittleBA is an AI senior BA. The value is the requirement: elicited, written down, agreed with the people who asked, and traceable into what actually shipped.
 
-The delivery half is now strong. After the BRD is accepted, Baton runs a product triage and eight specialist handoffs, parks at `AWAITING_TEAM_VALIDATION`, and refuses to write code until the BA validates every handoff and accepts a `NOW` decision. Playwright then proves the change in the branch preview.
+The delivery half is now strong. After the BRD is accepted, MyLittleBA runs a product triage and eight specialist handoffs, parks at `AWAITING_TEAM_VALIDATION`, and refuses to write code until the BA validates every handoff and accepts a `NOW` decision. Playwright then proves the change in the branch preview.
 
 The BA half is the weaker half. A requirement has no identity of its own. One BRD row per request means an alteration overwrites the text it replaced. The requirement corpus is a read-only browser. Impact analysis can silently not run. Stakeholders can comment but nobody records who must sign off, and a requirement that changes after acceptance has no path except a new request.
 

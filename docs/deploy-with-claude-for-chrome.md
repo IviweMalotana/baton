@@ -1,10 +1,10 @@
-# Deploy Baton from the browser
+# Deploy MyLittleBA from the browser
 
-This is the click-by-click path for getting Baton live without a terminal. It
+This is the click-by-click path for getting MyLittleBA live without a terminal. It
 uses Railway for the app (Docker + Chromium + worker) and your DNS host for the
 custom domain.
 
-Baton is one Next.js app. Its API routes live on the same host under `/api`, so
+MyLittleBA is one Next.js app. Its API routes live on the same host under `/api`, so
 there is no separate API service and no `api.` subdomain.
 
 ## Before you start
@@ -19,7 +19,7 @@ there is no separate API service and no `api.` subdomain.
 ## Part A — deploy the app
 
 1. In Railway, choose **New Project → Deploy from GitHub repo** and pick the
-   Baton repo.
+   MyLittleBA repo.
 2. Add **New → Database → PostgreSQL**.
 3. On the app service, open **Variables** and add:
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
@@ -47,13 +47,13 @@ there is no separate API service and no `api.` subdomain.
 
 1. Go to <https://github.com/settings/developers> → **New OAuth App**.
 2. Set:
-   - Application name: `Baton`
+   - Application name: `MyLittleBA`
    - Homepage URL: your public URL
    - Authorization callback URL: `${APP_URL}/api/oauth/github/callback`
 3. Copy the client ID and generate a client secret.
 4. Add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to the app variables and
    redeploy.
-5. In Baton, open **Settings → Connect GitHub** and authorize.
+5. In MyLittleBA, open **Settings → Connect GitHub** and authorize.
 
 ## Part D — verify
 

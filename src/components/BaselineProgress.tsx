@@ -123,7 +123,7 @@ export function BaselineProgress() {
   if (!run) {
     return (
       <p className="small muted" style={{ margin: 0 }}>
-        No baseline yet. Run it once after connecting the repository so Baton
+        No baseline yet. Run it once after connecting the repository so MyLittleBA
         learns the code, design system, requirements and Jira language before
         the first request.
       </p>

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: `Pricing — ${APP_NAME}`,
   description:
-    "One BA, one workspace. Baton Explorer is free; Pro is R1,799 a month with 30 requests.",
+    "One BA, one workspace. MyLittleBA Explorer is free; Pro is R1,799 a month with 30 requests.",
 };
 
 type Tier = {
@@ -128,7 +128,7 @@ export default async function PricingPage() {
         <p className="info-note">
           Annual billing is two months free. Extra requests are priced
           separately,
-          capped and visible. No seats and no admin console — Baton is priced for
+          capped and visible. No seats and no admin console — MyLittleBA is priced for
           the person doing the work.
         </p>
       </section>

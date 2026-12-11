@@ -72,7 +72,7 @@ export default async function ProjectsPage() {
           <p className="eyebrow">Product model</p>
           <h1>Projects</h1>
           <p className="lede">
-            A project pairs one GitHub repository with one Jira project so Baton
+            A project pairs one GitHub repository with one Jira project so MyLittleBA
             knows where code, delivery tickets, requirements and the design system
             belong.
           </p>
@@ -89,7 +89,7 @@ export default async function ProjectsPage() {
         </div>
         <div className="panel-body stack">
           <p className="small muted" style={{ margin: 0 }}>
-            Run this once after connecting the repo and Jira. Baton reads the
+            Run this once after connecting the repo and Jira. MyLittleBA reads the
             codebase, design system, existing requirements and Jira language,
             then writes the profile every later brief and story uses.
           </p>

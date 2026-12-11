@@ -258,7 +258,7 @@ export async function runAfterApproval(requestId: string): Promise<void> {
       });
     }
 
-    // --- Delivery-team gate. After approval Baton runs the product owner and
+    // --- Delivery-team gate. After approval MyLittleBA runs the product owner and
     //     the eight specialists, then stops: no code is written until the BA
     //     has validated every handoff and accepted a NOW product decision. ---
     const teamTasks = await db.deliveryTask.findMany({

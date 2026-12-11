@@ -88,7 +88,7 @@ function parseAmount(raw: string, fallback: number): number {
 }
 
 /**
- * Plans shown to a single BA. Baton is sold to one practitioner at a time for
+ * Plans shown to a single BA. MyLittleBA is sold to one practitioner at a time for
  * now, so the team/business tiers stay defined above (existing workspaces still
  * resolve their entitlements) but are not offered in the pricing or billing UI.
  */
@@ -118,7 +118,7 @@ export function planCodeFor(key: PlanKey): string | null {
   }
 }
 
-/** Reverse-map a Paystack plan code back to a Baton plan key. */
+/** Reverse-map a Paystack plan code back to a MyLittleBA plan key. */
 export function planKeyForCode(code: string | null | undefined): PlanKey | null {
   if (!code) return null;
   if (code === env.PAYSTACK_PLAN_PRO) return "pro";

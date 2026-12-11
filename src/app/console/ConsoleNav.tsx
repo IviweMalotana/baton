@@ -40,7 +40,7 @@ export function ConsoleNav({ children }: { children?: ReactNode }) {
           {children}
           <a
             className="small muted"
-            href="/api/sso/start?product=baton&next=%2Fsettings%2Fsecurity"
+            href="/api/sso/start?product=MyLittleBA&next=%2Fsettings%2Fsecurity"
           >
             Password
           </a>

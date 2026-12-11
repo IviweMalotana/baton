@@ -86,7 +86,7 @@ export default async function IntegrationsPage() {
         ) : (
           <>
             <p className="muted small">
-              Not connected. Baton reads your repo while it plans and commits to
+              Not connected. MyLittleBA reads your repo while it plans and commits to
               a branch only after you approve. Connect the account that can push
               to the app repo.
             </p>
@@ -127,8 +127,8 @@ export default async function IntegrationsPage() {
           </ul>
         ) : (
           <p className="muted small">
-            Not connected. Baton reads Jira projects, epics and tickets — and
-            links each Baton request to its Jira issue — once you add a site
+            Not connected. MyLittleBA reads Jira projects, epics and tickets — and
+            links each MyLittleBA request to its Jira issue — once you add a site
             URL + API token.
           </p>
         )}
@@ -186,7 +186,7 @@ export default async function IntegrationsPage() {
         <p className="small muted">
           {company?.requireBrowserVerification
             ? "A failed or missing browser run blocks the PR."
-            : "When no browser run is possible, Baton accepts on code review and labels it as such."}
+            : "When no browser run is possible, MyLittleBA accepts on code review and labels it as such."}
         </p>
       </section>
 
@@ -202,7 +202,7 @@ export default async function IntegrationsPage() {
           </Link>
         </div>
         <p className="small muted">
-          Who can see and run the work, and the company context Baton reads
+          Who can see and run the work, and the company context MyLittleBA reads
           before it interviews anyone.
         </p>
       </section>

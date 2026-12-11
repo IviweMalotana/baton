@@ -42,7 +42,7 @@ export default async function ConsoleMfaSetupPage(
   if (dbUser.mfaEnabledAt) {
     if (searchParams.done) {
       const codes = recoveryCodes(
-        (await cookies()).get("baton_console_mfa_recovery")?.value
+        (await cookies()).get("mylittleba_console_mfa_recovery")?.value
       );
       return (
         <div className="auth-page">
@@ -112,7 +112,7 @@ export default async function ConsoleMfaSetupPage(
                 className="small muted"
                 style={{ wordBreak: "break-all", marginTop: 0 }}
               >
-                {totpUri(secret, user.email, "Baton console")}
+                {totpUri(secret, user.email, "MyLittleBA console")}
               </p>
               {searchParams.error && (
                 <div className="error" style={{ marginTop: 12 }}>

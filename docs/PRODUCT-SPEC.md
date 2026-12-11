@@ -6,7 +6,7 @@ Historical intent.
 Written before the product narrowed to a single-BA assistant. Routes like /product and deeper knowledge generators were never shipped. For current behaviour trust src/, package.json and AGENTS.md.
 
 
-This is the canonical product specification for Baton (the codename of this
+This is the canonical product specification for MyLittleBA (the codename of this
 repo's implementation). It sits above existing software delivery tooling and
 acts as the persistent BA / product-delivery intelligence layer connecting:
 

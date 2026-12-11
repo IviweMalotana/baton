@@ -56,8 +56,8 @@ check("generated secrets are 32 base32 chars", generateTotpSecret().length === 3
 
 console.log("\notpauth URI");
 const uri = totpUri("ABC234", "ada@example.com");
-check("is an otpauth URI", uri.startsWith("otpauth://totp/Baton%3Aada%40example.com?"));
-check("carries the secret and issuer", uri.includes("secret=ABC234") && uri.includes("issuer=Baton"));
+check("is an otpauth URI", uri.startsWith("otpauth://totp/MyLittleBA%3Aada%40example.com?"));
+check("carries the secret and issuer", uri.includes("secret=ABC234") && uri.includes("issuer=MyLittleBA"));
 
 console.log("\nrecovery codes");
 const codes = generateRecoveryCodes(10);

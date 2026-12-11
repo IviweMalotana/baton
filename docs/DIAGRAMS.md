@@ -1,6 +1,6 @@
 # Diagrams and design context
 
-Baton attaches the pictures to the brief. When a request reaches the delivery
+MyLittleBA attaches the pictures to the brief. When a request reaches the delivery
 team, a diagram suite is generated and stored with it, then carried into the
 handover pack.
 

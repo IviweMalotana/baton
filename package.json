@@ -1,8 +1,8 @@
 {
-  "name": "baton",
+  "name": "mylittleba",
   "version": "0.2.0",
   "private": true,
-  "description": "Baton - the AI senior BA. Turn stakeholder requests into approved Gherkin requirements, Jira tickets, and QA-verified pull requests.",
+  "description": "MyLittleBA — an AI business analyst for product owners and BAs. Turns a request into an approved brief, stories, diagrams, UX and a delivery plan.",
   "engines": {
     "node": ">=20"
   },

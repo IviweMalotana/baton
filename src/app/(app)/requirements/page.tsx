@@ -121,7 +121,7 @@ export default async function RequirementsPage(
           <h1>Requirements</h1>
           <p className="lede">
             The behaviour this product already promises, written as Gherkin and
-            versioned with the code. Baton reads these before drafting a change.
+            versioned with the code. MyLittleBA reads these before drafting a change.
           </p>
         </div>
         <div style={{ display: "grid", gap: 8, justifyItems: "end" }}>
@@ -324,7 +324,7 @@ export default async function RequirementsPage(
           {filtered.length === 0 ? (
             <p className="muted">
               {docs.length === 0
-                ? "The corpus is empty. Seed it from the connected repository to give Baton a baseline of current behaviour."
+                ? "The corpus is empty. Seed it from the connected repository to give MyLittleBA a baseline of current behaviour."
                 : "No requirements match this search."}
             </p>
           ) : (

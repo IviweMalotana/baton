@@ -63,13 +63,13 @@ export default async function OnboardingPage() {
   const steps: SetupStep[] = [
     {
       title: "Choose a methodology",
-      hint: "Pick the analysis, delivery and quality practices Baton should follow.",
+      hint: "Pick the analysis, delivery and quality practices MyLittleBA should follow.",
       href: "/settings#methodology",
       done: methodologyDone,
     },
     {
       title: "Connect GitHub",
-      hint: "Let Baton read the repository and open pull requests.",
+      hint: "Let MyLittleBA read the repository and open pull requests.",
       href: githubConnected ? "/settings#github" : "/api/oauth/github/start",
       external: !githubConnected,
       done: githubConnected,
@@ -94,7 +94,7 @@ export default async function OnboardingPage() {
     },
     {
       title: "File the first request",
-      hint: "Start with one change. Baton interviews you until the brief is ready.",
+      hint: "Start with one change. MyLittleBA interviews you until the brief is ready.",
       href: "/requests/new",
       done: hasRequest,
     },

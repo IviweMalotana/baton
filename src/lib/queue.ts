@@ -36,7 +36,7 @@ export type JobKind =
   | "validate"
   | "prompt";
 
-const g = globalThis as unknown as { batonWorkerStarted?: boolean };
+const g = globalThis as unknown as { MyLittleBAWorkerStarted?: boolean };
 
 export async function enqueue(kind: JobKind, requestId: string): Promise<void> {
   await db.job.create({ data: { kind, requestId, status: "queued" } });
@@ -104,8 +104,8 @@ export async function enqueueCompanyJob(kind: JobKind, companyId: string): Promi
 
 /** Start the worker loop once per process (idempotent). */
 export function ensureWorker(): void {
-  if (g.batonWorkerStarted) return;
-  g.batonWorkerStarted = true;
+  if (g.MyLittleBAWorkerStarted) return;
+  g.MyLittleBAWorkerStarted = true;
   void bootstrapAndLoop();
 }
 
@@ -122,7 +122,7 @@ async function bootstrapAndLoop(): Promise<void> {
   }
   loop().catch(() => {
     // If the loop dies unexpectedly, allow a future enqueue to restart it.
-    g.batonWorkerStarted = false;
+    g.MyLittleBAWorkerStarted = false;
   });
 }
 

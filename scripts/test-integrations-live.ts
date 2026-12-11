@@ -92,7 +92,7 @@ async function testJira(): Promise<boolean> {
       const issue = await getIssue(cfg, issues[0].key);
       check(`reads ${issues[0].key}`, issue.summary.key === issues[0].key);
       if (process.env.INTEGRATION_WRITE === "1") {
-        await addIssueComment(cfg, issues[0].key, "Baton integration check — safe to ignore.");
+        await addIssueComment(cfg, issues[0].key, "MyLittleBA integration check — safe to ignore.");
         check("posts a test comment", true);
       }
     }

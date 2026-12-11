@@ -77,9 +77,9 @@ export default async function KnowledgePage() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Company voice</p>
-          <h1>What Baton should know</h1>
+          <h1>What MyLittleBA should know</h1>
           <p className="lede">
-            The context Baton reads before it talks to a stakeholder. Keep it short
+            The context MyLittleBA reads before it talks to a stakeholder. Keep it short
             and specific: what {company?.name ?? "the company"} does, how it speaks,
             and the recordings or notes that explain the work.
           </p>

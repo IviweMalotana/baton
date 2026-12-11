@@ -89,7 +89,7 @@ export function verifyTotp(
 }
 
 /** otpauth:// URI for authenticator apps. */
-export function totpUri(secret: string, account: string, issuer = "Baton"): string {
+export function totpUri(secret: string, account: string, issuer = "MyLittleBA"): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   const params = new URLSearchParams({
     secret,

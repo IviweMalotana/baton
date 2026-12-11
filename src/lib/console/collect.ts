@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { gatherBatonMetrics } from "./baton-metrics";
+import { gatherMyLittleBAMetrics } from "./mylittleba-metrics";
 import { consoleProducts, type ConsoleProduct } from "./products";
 import { signMetricsRequest } from "./signature";
 import { parseProductMetrics, type ProductMetrics } from "./types";
@@ -65,8 +65,8 @@ export async function collectAll(now = new Date()): Promise<CollectResult[]> {
     products.map(async (product): Promise<CollectResult> => {
       try {
         const metrics =
-          product.id === "baton"
-            ? await gatherBatonMetrics(now)
+          product.id === "MyLittleBA"
+            ? await gatherMyLittleBAMetrics(now)
             : await fetchProduct(product);
         return { id: product.id, name: product.name, ok: true, metrics };
       } catch (error) {

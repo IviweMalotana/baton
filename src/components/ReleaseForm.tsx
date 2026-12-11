@@ -62,7 +62,7 @@ export function ReleaseForm({ candidates }: { candidates: ReleaseCandidate[] }) 
       </div>
 
       <p className="small muted">
-        Baton drafts customer, technical and internal notes from each request&apos;s
+        MyLittleBA drafts customer, technical and internal notes from each request&apos;s
         BRD and pull request. Review the notes after creating the release.
       </p>
 

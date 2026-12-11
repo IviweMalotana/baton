@@ -35,7 +35,7 @@ export type RequestType = "UNKNOWN" | "BUG" | "FEATURE";
 /**
  * Full ticket lifecycle from the product spec.
  *
- * The legacy Baton pipeline (INTAKE / UX_CHECK / BRD_DRAFTING / ...) is kept
+ * The legacy MyLittleBA pipeline (INTAKE / UX_CHECK / BRD_DRAFTING / ...) is kept
  * so existing rows still parse; the new stages (ANALYSIS, QUESTIONS,
  * REQUIREMENTS_DRAFT, ACCEPTED, BUILD_READY, DESIGN_UX, VERIFICATION) match
  * the canonical chain in `docs/PRODUCT-SPEC.md`.
@@ -64,7 +64,7 @@ export type RequestStatus =
   | "REGRESSION"
   | "VERIFICATION"
   | "DONE"
-  // Legacy Baton statuses (still emitted by the current orchestrator)
+  // Legacy MyLittleBA statuses (still emitted by the current orchestrator)
   | "UX_CHECK"
   | "BRD_DRAFTING"
   | "AWAITING_APPROVAL"

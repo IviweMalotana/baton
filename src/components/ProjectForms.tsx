@@ -82,7 +82,7 @@ export function CreateProjectForm() {
       <ProjectFields />
       <p className="small muted" style={{ marginTop: -6 }}>
         The repository should be one connected to this workspace. The Jira key is
-        the project Baton files delivery tickets under.
+        the project MyLittleBA files delivery tickets under.
       </p>
       {state?.error && <p className="error-text">{state.error}</p>}
       {state?.saved && <p className="ok-text">Project added.</p>}

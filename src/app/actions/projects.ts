@@ -10,7 +10,7 @@ import { normalizeRepoFullName } from "@/lib/repos";
 
 /**
  * Projects tie one Jira project + one GitHub repo + the knowledge-model baseline
- * Baton builds for them. Mutations are company-admin work; running the baseline
+ * MyLittleBA builds for them. Mutations are company-admin work; running the baseline
  * jobs is delivery work, so it follows the pipeline role gate.
  */
 

@@ -15,7 +15,7 @@ import {
 
 /**
  * Request-level Jira actions: link / update / unlink the Jira issue that a
- * Baton request drives, re-read it into the local index, and post status
+ * MyLittleBA request drives, re-read it into the local index, and post status
  * comments back. Every lookup is company-scoped (`id AND companyId`), and the
  * caller must be able to run the pipeline.
  */
@@ -266,7 +266,7 @@ export async function postJiraStatusComment(formData: FormData): Promise<void> {
   }
 
   const lines = [
-    `Baton status for "${request.title}"`,
+    `MyLittleBA status for "${request.title}"`,
     `Pipeline status: ${request.status}`,
     `Request: ${env.APP_URL.replace(/\/$/, "")}/requests/${request.id}`,
   ];

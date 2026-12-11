@@ -3,7 +3,7 @@ import { env, features } from "../env";
 import { recordAiUsage } from "./usage";
 
 /**
- * The single text-generation choke point for Baton.
+ * The single text-generation choke point for MyLittleBA.
  *
  * Every agent — including the builder, planner and code reviewer — comes
  * through here. DeepSeek is the only configured provider for now: it holds the

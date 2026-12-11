@@ -67,7 +67,7 @@ export function CompanyRuntimeForm({
         <div>
           <h2>App &amp; browser verification</h2>
           <p className="muted small">
-            Where your app runs, how Baton signs in to it, and what QA is allowed
+            Where your app runs, how MyLittleBA signs in to it, and what QA is allowed
             to rely on before a PR.
           </p>
         </div>
@@ -91,7 +91,7 @@ export function CompanyRuntimeForm({
               disabled={!canManage}
             />
             <span className="muted small">
-              Your running app. Baton opens it for the UX check and to capture
+              Your running app. MyLittleBA opens it for the UX check and to capture
               what a change should look like.
             </span>
           </label>
@@ -133,7 +133,7 @@ export function CompanyRuntimeForm({
               name="appTestEmail"
               type="email"
               defaultValue={appTestEmail}
-              placeholder="qa+baton@acme.com"
+              placeholder="qa+MyLittleBA@acme.com"
               autoComplete="off"
               disabled={!canManage}
             />
@@ -185,7 +185,7 @@ export function CompanyRuntimeForm({
               />
               <span className="small">
                 Require browser verification — a failed or missing Playwright run
-                blocks the PR. Unchecked, Baton falls back to code review only,
+                blocks the PR. Unchecked, MyLittleBA falls back to code review only,
                 clearly labelled.
               </span>
             </label>
@@ -312,7 +312,7 @@ export function RepoManager({
       <div className="panel-body stack">
         {!githubConnected && (
           <p className="muted small">
-            GitHub isn&apos;t connected, so Baton can&apos;t read or push to these
+            GitHub isn&apos;t connected, so MyLittleBA can&apos;t read or push to these
             repos. The list is kept for when you reconnect.
           </p>
         )}

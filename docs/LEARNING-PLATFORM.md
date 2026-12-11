@@ -1,4 +1,4 @@
-# Baton Learning & Competency Platform — Deep Plan
+# MyLittleBA Learning & Competency Platform — Deep Plan
 
 > **
 Future direction.
@@ -13,16 +13,16 @@ Not built. Courses and certification are not part of the current product.
 
 ## 1. Executive summary
 
-Baton already turns a stakeholder request into requirements, tickets, code and a
+MyLittleBA already turns a stakeholder request into requirements, tickets, code and a
 pull request. The next differentiator is not another agent — it is making the
-**BA who uses Baton better while they do the work**.
+**BA who uses MyLittleBA better while they do the work**.
 
 The learning platform should be:
 
 - **in-flow**, not a separate LMS people forget to open;
 - **evidence-based**, not completion-based;
 - **link-first**, using curated external resources without copying them;
-- **process-aware**, recommending the right technique at the exact Baton stage;
+- **process-aware**, recommending the right technique at the exact MyLittleBA stage;
 - **AI-assisted**, with citations, rubrics and a coach that teaches rather than
   guesses;
 - **commercially useful**, as retention, upsell, certification and enterprise
@@ -30,10 +30,10 @@ The learning platform should be:
 
 The product thesis:
 
-> Every requirement Baton drafts is also a chance to teach the BA the technique
+> Every requirement MyLittleBA drafts is also a chance to teach the BA the technique
 > that would have made it better.
 
-## 2. Why this belongs in Baton
+## 2. Why this belongs in MyLittleBA
 
 Requirements quality is limited by BA skill, not by document tooling. The same
 request can produce a shallow ticket or a complete, testable, traceable BRD
@@ -46,12 +46,12 @@ depending on whether the BA knows:
 - how to identify non-functional requirements;
 - how to hand off to design, engineering and QA.
 
-A normal LMS teaches these in the abstract. Baton can teach them **against the
+A normal LMS teaches these in the abstract. MyLittleBA can teach them **against the
 live request**, then prove the BA applied them. That is the wedge.
 
 ### Business value
 
-- **Retention:** learning makes Baton part of career growth, not just tooling.
+- **Retention:** learning makes MyLittleBA part of career growth, not just tooling.
 - **Differentiation:** competitors can copy agents; a living competency system
   with evidence is harder to copy.
 - **Expansion:** team analytics, manager dashboards, certification cohorts.
@@ -83,7 +83,7 @@ live request**, then prove the BA applied them. That is the wedge.
 4. **Cite everything.** Every recommendation links to a source. The AI coach
    never invents a resource.
 5. **Link-first, license before embedding.** Prefer authoritative external
-   resources; only host content Baton owns or licenses.
+   resources; only host content MyLittleBA owns or licenses.
 6. **Role-aware, not role-limited.** A developer can learn requirements; a BA
    can learn enough Figma to collaborate.
 7. **Accessible and localisable.** WCAG-aligned, transcript-first, captions,
@@ -126,7 +126,7 @@ live request**, then prove the BA applied them. That is the wedge.
 
 ### 5.3 Evidence types
 
-- artefact produced in Baton (BRD, requirement, model, test plan);
+- artefact produced in MyLittleBA (BRD, requirement, model, test plan);
 - rubric-scored practical task;
 - assessment attempt;
 - peer or manager review;
@@ -166,7 +166,7 @@ Program
 | `glossary` | shared language | “epic”, “use case”, “business rule” |
 | `reflection` | metacognition | what did you assume? |
 | `assessment` | proof of competence | artefact review |
-| `playbook` | company-specific method | Baton’s discovery playbook |
+| `playbook` | company-specific method | MyLittleBA’s discovery playbook |
 
 ### 6.3 Course metadata
 
@@ -193,7 +193,7 @@ A path is a sequence of courses plus practice, not a playlist. It must have:
 - a capstone artefact;
 - spaced review;
 - a mentor/reviewer option;
-- a mapping to at least one Baton process stage.
+- a mapping to at least one MyLittleBA process stage.
 
 ## 7. Structured curriculum
 
@@ -223,7 +223,7 @@ explain the techniques behind those process steps. The full catalogue is in
 
 ### 8.1 Stage map
 
-| Baton stage | Capability | Trigger in the product | Learning intervention | Artefact / guardrail |
+| MyLittleBA stage | Capability | Trigger in the product | Learning intervention | Artefact / guardrail |
 | --- | --- | --- | --- | --- |
 | Request intake | problem framing | title describes a solution, not a problem | 4-min “problem vs solution” lesson | problem statement template |
 | Discovery | interviewing, stakeholder mapping | brief lacks users, outcomes or conflicts | question bank, stakeholder map, interview practice | discovery checklist |
@@ -306,7 +306,7 @@ Rules:
 
 The external credential map — IIBA, PMI, BCS, IREB, IQBBA, Scrum.org, Scrum
 Alliance, SAFe, ICAgile, ABPMP, ISTQB, NN/g, IAPP and others — is maintained in
-[learning/CERTIFICATIONS.md](./learning/CERTIFICATIONS.md). Baton both prepares
+[learning/CERTIFICATIONS.md](./learning/CERTIFICATIONS.md). MyLittleBA both prepares
 for and recognises those credentials, but does not claim equivalence.
 
 ### Assessment mix
@@ -327,7 +327,7 @@ for and recognises those credentials, but does not claim equivalence.
 
 ### Certification
 
-Working name: **Baton Certified BA** at Foundation, Practitioner and Lead
+Working name: **MyLittleBA Certified BA** at Foundation, Practitioner and Lead
 levels.
 
 - evidence-based, not video-completion-based;
@@ -611,7 +611,7 @@ model GlossaryTerm {
 
 ## 13. Content sourcing and licensing
 
-### Tier 1 — Baton-owned
+### Tier 1 — MyLittleBA-owned
 Short explainers, templates, checklists, rubrics, playbooks, case studies,
 assessments. This is the core IP.
 
@@ -742,7 +742,7 @@ billable BA throughput.
 | “Learning theatre” | evidence-based assessment, real artefacts |
 | AI coach hallucination | retrieval-only answers, citations, human escalation |
 | Low engagement | in-flow moments, microlearning, manager reinforcement |
-| Tool fatigue | one learning surface inside Baton, not another app |
+| Tool fatigue | one learning surface inside MyLittleBA, not another app |
 | Certification credibility | rubrics, external reviewers, transparent policy |
 | Maintenance cost | content ops owner, link monitor, retire stale content |
 | Privacy | tenant isolation, consent, no training on customer data |
@@ -809,7 +809,7 @@ billable BA throughput.
 ## 20. First vertical slice
 
 **Programme:** Requirements Excellence  
-**Audience:** BAs and product people using Baton  
+**Audience:** BAs and product people using MyLittleBA  
 **Duration:** 3–4 hours across 5 modules
 
 1. Problem before solution
@@ -826,16 +826,16 @@ Includes:
 - 3 practice artefacts;
 - 1 rubric-scored assessment;
 - in-flow prompts in BRD and requirements;
-- evidence from a real Baton request.
+- evidence from a real MyLittleBA request.
 
 **Success test:** after the path, the same BA’s next BRD has more complete
 acceptance criteria and NFR coverage, with less review rework.
 
 ## 21. Open decisions
 
-1. Is the Academy a separate brand or part of Baton?
+1. Is the Academy a separate brand or part of MyLittleBA?
 2. Which vertical is the first domain academy: SaaS, fintech, healthcare or agency?
-3. Do we certify against Baton standards, partner with IIBA/PMI, or both?
+3. Do we certify against MyLittleBA standards, partner with IIBA/PMI, or both?
 4. Which content is owned vs licensed vs linked?
 5. Is the primary buyer the BA, the BA manager, or L&D?
 6. Do we charge per seat, per active learner, or as a platform add-on?

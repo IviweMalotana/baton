@@ -12,21 +12,21 @@
  * compute during render and easy to unit-test without a database.
  */
 
-import type { BatonStage, ResolvedMethodology } from "./catalog";
+import type { MyLittleBAStage, ResolvedMethodology } from "./catalog";
 
 export type ComplianceStatus = "satisfied" | "missing";
 
 export interface ComplianceArtifactStatus {
   key: string;
   label: string;
-  stage: BatonStage;
+  stage: MyLittleBAStage;
   status: ComplianceStatus;
 }
 
 export interface ComplianceGateStatus {
   key: string;
   label: string;
-  stage: BatonStage;
+  stage: MyLittleBAStage;
   approver: string;
   status: ComplianceStatus;
 }
@@ -254,7 +254,7 @@ const GATE_EVIDENCE: Record<string, keyof Evidence> = {
 };
 
 /** Evidence fallback for artefact keys a pack may introduce in future. */
-function artifactStageSatisfied(stage: BatonStage, evidence: Evidence): boolean {
+function artifactStageSatisfied(stage: MyLittleBAStage, evidence: Evidence): boolean {
   switch (stage) {
     case "intake":
       // The request itself is the intake evidence.
@@ -279,7 +279,7 @@ function artifactStageSatisfied(stage: BatonStage, evidence: Evidence): boolean 
 }
 
 /** Evidence fallback for gate keys a pack may introduce in future. */
-function gateStageSatisfied(stage: BatonStage, evidence: Evidence): boolean {
+function gateStageSatisfied(stage: MyLittleBAStage, evidence: Evidence): boolean {
   switch (stage) {
     case "intake":
       // A filed request satisfies the intake gate; nothing earlier is modelled.
@@ -305,9 +305,9 @@ function gateStageSatisfied(stage: BatonStage, evidence: Evidence): boolean {
 
 function evaluate(
   key: string,
-  stage: BatonStage,
+  stage: MyLittleBAStage,
   mapping: Record<string, keyof Evidence>,
-  fallback: (stage: BatonStage, evidence: Evidence) => boolean,
+  fallback: (stage: MyLittleBAStage, evidence: Evidence) => boolean,
   evidence: Evidence
 ): ComplianceStatus {
   const evidenceKey = mapping[key];

@@ -82,7 +82,7 @@ export async function disconnectJira(): Promise<void> {
 
 /**
  * Pull the Jira projects list on demand (no state kept) so the picker page
- * can show the user what to attach to a Baton Project.
+ * can show the user what to attach to a MyLittleBA Project.
  */
 export async function fetchJiraProjects(): Promise<
   Array<{ key: string; name: string }>

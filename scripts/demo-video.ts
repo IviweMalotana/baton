@@ -1,11 +1,11 @@
 /**
- * Record a scripted walkthrough of Baton against a seeded demo workspace.
+ * Record a scripted walkthrough of MyLittleBA against a seeded demo workspace.
  *
  * Prerequisites: a local production build running (see README) and
  * `npx tsx scripts/seed-video-demo.ts` having created the demo data.
  *
  * Run: APP_URL=http://127.0.0.1:3100 npx tsx scripts/demo-video.ts
- * Output: tmp/demo-video/baton-demo.mp4 (and the raw .webm beside it)
+ * Output: tmp/demo-video/MyLittleBA-demo.mp4 (and the raw .webm beside it)
  */
 
 import "./load-env";
@@ -85,7 +85,7 @@ async function chapter(page: Page, title: string, body: string, holdMs = 4800): 
         document.body.appendChild(el);
       }
       el.innerHTML =
-        `<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c8a96a;margin-bottom:6px">Baton</div>` +
+        `<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c8a96a;margin-bottom:6px">MyLittleBA</div>` +
         `<div style="font-size:16px;font-weight:600;line-height:1.3;margin-bottom:4px">${title}</div>` +
         `<div style="font-size:13px;line-height:1.5;color:#cfcfcf">${body}</div>`;
       el.style.opacity = "1";
@@ -192,7 +192,7 @@ async function main() {
   await chapter(
     page,
     "The design truth",
-    "Baton derives the real screens and components from the code, then proposes what this request changes."
+    "MyLittleBA derives the real screens and components from the code, then proposes what this request changes."
   );
 
 
@@ -245,7 +245,7 @@ async function main() {
       "font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
     ].join(";");
     card.innerHTML = `
-      <div style="font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:#c8a96a">Baton</div>
+      <div style="font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:#c8a96a">MyLittleBA</div>
       <div style="font-size:38px;font-weight:600;letter-spacing:-0.02em">A senior BA, on tap.</div>
       <div style="font-size:15px;color:#bdbdbd">Specs, stories, UML, UX, plan, QA and handover — from the code and the request.</div>
       <div style="margin-top:18px;font-size:13px;color:#8f8f8f">app.bedifferentpackaging.com</div>
@@ -260,7 +260,7 @@ async function main() {
   const webm = video ? await video.path() : null;
   if (!webm || !fs.existsSync(webm)) throw new Error("No video was produced.");
 
-  const mp4 = path.join(OUT_DIR, "baton-demo.mp4");
+  const mp4 = path.join(OUT_DIR, "mylittleba-demo.mp4");
   const ffmpeg = ffmpegPath();
   if (ffmpeg) {
     const result = spawnSync(

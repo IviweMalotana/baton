@@ -40,7 +40,7 @@ export function MethodologyForm({
         <div>
           <h2>BA methodology</h2>
           <p className="muted small">
-            Choose the standards Baton should enforce. This changes the questions,
+            Choose the standards MyLittleBA should enforce. This changes the questions,
             artefacts, gates, terminology and evidence for new requests.
           </p>
         </div>

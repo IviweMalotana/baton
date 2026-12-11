@@ -44,7 +44,7 @@ export function WritingStyleForm({
         <div>
           <h2>Writing style</h2>
           <p className="muted small">
-            How Baton writes BRDs, discovery questions, plans and release notes.
+            How MyLittleBA writes BRDs, discovery questions, plans and release notes.
           </p>
         </div>
         <span className="badge">{resolved.label}</span>

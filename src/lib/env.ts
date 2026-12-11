@@ -61,7 +61,7 @@ export const env = {
   PAYSTACK_AMOUNT_PRO: process.env.PAYSTACK_AMOUNT_PRO ?? "179900",
   PAYSTACK_AMOUNT_TEAM: process.env.PAYSTACK_AMOUNT_TEAM ?? "49900",
   PAYSTACK_AMOUNT_BUSINESS: process.env.PAYSTACK_AMOUNT_BUSINESS ?? "149900",
-  // Shared-account relay: when another product owns the Paystack webhook, Baton
+  // Shared-account relay: when another product owns the Paystack webhook, MyLittleBA
   // receives it, verifies the signature, mirrors it here and forwards the raw
   // body so the other product keeps working.
   PAYSTACK_FORWARD_WEBHOOK_URL: process.env.PAYSTACK_FORWARD_WEBHOOK_URL ?? "",
@@ -77,7 +77,7 @@ export const env = {
   CONSOLE_SSO_SECRET: process.env.CONSOLE_SSO_SECRET ?? "",
   // Preferred: a product-specific SSO secret, so one leaked product cannot
   // mint tickets for the others. Falls back to the shared secret for rollouts.
-  CONSOLE_SSO_SECRET_BATON: process.env.CONSOLE_SSO_SECRET_BATON ?? "",
+  CONSOLE_SSO_SECRET_MyLittleBA: process.env.CONSOLE_SSO_SECRET_MyLittleBA ?? "",
   // Hostname that serves the console through the middleware rewrite. Empty
   // means the console is only reachable at /console (no host rewrite). Set it
   // explicitly per environment; there is no production default.
@@ -100,7 +100,7 @@ export const env = {
   // The BA app itself, linked from the console. Kept absolute so the link still
   // works when the console is served from the admin host.
   BA_APP_URL: process.env.BA_APP_URL ?? "https://app.bedifferentpackaging.com",
-  // Convert USD figures before summing across products. Baton already exposes
+  // Convert USD figures before summing across products. MyLittleBA already exposes
   // this as USD_ZAR_RATE; the console reuses it rather than a second rate.
   CONSOLE_USD_ZAR_RATE:
     process.env.CONSOLE_USD_ZAR_RATE ?? process.env.USD_ZAR_RATE ?? "18.5",

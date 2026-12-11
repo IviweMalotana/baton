@@ -20,7 +20,7 @@ export function isHttpUrl(value: string): boolean {
 /** A preview template is valid when substituting placeholders yields a URL. */
 export function isValidPreviewTemplate(template: string): boolean {
   const probe = template
-    .replace(/\{branch\}/g, "baton-preview")
+    .replace(/\{branch\}/g, "MyLittleBA-preview")
     .replace(/\{repo\}/g, "acme/webapp")
     .replace(/\{repoName\}/g, "webapp");
   return !/\s/.test(probe) && isHttpUrl(probe);

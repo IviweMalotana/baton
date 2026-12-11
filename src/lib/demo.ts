@@ -5,7 +5,7 @@ import { demoEnabled } from "./env";
 /**
  * The public demo workspace.
  *
- * Baton is more useful to look at than to read about, so the seed creates a
+ * MyLittleBA is more useful to look at than to read about, so the seed creates a
  * small, realistic company with requests at different stages of the pipeline.
  * `seedDemoWorkspace` is idempotent: it returns immediately once the demo owner
  * exists, so it is safe to call on every boot and from the "Explore the demo"
@@ -317,7 +317,7 @@ export async function seedDemoWorkspace(): Promise<boolean> {
   await db.build.create({
     data: {
       requestId: savedCards.id,
-      branch: "baton-acme-1042",
+      branch: "MyLittleBA-acme-1042",
       summary:
         "Added the saved-card reader, the SavedCards component, preselection and decline handling. The totals path is untouched.",
       diff: `+ export async function listSavedCards(customerId: string) { ... }
@@ -386,7 +386,7 @@ export async function seedDemoWorkspace(): Promise<boolean> {
       issueKey: t.issueKey,
       url: `https://acme.atlassian.net/browse/${t.issueKey}`,
       title: t.title,
-      body: "Filed from Baton after the BRD was approved.",
+      body: "Filed from MyLittleBA after the BRD was approved.",
       status: "created",
       needsHuman: false,
     })),
@@ -399,7 +399,7 @@ export async function seedDemoWorkspace(): Promise<boolean> {
       { requestId: savedCards.id, stage: "brd", message: "BRD v1 drafted with 3 Gherkin scenarios." },
       { requestId: savedCards.id, stage: "approval", message: "Ada Lovelace accepted the BRD." },
       { requestId: savedCards.id, stage: "tickets", message: "Filed ACME-1002 to ACME-1005 under ACME-1001." },
-      { requestId: savedCards.id, stage: "build", message: "Committed on baton-acme-1042." },
+      { requestId: savedCards.id, stage: "build", message: "Committed on MyLittleBA-acme-1042." },
       { requestId: savedCards.id, stage: "verification", message: "Acceptance and regression checks passed." },
       { requestId: savedCards.id, stage: "pr", message: "Opened PR #1042." },
     ],

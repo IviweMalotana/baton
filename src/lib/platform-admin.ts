@@ -1,7 +1,7 @@
 import { env } from "./env";
 
 /**
- * Platform administration is separate from company roles. A person is a Baton
+ * Platform administration is separate from company roles. A person is a MyLittleBA
  * admin if their user row is flagged, or their email is listed in
  * PLATFORM_ADMIN_EMAILS (comma-separated). The env list exists so the first
  * admin can bootstrap before anyone can flip the flag.

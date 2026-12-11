@@ -14,7 +14,7 @@ import { buildValidationScenario, validationVerdict } from "@/lib/agents/validat
  * Queue a Playwright validation run against a URL.
  *
  * The run is executed by the worker (not the request path) and stored as a
- * before/after record. Baton plans the steps with the model and drives the
+ * before/after record. MyLittleBA plans the steps with the model and drives the
  * browser with playwright-core; no repository code is executed.
  */
 export async function runValidation(formData: FormData): Promise<void> {

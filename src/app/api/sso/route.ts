@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * Baton's side of the console single sign-on.
+ * MyLittleBA's side of the console single sign-on.
  *
  * The console is the only login. A ticket is short-lived, product-scoped and
  * single-use: its jti is claimed in the database before any session is created,
@@ -48,9 +48,9 @@ export async function GET(request: Request) {
   const ticket = verifySsoTicket({
     // Prefer the product-specific secret; fall back to the shared one while the
     // console rolls out per-product secrets.
-    secret: env.CONSOLE_SSO_SECRET_BATON || env.CONSOLE_SSO_SECRET,
+    secret: env.CONSOLE_SSO_SECRET_MyLittleBA || env.CONSOLE_SSO_SECRET,
     ticket: url.searchParams.get("ticket"),
-    product: "baton",
+    product: "MyLittleBA",
   });
   if (!ticket) {
     return NextResponse.json({ error: "invalid or expired ticket" }, { status: 401 });

@@ -4,7 +4,7 @@ import { parseRequirement, type RequirementFeature } from "./format";
 
 /**
  * Syncs the requirements corpus (source of truth: files in the repo) into
- * Baton's searchable index, and queries it for impact analysis.
+ * MyLittleBA's searchable index, and queries it for impact analysis.
  */
 
 const REQ_DIR = "requirements/";
@@ -40,7 +40,7 @@ export async function readAllRequirements(
 /**
  * Index a generated corpus without touching the repository.
  *
- * Baton is preparation-only, so a baseline never commits or opens a PR. It
+ * MyLittleBA is preparation-only, so a baseline never commits or opens a PR. It
  * generates the requirements and keeps them in the index (and the baseline
  * profile) instead.
  */

@@ -70,7 +70,7 @@ export async function buildHandover(
       `**Request status:** ${request.status}`,
       `**Prepared:** ${now}`,
       "",
-      "This pack is development-ready preparation. Baton did not write or push code.",
+      "This pack is development-ready preparation. MyLittleBA did not write or push code.",
       "",
       "## Contents",
       "- `spec.md` — BRD, acceptance criteria and Gherkin",
@@ -329,7 +329,7 @@ export async function buildHandover(
     name: "manifest.json",
     data: JSON.stringify(
       {
-        format: "baton.handover.v1",
+        format: "MyLittleBA.handover.v1",
         generatedAt: now,
         request: { id: request.id, title: request.title, status: request.status },
         workspace: request.company.name,
@@ -376,7 +376,7 @@ export async function buildHandover(
   });
 
   return {
-    filename: `baton-handover-${slugify(request.title)}.zip`,
+    filename: `MyLittleBA-handover-${slugify(request.title)}.zip`,
     files,
   };
 }

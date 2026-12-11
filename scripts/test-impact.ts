@@ -63,11 +63,11 @@ function main() {
   const q = impactQuery({ title: "Rename heading", description: "change login title" }, {
     narrative: "Update the login heading",
     gherkin: "",
-    acceptanceCriteria: ["Heading reads 'Sign in to Baton'"],
+    acceptanceCriteria: ["Heading reads 'Sign in to MyLittleBA'"],
     devOpsNotes: [],
     model: "test",
   });
-  check("query weaves in title, description, narrative, criteria", /Rename heading/.test(q) && /Sign in to Baton/.test(q));
+  check("query weaves in title, description, narrative, criteria", /Rename heading/.test(q) && /Sign in to MyLittleBA/.test(q));
 
   console.log("\nparseImpactResponse");
   const related = [
@@ -79,10 +79,10 @@ function main() {
     {
       op: "update",
       reqId: "REQ-52a472ba",
-      title: "Sign-in page shows Baton branding",
-      narrative: "As a user I see the Baton name on the sign-in page.",
+      title: "Sign-in page shows MyLittleBA branding",
+      narrative: "As a user I see the MyLittleBA name on the sign-in page.",
       codeAreas: ["src/app/(auth)/login/page.tsx"],
-      scenarios: [{ name: "Heading", given: [], when: ["I open /login"], then: ["I see 'Sign in to Baton'"] }],
+      scenarios: [{ name: "Heading", given: [], when: ["I open /login"], then: ["I see 'Sign in to MyLittleBA'"] }],
     },
     {
       op: "new",

@@ -9,20 +9,26 @@ import { isPlatformAdmin } from "./platform-admin";
 const PRODUCTION = process.env.NODE_ENV === "production";
 /**
  * `__Host-` cookies are origin-locked: secure, path=/, no Domain. Production
- * uses the prefixed name; the unprefixed name is still read so existing
- * sessions survive the switch.
+ * uses the prefixed name. The pre-rename cookie names are still read so nobody
+ * is logged out by the rename; they can be dropped after a release cycle.
  */
-const SESSION_COOKIE = PRODUCTION ? "__Host-baton_session" : "baton_session";
-const SESSION_COOKIE_LEGACY = "baton_session";
-const ACTIVE_COOKIE = PRODUCTION ? "__Host-baton_active" : "baton_active";
+const SESSION_COOKIE = PRODUCTION
+  ? "__Host-mylittleba_session"
+  : "mylittleba_session";
+const SESSION_COOKIE_LEGACY = PRODUCTION
+  ? ["__Host-baton_session", "baton_session", "baton_session"]
+  : ["baton_session", "MyLittleBA_session"];
+const ACTIVE_COOKIE = PRODUCTION
+  ? "__Host-mylittleba_active"
+  : "mylittleba_active";
 
 /** Absolute session lifetime (JWT + cookie). */
 const SESSION_MAX_SECONDS = 60 * 60 * 24 * 7;
 /** Idle timeout: a session unused for this long is rejected. */
 const IDLE_SECONDS = 60 * 60 * 12;
 
-const ISSUER = "baton";
-const AUDIENCE = "baton-web";
+const ISSUER = "mylittleba";
+const AUDIENCE = "mylittleba-web";
 
 const secret = new TextEncoder().encode(env.AUTH_SECRET);
 
@@ -84,7 +90,8 @@ export async function createSession(payload: SessionPayload): Promise<void> {
 
 /* ---------------------------------------------------------------- MFA gate */
 
-const MFA_COOKIE = "baton_mfa";
+const MFA_COOKIE = "mylittleba_mfa";
+const MFA_COOKIE_LEGACY = "baton_mfa";
 
 /** Short-lived proof that the password step passed, awaiting a TOTP code. */
 export async function createMfaPending(userId: string): Promise<void> {
@@ -105,7 +112,8 @@ export async function createMfaPending(userId: string): Promise<void> {
 }
 
 export async function readMfaPending(): Promise<string | null> {
-  const token = (await cookies()).get(MFA_COOKIE)?.value;
+  const store = await cookies();
+  const token = store.get(MFA_COOKIE)?.value ?? store.get(MFA_COOKIE_LEGACY)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret);
@@ -117,21 +125,25 @@ export async function readMfaPending(): Promise<string | null> {
 }
 
 export async function clearMfaPending(): Promise<void> {
-  (await cookies()).delete(MFA_COOKIE);
+  const store = await cookies();
+  store.delete(MFA_COOKIE);
+  store.delete(MFA_COOKIE_LEGACY);
 }
 
 export async function destroySession(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
-  store.delete(SESSION_COOKIE_LEGACY);
+  for (const name of SESSION_COOKIE_LEGACY) store.delete(name);
   store.delete(ACTIVE_COOKIE);
 }
 
 export async function readSession(): Promise<SessionPayload | null> {
   const store = await cookies();
-  const token =
-    store.get(SESSION_COOKIE)?.value ??
-    store.get(SESSION_COOKIE_LEGACY)?.value;
+  let token = store.get(SESSION_COOKIE)?.value;
+  for (const name of SESSION_COOKIE_LEGACY) {
+    if (token) break;
+    token = store.get(name)?.value;
+  }
   if (!token) return null;
   try {
     let payload;

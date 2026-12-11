@@ -1,6 +1,6 @@
-# Baton BA Prompt Library
+# MyLittleBA BA Prompt Library
 
-Prompt templates for BAs using Baton or any AI assistant. They are starting
+Prompt templates for BAs using MyLittleBA or any AI assistant. They are starting
 points, not authority. Always verify against sources, stakeholders and the real
 codebase.
 

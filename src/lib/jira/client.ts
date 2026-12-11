@@ -245,7 +245,7 @@ export interface CreateIssueInput {
 
 /**
  * File a new Jira issue. The platform never rewrites existing Jira state —
- * this only creates the tickets Baton's pipeline files on top of a request
+ * this only creates the tickets MyLittleBA's pipeline files on top of a request
  * (product + delivery tickets); humans and existing Jira automation own
  * everything else about the issue's lifecycle.
  */

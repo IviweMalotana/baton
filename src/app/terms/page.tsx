@@ -4,13 +4,13 @@ import { APP_NAME, SECURITY_EMAIL } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: `Terms of use — ${APP_NAME}`,
-  description: "Plain-language terms for using Baton.",
+  description: "Plain-language terms for using MyLittleBA.",
 };
 
 const SECTIONS: { title: string; body: string }[] = [
   {
     title: "What this is",
-    body: "Baton is an assistant for business analysts. It drafts discovery notes, briefs, diagrams, prototypes and delivery artefacts from what you give it. You review and approve them; you remain responsible for what is shared or built.",
+    body: "MyLittleBA is an assistant for business analysts. It drafts discovery notes, briefs, diagrams, prototypes and delivery artefacts from what you give it. You review and approve them; you remain responsible for what is shared or built.",
   },
   {
     title: "Your account",
@@ -22,15 +22,15 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Your content",
-    body: "You keep ownership of everything you upload and everything Baton drafts for you. You give us permission to process it only to run the service. We do not train models on it.",
+    body: "You keep ownership of everything you upload and everything MyLittleBA drafts for you. You give us permission to process it only to run the service. We do not train models on it.",
   },
   {
     title: "AI output",
-    body: "Generated content can be wrong. Treat every brief, diagram, prototype, ticket and code change as a draft until you approve it. Baton does not make product, legal or financial decisions for you.",
+    body: "Generated content can be wrong. Treat every brief, diagram, prototype, ticket and code change as a draft until you approve it. MyLittleBA does not make product, legal or financial decisions for you.",
   },
   {
     title: "Acceptable use",
-    body: "Do not use Baton to break the law, infringe rights, distribute malware or process data you are not allowed to share with the service and its subprocessors.",
+    body: "Do not use MyLittleBA to break the law, infringe rights, distribute malware or process data you are not allowed to share with the service and its subprocessors.",
   },
   {
     title: "Availability",
@@ -38,7 +38,7 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Ending the agreement",
-    body: "You can stop using Baton at any time and delete your workspace in Settings. We may suspend an account that breaches these terms or risks other customers.",
+    body: "You can stop using MyLittleBA at any time and delete your workspace in Settings. We may suspend an account that breaches these terms or risks other customers.",
   },
   {
     title: "Privacy",

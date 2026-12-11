@@ -26,7 +26,7 @@ import {
   verifyTotp,
 } from "@/lib/totp";
 
-const RECOVERY_COOKIE = "baton_mfa_recovery";
+const RECOVERY_COOKIE = "mylittleba_mfa_recovery";
 const MIN_PASSWORD = 10;
 
 export async function updatePassword(formData: FormData): Promise<void> {

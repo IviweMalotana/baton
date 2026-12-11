@@ -37,7 +37,7 @@ export async function GET(): Promise<NextResponse> {
     status: 200,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "content-disposition": `attachment; filename="baton-${user.companySlug}-${stamp}.json"`,
+      "content-disposition": `attachment; filename="MyLittleBA-${user.companySlug}-${stamp}.json"`,
       "cache-control": "no-store",
     },
   });

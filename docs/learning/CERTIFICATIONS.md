@@ -1,4 +1,4 @@
-# Baton Certification & Standards Map
+# MyLittleBA Certification & Standards Map
 
 **Status:** structured reference for the learning platform  
 **Parent plan:** [../LEARNING-PLATFORM.md](../LEARNING-PLATFORM.md)  
@@ -10,12 +10,12 @@ BAs do not have one universal credential ladder. They assemble a portfolio from
 IIBA, PMI, BCS, IREB, IQBBA, Scrum.org, Scrum Alliance, SAFe, ICAgile, ABPMP,
 APMG, OMG, TOGAF, ISTQB, NN/g, IAPP and domain bodies.
 
-Baton should not pretend to replace those bodies. It should:
+MyLittleBA should not pretend to replace those bodies. It should:
 
 1. **recognise** external credentials;
 2. **prepare** people for them with mapped learning paths;
 3. **evidence** the skills in real work;
-4. **certify** Baton-specific applied competence;
+4. **certify** MyLittleBA-specific applied competence;
 5. **never copy** proprietary exam questions or claim equivalence without a
    partnership.
 
@@ -24,10 +24,10 @@ Baton should not pretend to replace those bodies. It should:
 | Mode | Meaning | Product behaviour |
 | --- | --- | --- |
 | `recognise` | learner uploads a verified credential | credential passport, expiry reminder, skill credit |
-| `prepare` | Baton path maps to public exam objectives | study plan, original practice, readiness score |
-| `evidence` | real Baton artefacts prove applied skill | portfolio entry, rubric result |
+| `prepare` | MyLittleBA path maps to public exam objectives | study plan, original practice, readiness score |
+| `evidence` | real MyLittleBA artefacts prove applied skill | portfolio entry, rubric result |
 | `partner` | formal agreement with the certifying body | co-branded path, licensed content, referral |
-| `own` | Baton certificate | evidence-based, verifiable, clearly Baton-branded |
+| `own` | MyLittleBA certificate | evidence-based, verifiable, clearly MyLittleBA-branded |
 
 Do **not**:
 
@@ -43,7 +43,7 @@ Do **not**:
 
 Official: <https://www.iiba.org/business-analysis-certifications/iiba-certifications/>
 
-| Credential | Level | Focus | Baton programme |
+| Credential | Level | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **ECBA** | entry | BA fundamentals, BABOK | BA Foundations |
 | **CCBA** | intermediate | 2–3 years experience, broader techniques | BA Foundations + Requirements |
@@ -57,7 +57,7 @@ Official: <https://www.iiba.org/business-analysis-certifications/iiba-certificat
 
 Official: <https://www.pmi.org/certifications>
 
-| Credential | Level | Focus | Baton programme |
+| Credential | Level | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **PMI-PBA** | professional | business analysis in projects | Requirements + PMBOK |
 | **PMI-ACP** | professional | agile practice | Agile Delivery |
@@ -70,7 +70,7 @@ Official: <https://www.pmi.org/certifications>
 
 Official: <https://www.bcs.org/qualifications-and-certifications/certifications-for-professionals/business-analysis/>
 
-| Credential | Level | Focus | Baton programme |
+| Credential | Level | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **BCS Foundation Certificate in Business Analysis** | entry | BA foundations | BA Foundations |
 | **BCS Practitioner Certificate in Business Analysis** | intermediate | applied BA | Requirements + Modelling |
@@ -81,7 +81,7 @@ Official: <https://www.bcs.org/qualifications-and-certifications/certifications-
 
 Official: <https://www.ireb.org/en/certification/>
 
-| Credential | Level | Focus | Baton programme |
+| Credential | Level | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **CPRE Foundation** | entry | requirements engineering | Requirements Engineering |
 | **CPRE Advanced** | intermediate | elicitation, modelling, management | Advanced Requirements |
@@ -90,7 +90,7 @@ Official: <https://www.ireb.org/en/certification/>
 
 ### IQBBA
 
-| Credential | Level | Focus | Baton programme |
+| Credential | Level | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **CFLBA** | foundation | BA fundamentals | BA Foundations |
 | **CALBA** | advanced | applied BA | Requirements + Modelling |
@@ -102,7 +102,7 @@ Official: <https://www.ireb.org/en/certification/>
 
 Official: <https://www.scrum.org/professional-scrum-certifications>
 
-| Credential | Focus | Baton programme |
+| Credential | Focus | MyLittleBA programme |
 | --- | --- | --- |
 | **PSM I / II / III** | Scrum Master depth | Agile Delivery |
 | **PSPO I / II / III** | Product ownership | Product & Agile |
@@ -114,7 +114,7 @@ Official: <https://www.scrum.org/professional-scrum-certifications>
 
 Official: <https://www.scrumalliance.org/get-certified>
 
-| Credential | Focus | Baton programme |
+| Credential | Focus | MyLittleBA programme |
 | --- | --- | --- |
 | **CSM** | Scrum Master | Agile Delivery |
 | **CSPO** | product ownership | Product & Agile |
@@ -126,7 +126,7 @@ Official: <https://www.scrumalliance.org/get-certified>
 
 Official: <https://scaledagile.com/certifications/>
 
-| Credential | Focus | Baton programme |
+| Credential | Focus | MyLittleBA programme |
 | --- | --- | --- |
 | **Leading SAFe / SAFe Agilist** | leadership | Enterprise agile |
 | **SAFe PO/PM** | product and delivery | Product & Agile |
@@ -140,7 +140,7 @@ Official: <https://scaledagile.com/certifications/>
 
 Official: <https://www.icagile.com/certifications>
 
-| Credential | Focus | Baton programme |
+| Credential | Focus | MyLittleBA programme |
 | --- | --- | --- |
 | **ICP-BAF** | business agility foundations | BA Foundations / Agile |
 | **ICP-APO** | agile product ownership | Product & Agile |
@@ -151,7 +151,7 @@ Official: <https://www.icagile.com/certifications>
 
 ### Other agile, product and process credentials
 
-| Credential | Provider | Focus | Baton programme |
+| Credential | Provider | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **AgileBA** | APMG | BA in agile projects | Agile Requirements |
 | **AgilePM** | APMG | agile project management | Agile Delivery |
@@ -162,7 +162,7 @@ Official: <https://www.icagile.com/certifications>
 
 ## Tier 3 — Project, programme and change credentials
 
-| Credential | Provider | Focus | Baton programme |
+| Credential | Provider | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **PRINCE2 Foundation / Practitioner** | PeopleCert | controlled projects | PMBOK & Predictive |
 | **MSP** | PeopleCert | programme management | Programme delivery |
@@ -178,7 +178,7 @@ Official: <https://www.icagile.com/certifications>
 
 ## Tier 4 — Requirements, modelling and architecture
 
-| Credential | Provider | Focus | Baton programme |
+| Credential | Provider | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **CPRE** | IREB | requirements engineering | Requirements Engineering |
 | **OCEB** | OMG | business process | BPMN / process |
@@ -187,11 +187,11 @@ Official: <https://www.icagile.com/certifications>
 | **ArchiMate** | The Open Group | architecture modelling | Architecture literacy |
 | **Certified Business Architect (CBA)** | Business Architecture Guild | business architecture | Enterprise architecture |
 | **BPMN / DMN training** | OMG / vendors | process and decisions | Modelling |
-| **C4 / architecture literacy** | Baton | architecture communication | Modelling |
+| **C4 / architecture literacy** | MyLittleBA | architecture communication | Modelling |
 
 ## Tier 5 — Data, analytics and AI credentials
 
-| Credential | Provider | Focus | Baton programme |
+| Credential | Provider | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **IIBA-CBDA** | IIBA | business data analytics | Data & API |
 | **Google Data Analytics** | Google / Coursera | data foundations | Data & API |
@@ -208,7 +208,7 @@ Official: <https://www.icagile.com/certifications>
 
 ## Tier 6 — Quality, UX and facilitation credentials
 
-| Credential | Provider | Focus | Baton programme |
+| Credential | Provider | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **ISTQB Foundation** | ISTQB | testing fundamentals | Quality & Acceptance |
 | **ISTQB Advanced / Agile** | ISTQB | advanced testing | Quality & Acceptance |
@@ -220,7 +220,7 @@ Official: <https://www.icagile.com/certifications>
 
 ## Tier 7 — Domain and vendor credentials
 
-| Credential | Provider | Focus | Baton programme |
+| Credential | Provider | Focus | MyLittleBA programme |
 | --- | --- | --- | --- |
 | **CAMS** | ACAMS | anti-money laundering | Fintech/regulated |
 | **CFE** | ACFE | fraud examination | Fintech/risk |
@@ -230,7 +230,7 @@ Official: <https://www.icagile.com/certifications>
 | **SAP / Oracle business analyst tracks** | SAP / Oracle | ERP analysis | Enterprise |
 | **ITIL / COBIT** | PeopleCert / ISACA | service/governance | Operations |
 
-## Baton mapping model
+## MyLittleBA mapping model
 
 Every external credential should map to:
 
@@ -242,8 +242,8 @@ Every external credential should map to:
   "level": "advanced",
   "officialUrl": "https://www.iiba.org/...",
   "examObjectivesVersion": "2026",
-  "batonProgrammeIds": ["ba-foundations", "requirements-engineering"],
-  "batonCourseIds": ["requirements-excellence", "advanced-ba"],
+  "MyLittleBAProgrammeIds": ["ba-foundations", "requirements-engineering"],
+  "MyLittleBACourseIds": ["requirements-excellence", "advanced-ba"],
   "evidenceRequirements": [
     "artefact:complex-brd",
     "assessment:requirements-excellence",
@@ -272,7 +272,7 @@ Every external credential should map to:
 - no false guarantee of passing.
 
 ### Evidence portfolio
-- real Baton artefacts;
+- real MyLittleBA artefacts;
 - rubric results;
 - mentor/manager sign-off;
 - external certificates;
@@ -304,9 +304,9 @@ Start with 10–12, not 100:
 These cover core BA, requirements, agile, process and data without trying to
 support every specialist body on day one.
 
-## Baton-owned certification
+## MyLittleBA-owned certification
 
-Working name: **Baton Certified BA** — Foundation, Practitioner, Lead.
+Working name: **MyLittleBA Certified BA** — Foundation, Practitioner, Lead.
 
 - evidence-based, not exam-only;
 - aligned to external bodies but clearly separate;
@@ -318,7 +318,7 @@ Working name: **Baton Certified BA** — Foundation, Practitioner, Lead.
 
 Position it as:
 
-> “Baton Certified BA proves you can apply the method in real delivery work.
+> “MyLittleBA Certified BA proves you can apply the method in real delivery work.
 > It prepares you for IIBA/PMI/IREB/Scrum credentials; it does not replace them.”
 
 ## Content and legal rules
@@ -335,7 +335,7 @@ Position it as:
 ## What not to do
 
 - rank certifications as universally “best”;
-- claim a Baton certificate is equivalent to CBAP/PMI-PBA;
+- claim a MyLittleBA certificate is equivalent to CBAP/PMI-PBA;
 - sell exam dumps;
 - promise a pass;
 - treat certificate upload as proof of skill;

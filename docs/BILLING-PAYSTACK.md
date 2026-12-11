@@ -1,6 +1,6 @@
 # Paystack billing
 
-Baton uses Paystack for checkout and subscriptions. One account — **Victor The
+MyLittleBA uses Paystack for checkout and subscriptions. One account — **Victor The
 Label** — holds every app under the label; the currency is **ZAR**.
 
 ## Current account
@@ -9,7 +9,7 @@ Label** — holds every app under the label; the currency is **ZAR**.
 | --- | --- |
 | Paystack business | Victor The Label (`Propcompile` dashboard) |
 | Currency | ZAR |
-| Pro plan | `Baton Pro`, R1,799 / month (`PLN_akk153n051lwsye`) |
+| Pro plan | `MyLittleBA Pro`, R1,799 / month (`PLN_akk153n051lwsye`) |
 | Sold plans | Explorer (free), Pro |
 | Hidden plans | Team / Business / Enterprise (in the entitlement engine, not offered) |
 
@@ -38,7 +38,7 @@ minutes) and shows `Paystack connected`, `Paystack key rejected` or
 PAYSTACK_SECRET_KEY=""          # sk_live_…
 PAYSTACK_PUBLIC_KEY=""          # pk_live_…
 PAYSTACK_CURRENCY="ZAR"
-PAYSTACK_PLAN_PRO=""            # PLN_… for Baton Pro
+PAYSTACK_PLAN_PRO=""            # PLN_… for MyLittleBA Pro
 PAYSTACK_AMOUNT_PRO="179900"    # R1,799.00 in minor units
 ```
 
@@ -60,17 +60,17 @@ using `PAYSTACK_SECRET_KEY`. Events are idempotent by event id in
 ### Shared-account relay
 
 The Paystack account is shared by Victor The Label's apps, so the webhook URL
-can only point at one of them. Baton is the owner and **mirrors every verified
+can only point at one of them. MyLittleBA is the owner and **mirrors every verified
 event** to the other product:
 
 ```text
-Paystack → Baton /api/webhooks/paystack (verify, store, activate)
+Paystack → MyLittleBA /api/webhooks/paystack (verify, store, activate)
         → PAYSTACK_FORWARD_WEBHOOK_URL (raw body + original signature)
 ```
 
 Set `PAYSTACK_FORWARD_WEBHOOK_URL` to the other product's webhook
 (`https://bdp-api-production.up.railway.app/api/webhooks/paystack` for BDP).
-Forwarding is best-effort with a 5-second timeout: a failure is logged but Baton
+Forwarding is best-effort with a 5-second timeout: a failure is logged but MyLittleBA
 still returns 2xx so Paystack does not disable the endpoint.
 
 A dedicated Paystack account per app removes the relay entirely and is the

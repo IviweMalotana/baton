@@ -88,7 +88,7 @@ const assets: AssetLike[] = [
   { kind: "component", title: "Button", content: "Use <Button variant=\"secondary\">.", status: "active" },
   { kind: "design-rule", title: "No nested cards", content: "Cards never nest.", status: "active" },
   { kind: "copy-rule", title: "Say customer", content: "Use 'customer', never 'user'.", status: "active" },
-  { kind: "brand", title: "Brand book", content: "Primary colour is Baton blue.", status: "active" },
+  { kind: "brand", title: "Brand book", content: "Primary colour is MyLittleBA blue.", status: "active" },
   { kind: "document", title: "Finance policy", content: "Exports must be auditable.", status: "active" },
   { kind: "other", title: "Old wiki", content: "Legacy export notes.", status: "active" },
   { kind: "design-rule", title: "Archived rule", content: "Should not appear.", status: "archived" },

@@ -59,7 +59,7 @@ export default async function ConnectionsPage(
         </div>
         <div className="panel-body stack">
           <p className="small muted">
-            Baton reads the repository, indexes its components, routes and data,
+            MyLittleBA reads the repository, indexes its components, routes and data,
             learns the design system and the existing requirements, and (when
             connected) the Jira language — so later briefs and stories start
             from how this team already works.
@@ -124,7 +124,7 @@ export default async function ConnectionsPage(
         </div>
         <div className="panel-body stack">
           <p className="small muted" style={{ margin: 0 }}>
-            Baton reads the repository, its design system, the existing
+            MyLittleBA reads the repository, its design system, the existing
             requirements corpus and the Jira language once, before the first
             request. You can leave this page while it runs.
           </p>
@@ -176,7 +176,7 @@ export default async function ConnectionsPage(
         <div className="panel-body stack">
           <p className="small muted" style={{ margin: 0 }}>
             The token is company-level. A project can override the file with its
-            own Figma file key. Baton reads components, styles, screens and the
+            own Figma file key. MyLittleBA reads components, styles, screens and the
             prototype link, never edits the file.
           </p>
           {figma?.defaultFileKey && (

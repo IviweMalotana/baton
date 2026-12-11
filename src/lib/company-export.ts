@@ -12,7 +12,7 @@ import { db } from "./db";
 const MAX_REQUESTS = 1000;
 
 export interface WorkspaceExport {
-  format: "baton.workspace.v1";
+  format: "MyLittleBA.workspace.v1";
   exportedAt: string;
   company: Record<string, unknown>;
   members: unknown[];
@@ -174,7 +174,7 @@ export async function buildWorkspaceExport(companyId: string): Promise<Workspace
     ]);
 
   return {
-    format: "baton.workspace.v1",
+    format: "MyLittleBA.workspace.v1",
     exportedAt: new Date().toISOString(),
     company,
     members,

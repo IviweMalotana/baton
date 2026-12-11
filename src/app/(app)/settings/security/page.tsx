@@ -14,7 +14,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const RECOVERY_COOKIE = "baton_mfa_recovery";
+const RECOVERY_COOKIE = "MyLittleBA_mfa_recovery";
 
 export default async function SecurityPage(
   props: {

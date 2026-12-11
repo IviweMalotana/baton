@@ -4,7 +4,7 @@ import { getPlan } from "../billing/plans";
 import type { Currency, ProductMetrics } from "./types";
 
 /**
- * Baton's own aggregate metrics, collected in-process by the console.
+ * MyLittleBA's own aggregate metrics, collected in-process by the console.
  *
  * This is deliberately counts and money only. The platform admin page already
  * shows the per-customer detail; the console must not duplicate it.
@@ -18,7 +18,7 @@ function daysAgo(now: Date, days: number): Date {
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 }
 
-export async function gatherBatonMetrics(now = new Date()): Promise<ProductMetrics> {
+export async function gatherMyLittleBAMetrics(now = new Date()): Promise<ProductMetrics> {
   const sinceMonth = monthStart(now);
   const since30 = daysAgo(now, 30);
 
@@ -75,7 +75,7 @@ export async function gatherBatonMetrics(now = new Date()): Promise<ProductMetri
     env.PAYSTACK_CURRENCY.toUpperCase() === "USD" ? "USD" : "ZAR";
 
   return {
-    product: "baton",
+    product: "MyLittleBA",
     version: 1,
     generatedAt: now.toISOString(),
     revenue: {

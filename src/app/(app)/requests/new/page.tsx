@@ -32,7 +32,7 @@ export default async function NewRequestPage() {
           <p className="eyebrow">Request</p>
           <h1>What are we changing?</h1>
           <p className="lede">
-            Describe the problem. Baton captures the stakeholder conversation, asks
+            Describe the problem. MyLittleBA captures the stakeholder conversation, asks
             until the brief is confirmed, then drafts the requirements.
           </p>
         </div>

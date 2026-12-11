@@ -285,7 +285,7 @@ export function DiscoveryPanel({
         </span>
       </div>
       <p className="small muted" style={{ marginTop: 6 }}>
-        Baton listens to the stakeholder, asks one question at a time, and keeps
+        MyLittleBA listens to the stakeholder, asks one question at a time, and keeps
         going until every decision is confirmed. Answers are written by{" "}
         <span className="mono">{modelLabel}</span>; nothing is invented.
       </p>
@@ -379,7 +379,7 @@ export function DiscoveryPanel({
                 className="small muted"
                 style={{ textAlign: turn.role === "agent" ? "left" : "right" }}
               >
-                {turn.role === "agent" ? "Baton" : "Stakeholder"}
+                {turn.role === "agent" ? "MyLittleBA" : "Stakeholder"}
                 {turn.source === "voice" ? " · voice" : ""}
               </div>
               <div
@@ -409,7 +409,7 @@ export function DiscoveryPanel({
                 id={`answer-${requestId}`}
                 ref={answerRef}
                 name="answer"
-                placeholder="Type what the stakeholder said. Baton will ask the next question."
+                placeholder="Type what the stakeholder said. MyLittleBA will ask the next question."
                 style={{ width: "100%", minHeight: 80 }}
                 required
               />
@@ -422,7 +422,7 @@ export function DiscoveryPanel({
             <form action={confirmDiscovery}>
               <input type="hidden" name="requestId" value={requestId} />
               <div className="notice" style={{ borderLeftColor: "var(--accent)" }}>
-                Baton has no open questions. Confirm the brief and it will write the
+                MyLittleBA has no open questions. Confirm the brief and it will write the
                 BRD and user stories from it.
               </div>
               <button className="btn btn-success" type="submit">
@@ -435,7 +435,7 @@ export function DiscoveryPanel({
               <p className="small muted">
                 {turns.length === 0
                   ? "Record or paste what the stakeholder wants, then start the interview."
-                  : "Add the stakeholder's answer above, or ask Baton for the next question."}
+                  : "Add the stakeholder's answer above, or ask MyLittleBA for the next question."}
               </p>
               <button className="btn btn-primary" type="submit">
                 {turns.length === 0 ? "Start the interview" : "Ask the next question"}

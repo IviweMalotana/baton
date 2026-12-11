@@ -5,7 +5,7 @@
  * (base...branch) against the BRD's acceptance criteria. A live run once
  * false-negatived a *correct* change — the reviewer claimed "no changes were
  * made" even though the branch really did change the login heading to
- * "Sign in to Baton". PR #19 moved the reviewer from whole-file inference to
+ * "Sign in to MyLittleBA". PR #19 moved the reviewer from whole-file inference to
  * judging GitHub's authoritative unified diff.
  *
  * This test locks that in: it feeds `codeAcceptanceReview` a known-correct
@@ -48,22 +48,22 @@ const CORRECT_DIFF: DiffFile[] = [
       "@@ -18,7 +18,7 @@ export default function LoginPage() {",
       "       <div style={{ textAlign: \"center\" }}>",
       "-      <h1 style={{ fontSize: 28 }}>Sign in</h1>",
-      "+      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>",
+      "+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>",
       "       <p>Welcome back.</p>",
     ].join("\n"),
   },
 ];
 
 const BRD: BrdResult = {
-  narrative: "The login page heading should welcome users to Baton by name.",
+  narrative: "The login page heading should welcome users to MyLittleBA by name.",
   gherkin: "",
-  acceptanceCriteria: ['The login page heading reads "Sign in to Baton".'],
+  acceptanceCriteria: ['The login page heading reads "Sign in to MyLittleBA".'],
   devOpsNotes: [],
   model: "test",
 };
 
 const BUILD: BuildResult = {
-  branch: "baton/cmrcghdg",
+  branch: "MyLittleBA/cmrcghdg",
   summary: "Update login heading.",
   diff: "",
   committed: true,
@@ -87,10 +87,10 @@ async function main() {
   const prompt = buildReviewPrompt(BRD.acceptanceCriteria, CORRECT_DIFF);
   check(
     "prompt contains the added '+' line verbatim",
-    prompt.includes('+      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>'),
+    prompt.includes('+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>'),
     "the diff line the reviewer must judge was not in the prompt"
   );
-  check("prompt contains the acceptance criterion", prompt.includes("Sign in to Baton"));
+  check("prompt contains the acceptance criterion", prompt.includes("Sign in to MyLittleBA"));
   check(
     "prompt is not the empty-diff sentinel",
     !prompt.includes("(no file differences found between base and branch)")
@@ -105,7 +105,7 @@ async function main() {
     getDiff: async () => CORRECT_DIFF,
     getFileContents: async () => null,
     complete: async ({ user }) => {
-      const sawChange = user.includes("+      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>");
+      const sawChange = user.includes("+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>");
       return {
         summary: sawChange ? "The heading was changed as required." : "No change found.",
         passed: sawChange,
@@ -114,7 +114,7 @@ async function main() {
             criterion: BRD.acceptanceCriteria[0],
             passed: sawChange,
             note: sawChange
-              ? '+      <h1 style={{ fontSize: 28 }}>Sign in to Baton</h1>'
+              ? '+      <h1 style={{ fontSize: 28 }}>Sign in to MyLittleBA</h1>'
               : "no matching + line",
           },
         ],

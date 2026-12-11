@@ -1,4 +1,4 @@
-# Baton Delivery Team — Multi-Agent Sprint Model
+# MyLittleBA Delivery Team — Multi-Agent Sprint Model
 
 **Status:** architecture and implementation plan  
 **Date:** 2026-12-02  
@@ -6,7 +6,7 @@
 
 ## 1. The model
 
-After the BRD is approved, Baton does not jump straight from plan to code. It
+After the BRD is approved, MyLittleBA does not jump straight from plan to code. It
 runs a small delivery team, the way an ordinary sprint would:
 
 ```

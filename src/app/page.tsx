@@ -67,7 +67,7 @@ export default async function Home() {
           <article className="feature">
             <span className="feature-num">02</span>
             <h3>Your tools</h3>
-            <p>Your repo, your tracker, your documents. Baton works inside them.</p>
+            <p>Your repo, your tracker, your documents. MyLittleBA works inside them.</p>
           </article>
           <article className="feature">
             <span className="feature-num">03</span>
@@ -143,7 +143,7 @@ export default async function Home() {
       <section className="site-cta">
         <h2>Start with the next change.</h2>
         <p>
-          Open a workspace, upload how your company speaks, and let Baton run the
+          Open a workspace, upload how your company speaks, and let MyLittleBA run the
           first interview.
         </p>
         <Link href="/register" className="btn">

@@ -2,7 +2,7 @@
  * In-process daily snapshot for the platform console.
  *
  * The console is a page, not a separate scheduler service. This loop runs on
- * the always-on Baton server and calls the same protected snapshot endpoint a
+ * the always-on MyLittleBA server and calls the same protected snapshot endpoint a
  * cron would, on boot and then every CONSOLE_SNAPSHOT_INTERVAL_HOURS
  * (default 24). It is skipped on serverless and when the cron secret is unset.
  *

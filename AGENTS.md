@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Baton is a Next.js 16 (React 19) App Router app (TypeScript, RSC + server actions) with a
+MyLittleBA is a Next.js 16 (React 19) App Router app (TypeScript, RSC + server actions) with a
 durable Prisma-backed job queue. The web app enqueues work; a background worker
 runs the agent pipeline.
 
@@ -31,7 +31,7 @@ runs the agent pipeline.
 - Pipeline: `src/lib/agents/orchestrator.ts`. `runToApproval` does UX check ->
   BRD -> impact -> `AWAITING_APPROVAL`. `runAfterApproval` does plan -> Jira
   tickets -> team sprint -> `AWAITING_TEAM_VALIDATION` -> `READY_FOR_DEV`.
-  Baton is preparation-only: it does not write code, push branches or open pull
+  MyLittleBA is preparation-only: it does not write code, push branches or open pull
   requests. The legacy builder/CI/PR block below that return is unreachable.
   Stages persist artifacts + `PipelineEvent`; they catch errors and set
   `FAILED` rather than throwing.
@@ -47,7 +47,7 @@ runs the agent pipeline.
   `EXTERNAL_WORKER=true`; `scripts/worker.ts` is the long-lived external worker.
   Never run both — duplicate jobs mean duplicate LLM spend.
 - Legacy (disabled): code writing went through the GitHub REST API
-  (`src/lib/github.ts` + `src/lib/agents/builder.ts`) on `baton/<id>` branches.
+  (`src/lib/github.ts` + `src/lib/agents/builder.ts`) on `mylittleba/<id>` branches.
   The builder, CI wait, browser verification and PR stages are no longer
   reachable; GitHub is read-only for codebase indexing. Do not re-enable them
   without an explicit product decision.

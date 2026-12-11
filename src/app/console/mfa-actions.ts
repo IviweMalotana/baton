@@ -13,7 +13,7 @@ import {
   verifyTotp,
 } from "@/lib/totp";
 
-const RECOVERY_COOKIE = "baton_console_mfa_recovery";
+const RECOVERY_COOKIE = "mylittleba_console_mfa_recovery";
 
 /**
  * Console-only TOTP enrolment.

@@ -3,13 +3,13 @@ import { env } from "../env";
 /**
  * The console's product registry.
  *
- * Each entry is pulled from that product's own metrics endpoint. Baton is
+ * Each entry is pulled from that product's own metrics endpoint. MyLittleBA is
  * collected in-process (same deployment) and is not fetched over HTTP. URLs and
  * secrets live in env so moving a product to a new host is a config change, not
  * a code change.
  */
 
-export type ConsoleProductId = "baton" | "bdp" | "sales";
+export type ConsoleProductId = "MyLittleBA" | "bdp" | "sales";
 
 export interface ConsoleProduct {
   id: ConsoleProductId;
@@ -25,8 +25,8 @@ export interface ConsoleProduct {
 export function consoleProducts(): ConsoleProduct[] {
   return [
     {
-      id: "baton",
-      name: "Baton",
+      id: "MyLittleBA",
+      name: "MyLittleBA",
       description: "BA preparation: specs, stories, diagrams, prototype, handover.",
       metricsUrl: null,
       secret: env.CONSOLE_METRICS_SECRET,

@@ -1,4 +1,4 @@
-# Baton Curriculum Catalogue
+# MyLittleBA Curriculum Catalogue
 
 **Status:** structured draft for the learning platform  
 **Parent plan:** [../LEARNING-PLATFORM.md](../LEARNING-PLATFORM.md)  
@@ -15,12 +15,12 @@
 - **Resource** — external link or owned material.
 - **Evidence** — what gets stored in the learner’s portfolio.
 
-Every course maps to one or more Baton process stages. The curriculum is
+Every course maps to one or more MyLittleBA process stages. The curriculum is
 **link-first**: external resources are linked and attributed, not copied.
 
 External credentials (IIBA, PMI, BCS, IREB, IQBBA, Scrum.org, Scrum Alliance,
 SAFe, ICAgile, ABPMP, ISTQB, NN/g, IAPP, etc.) are mapped separately in the
-[certification map](./CERTIFICATIONS.md). Baton prepares for and recognises
+[certification map](./CERTIFICATIONS.md). MyLittleBA prepares for and recognises
 those credentials but does not claim equivalence.
 
 ## Competency map
@@ -46,7 +46,7 @@ those credentials but does not claim equivalence.
 
 **Audience:** new BAs, career changers, product people moving into BA work  
 **Outcome:** a confident, ethical, business-focused practitioner baseline  
-**Maps to:** all Baton stages
+**Maps to:** all MyLittleBA stages
 
 | Course | Modules | Practice | Assessment |
 | --- | --- | --- | --- |
@@ -292,7 +292,7 @@ those credentials but does not claim equivalence.
 
 ## Programme 11 — AI-Assisted BA
 
-**Audience:** all Baton users  
+**Audience:** all MyLittleBA users  
 **Outcome:** safe, critical, cited use of AI in analysis  
 **Maps to:** every stage
 
@@ -311,7 +311,7 @@ those credentials but does not claim equivalence.
 - [OECD AI principles](https://oecd.ai/en/ai-principles)
 - [Google People + AI Guidebook](https://pair.withgoogle.com/guidebook/)
 - [Microsoft HAX guidelines](https://www.microsoft.com/en-us/haxtoolkit/)
-- [Baton prompt library](./PROMPT-LIBRARY.md) (to be created)
+- [MyLittleBA prompt library](./PROMPT-LIBRARY.md) (to be created)
 
 ## Programme 12 — Domain Academies
 
@@ -325,7 +325,7 @@ Each domain academy is 3–5 courses plus a case library.
 | Marketplace / e-commerce | supply/demand, catalog, checkout, returns, trust |
 | Public sector | procurement, accessibility, privacy, policy, citizen services |
 
-Each domain course uses Baton case studies, glossary terms and a domain-specific
+Each domain course uses MyLittleBA case studies, glossary terms and a domain-specific
 NFR pack.
 
 ## Programme 13 — Consulting BA
@@ -344,7 +344,7 @@ NFR pack.
 
 ## Process-stage mapping
 
-| Baton stage | Required skills | Recommended programme |
+| MyLittleBA stage | Required skills | Recommended programme |
 | --- | --- | --- |
 | Intake | problem framing, business context | BA Foundations, Requirements |
 | Discovery | interviewing, facilitation, bias | Discovery Excellence |
@@ -367,14 +367,14 @@ Start with 40–60 high-quality links, not 1,000. Each entry needs:
 ```json
 {
   "title": "Writing testable acceptance criteria",
-  "provider": "Baton",
+  "provider": "MyLittleBA",
   "url": "internal://lesson/req-ac",
   "type": "explainer",
   "level": "practitioner",
   "domains": ["REQ", "QA"],
   "durationMinutes": 7,
   "license": "owned",
-  "attribution": "Baton",
+  "attribution": "MyLittleBA",
   "lastCheckedAt": "2026-12-01",
   "broken": false
 }
@@ -392,7 +392,7 @@ Start with 40–60 high-quality links, not 1,000. Each entry needs:
 - Lesson: solution-shaped requests (6 min)
 - Lesson: outcome and success measure (8 min)
 - Practice: rewrite a request as a problem statement
-- Resource: Baton problem-statement template
+- Resource: MyLittleBA problem-statement template
 - Evidence: problem statement + rubric
 
 ### Module 2 — From need to requirement
@@ -421,7 +421,7 @@ Start with 40–60 high-quality links, not 1,000. Each entry needs:
 - Lesson: why traceability matters (6 min)
 - Lesson: baselines and change control (8 min)
 - Practice: trace one request → requirement → Jira → test
-- Resource: Baton traceability playbook
+- Resource: MyLittleBA traceability playbook
 - Evidence: trace map
 
 ### Assessment
@@ -486,7 +486,7 @@ Every course should be expressible as:
     "passScore": 80
   },
   "source": {
-    "author": "Baton",
+    "author": "MyLittleBA",
     "license": "proprietary",
     "reviewedAt": "2026-12-01"
   }

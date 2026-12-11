@@ -1,7 +1,7 @@
 /**
  * Rate limiting with two backends.
  *
- * - In-process (default): a Map. Baton normally runs one long-lived Node
+ * - In-process (default): a Map. MyLittleBA normally runs one long-lived Node
  *   process, so this stops password guessing and signup floods.
  * - Shared (optional): Upstash Redis over REST, configured with
  *   `RATE_LIMIT_REDIS_URL` + `RATE_LIMIT_REDIS_TOKEN`. Use it when the app runs

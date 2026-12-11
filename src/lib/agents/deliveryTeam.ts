@@ -11,7 +11,7 @@ import type { AgentContext, BrdResult, PlanResult } from "./types";
 /**
  * The specialist delivery team.
  *
- * After the BRD is approved, Baton runs a small sprint rather than jumping
+ * After the BRD is approved, MyLittleBA runs a small sprint rather than jumping
  * straight from plan to code:
  *
  *   Product owner triage (NOW / NEXT / LATER / NO)

@@ -5,7 +5,7 @@ import type { AgentContext, BrdResult, PlanResult } from "./types";
 /**
  * Delivery-ticket agent.
  *
- * Files Baton's requirements into Jira in MVP/delivery structure, on top of
+ * Files MyLittleBA's requirements into Jira in MVP/delivery structure, on top of
  * whatever Jira ticket/epic the request already names:
  *
  *   Epic (Request.jiraIssueKey, if set)

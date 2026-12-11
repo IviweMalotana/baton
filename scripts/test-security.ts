@@ -27,18 +27,18 @@ console.log("\nsecurity primitives\n");
 
 console.log("audit metadata");
 const meta = sanitizeAuditMetadata({
-  format: "baton.workspace.v1",
+  format: "MyLittleBA.workspace.v1",
   apiToken: "sk-live-123",
   githubAccessToken: "ghp_secret",
   password: "hunter2",
   jiraApiTokenCipher: "enc:v1:...",
-  nested: { cookie: "baton_session=abc", keep: "visible" },
+  nested: { cookie: "MyLittleBA_session=abc", keep: "visible" },
 });
 check("drops token keys", !meta.includes("sk-live-123") && !meta.includes("ghp_secret"));
 check("drops password keys", !meta.includes("hunter2"));
 check("drops cipher keys", !meta.includes("enc:v1:"));
-check("drops cookies at any depth", !meta.includes("baton_session=abc"));
-check("keeps benign keys", meta.includes("baton.workspace.v1") && meta.includes("visible"));
+check("drops cookies at any depth", !meta.includes("MyLittleBA_session=abc"));
+check("keeps benign keys", meta.includes("MyLittleBA.workspace.v1") && meta.includes("visible"));
 check("never throws on null", sanitizeAuditMetadata(null) === "{}");
 check("never throws on undefined", sanitizeAuditMetadata(undefined) === "{}");
 

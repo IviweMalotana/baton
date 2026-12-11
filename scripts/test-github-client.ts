@@ -71,9 +71,9 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   if (method === "POST" && path === "/repos/acme/app/git/refs") {
     if (refExists) return text("Reference already exists", 422);
-    return json({ ref: "refs/heads/baton-test" });
+    return json({ ref: "refs/heads/MyLittleBA-test" });
   }
-  if (method === "PATCH" && path === "/repos/acme/app/git/refs/heads/baton-test") {
+  if (method === "PATCH" && path === "/repos/acme/app/git/refs/heads/MyLittleBA-test") {
     return json({});
   }
   if (method === "GET" && path.startsWith("/repos/acme/app/contents/")) {
@@ -98,7 +98,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       truncated: false,
     });
   }
-  if (method === "GET" && path === "/repos/acme/app/compare/main...baton-test") {
+  if (method === "GET" && path === "/repos/acme/app/compare/main...MyLittleBA-test") {
     return json({
       files: [
         { filename: "src/index.ts", status: "modified", additions: 1, deletions: 0, patch: "@@ +1" },
@@ -159,24 +159,24 @@ async function main() {
   const tree = await getTree({ token: "token", repo: "acme/app" }, "main");
   check("reads the repo tree", tree.entries.length === 1 && !tree.truncated);
 
-  const diff = await compareCommits({ token: "token", repo: "acme/app" }, "main", "baton-test");
+  const diff = await compareCommits({ token: "token", repo: "acme/app" }, "main", "MyLittleBA-test");
   check("reads a comparison diff", diff[0]?.filename === "src/index.ts");
 
   const dir = await listDir({ token: "token", repo: "acme/app" }, "src", "main");
   check("lists a directory", dir[0]?.name === "index.ts");
 
-  await ensureBranch({ token: "token", repo: "acme/app" }, "baton-test", "base-sha");
+  await ensureBranch({ token: "token", repo: "acme/app" }, "MyLittleBA-test", "base-sha");
   check("creates a branch", calls.some((c) => c.method === "POST" && c.path === "/repos/acme/app/git/refs"));
 
   refExists = true;
-  await forceBranch({ token: "token", repo: "acme/app" }, "baton-test", "base-sha");
-  check("force-updates an existing branch", calls.some((c) => c.method === "PATCH" && c.path.includes("/git/refs/heads/baton-test")));
+  await forceBranch({ token: "token", repo: "acme/app" }, "MyLittleBA-test", "base-sha");
+  check("force-updates an existing branch", calls.some((c) => c.method === "PATCH" && c.path.includes("/git/refs/heads/MyLittleBA-test")));
   refExists = false;
 
   const commit = await commitFiles(
     { token: "token", repo: "acme/app" },
     {
-      branch: "baton-test",
+      branch: "MyLittleBA-test",
       baseSha: "base-sha",
       message: "test",
       files: [{ path: "src/index.ts", contents: "export const x = 2;\n" }],
@@ -193,20 +193,20 @@ async function main() {
 
   await putFile(
     { token: "token", repo: "acme/app" },
-    { filePath: "src/index.ts", contents: "new", message: "update", branch: "baton-test", sha: "file-sha" }
+    { filePath: "src/index.ts", contents: "new", message: "update", branch: "MyLittleBA-test", sha: "file-sha" }
   );
   check("updates a file", calls.some((c) => c.method === "PUT" && c.path.includes("/contents/src/index.ts")));
 
   const pr = await createPr(
     { token: "token", repo: "acme/app" },
-    { title: "Test", head: "baton-test", base: "main", body: "Body" }
+    { title: "Test", head: "MyLittleBA-test", base: "main", body: "Body" }
   );
   check("opens a pull request", pr.number === 7 && pr.url.endsWith("/pull/7"));
 
   const fallbackPr = await openPrWithFile({
     token: "token",
     repo: "acme/app",
-    branch: "baton-test",
+    branch: "MyLittleBA-test",
     filePath: "src/index.ts",
     fileContents: "fallback",
     commitMessage: "fallback",
