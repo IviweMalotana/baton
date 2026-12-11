@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { MsEdgeTTS, OUTPUT_FORMAT } = require("msedge-tts") as {
   MsEdgeTTS: new () => {
     setMetadata: (voice: string, format: string) => Promise<void>;
-    toFile: (dir: string, name: string, text: string) => Promise<unknown>;
+    toFile: (dir: string, text: string) => Promise<unknown>;
   };
   OUTPUT_FORMAT: { AUDIO_24KHZ_96KBITRATE_MONO_MP3: string };
 };
