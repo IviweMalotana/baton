@@ -4,7 +4,7 @@ import { can } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { transcribeAudio } from "@/lib/deepgram";
 import { features } from "@/lib/env";
-import { consume } from "@/lib/rate-limit";
+import { consumeShared } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -45,14 +45,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const perUser = consume(`knowledge:user:${user.id}`, 10, 10 * 60 * 1000);
+  const perUser = await consumeShared(`knowledge:user:${user.id}`, 10, 10 * 60 * 1000);
   if (!perUser.allowed) {
     return NextResponse.json(
       { error: "Too many uploads. Try again shortly." },
       { status: 429 }
     );
   }
-  const perCompany = consume(`knowledge:company:${user.companyId}`, 60, 60 * 60 * 1000);
+  const perCompany = await consumeShared(`knowledge:company:${user.companyId}`, 60, 60 * 60 * 1000);
   if (!perCompany.allowed) {
     return NextResponse.json(
       { error: "This workspace has hit its upload rate. Try again later." },

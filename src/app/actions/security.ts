@@ -15,7 +15,7 @@ import {
 } from "@/lib/auth";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { auditEvent } from "@/lib/audit";
-import { consume, reset } from "@/lib/rate-limit";
+import { consumeShared, resetShared } from "@/lib/rate-limit";
 import { safeNext } from "@/lib/safe-next";
 import {
   generateRecoveryCodes,
@@ -194,7 +194,7 @@ export async function verifyMfaLogin(
 
   // A six-digit code has 1e6 values; without a cap the pending session can be
   // ground through. Five attempts, then the pending cookie is destroyed.
-  const gate = consume(`mfa:${userId}`, 5, 10 * 60 * 1000);
+  const gate = await consumeShared(`mfa:${userId}`, 5, 10 * 60 * 1000);
   if (!gate.allowed) {
     clearMfaPending();
     await auditEvent({
@@ -245,7 +245,7 @@ export async function verifyMfaLogin(
     return { error: "That code is not valid. Try the next one." };
   }
 
-  reset(`mfa:${userId}`);
+  await resetShared(`mfa:${userId}`);
   clearMfaPending();
   await createSession({ userId, email: dbUser.email });
   redirect(next);

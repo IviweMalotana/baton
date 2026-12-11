@@ -13,7 +13,7 @@ import {
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
 import { demoEnabled } from "@/lib/env";
-import { consume, reset } from "@/lib/rate-limit";
+import { consumeShared, resetShared } from "@/lib/rate-limit";
 import { auditEvent } from "@/lib/audit";
 import { safeNext } from "@/lib/safe-next";
 
@@ -89,7 +89,7 @@ export async function registerCompany(
   }
   const { accountType, companyName, name, email, password } = parsed.data;
 
-  const gate = consume(`register:${await clientIp()}`, 10, 60 * 60 * 1000);
+  const gate = await consumeShared(`register:${await clientIp()}`, 10, 60 * 60 * 1000);
   if (!gate.allowed) {
     return { error: "Too many accounts created from here. Try again later." };
   }
@@ -148,7 +148,7 @@ export async function login(
   const next = safeNext(formData.get("next"));
   const ip = await clientIp();
 
-  const gate = consume(`login:${ip}:${email}`, 8, LOCK_MINUTES * 60 * 1000);
+  const gate = await consumeShared(`login:${ip}:${email}`, 8, LOCK_MINUTES * 60 * 1000);
   if (!gate.allowed) {
     return {
       error: `Too many attempts. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.`,
@@ -203,7 +203,7 @@ export async function login(
     where: { id: user.id },
     data: { failedLogins: 0, lockedUntil: null },
   });
-  reset(`login:${ip}:${email}`);
+  await resetShared(`login:${ip}:${email}`);
 
   // Transparently upgrade older bcrypt hashes to the current cost.
   if (!/\$2[aby]\$1[2-9]\$/.test(user.passwordHash)) {

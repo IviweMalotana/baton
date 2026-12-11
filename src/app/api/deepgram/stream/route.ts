@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { env, features } from "@/lib/env";
-import { consume } from "@/lib/rate-limit";
+import { consumeShared } from "@/lib/rate-limit";
 import { acquireStream } from "@/lib/live/stream-lock";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   // Cost guard: one live stream per company, and a cap on how often a member
   // may start one.
-  const rate = consume(`deepgram:${user.id}`, 20, 60 * 60 * 1000);
+  const rate = await consumeShared(`deepgram:${user.id}`, 20, 60 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many live sessions. Try again later." },
